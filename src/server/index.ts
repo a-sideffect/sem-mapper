@@ -3,9 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
+import { JsonFileRepository } from '../infra/json-file/JsonFileRepository';
+import { createApiHandler } from './api';
+import { builtInProgramme } from '../infra/builtin/ce2025';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const distDir = path.join(root, 'dist');
+const dataDir = process.env.SEM_MAPPER_DATA_DIR ?? path.join(root, 'data');
 const port = Number(process.env.PORT ?? 5180);
 const host = '127.0.0.1'; // localhost only: never exposed on the network
 const isDev = process.argv.includes('--dev');
@@ -19,23 +23,6 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.map': 'application/json',
 };
-
-function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(body));
-}
-
-/** API routes. Returns true if the request was handled. */
-function handleApi(req: http.IncomingMessage, res: http.ServerResponse): boolean {
-  const url = new URL(req.url ?? '/', `http://${host}`);
-  if (!url.pathname.startsWith('/api/')) return false;
-  if (url.pathname === '/api/health' && req.method === 'GET') {
-    sendJson(res, 200, { ok: true, app: 'sem-mapper' });
-    return true;
-  }
-  sendJson(res, 404, { error: 'Not found' });
-  return true;
-}
 
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = new URL(req.url ?? '/', `http://${host}`);
@@ -55,16 +42,32 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void 
 }
 
 async function main(): Promise<void> {
+  const repo = new JsonFileRepository(dataDir, {
+    clock: { now: () => new Date().toISOString() },
+    keepBackups: builtInProgramme.defaults.backups.keep,
+  });
+  const api = createApiHandler({
+    repo,
+    allowedHosts: [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`],
+  });
   const vite = isDev ? await createViteServer({ root, server: { middlewareMode: true }, appType: 'spa' }) : null;
 
   const server = http.createServer((req, res) => {
-    if (handleApi(req, res)) return;
-    if (vite) vite.middlewares(req, res);
-    else serveStatic(req, res);
+    api(req, res)
+      .then((handled) => {
+        if (handled) return;
+        if (vite) vite.middlewares(req, res);
+        else serveStatic(req, res);
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
   });
 
   server.listen(port, host, () => {
-    console.log(`Sem Mapper ${isDev ? '(dev) ' : ''}running at http://localhost:${port}`);
+    console.log(`Sem Mapper ${isDev ? '(dev) ' : ''}running at http://localhost:${port}  (data: ${dataDir})`);
   });
 }
 

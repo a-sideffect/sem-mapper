@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { BucketDef, ModuleDef, Offering } from '../../domain/model';
+import { programme, services } from '../services';
+
+function offeringLabel(o: Offering): string {
+  if (o.s1 === 'unknown') return '—';
+  if (o.s1 === 'no' && o.s2 === 'no') return 'Not offered';
+  const parts: string[] = [];
+  if (o.s1 === 'yes') parts.push('S1');
+  if (o.s2 === 'yes') parts.push('S2');
+  if (o.s1 === 'tbc') parts.push('S1?');
+  if (o.s2 === 'tbc') parts.push('S2?');
+  return parts.join(' + ');
+}
+
+function listLabel(m: ModuleDef): string {
+  if (m.source === 'ce-curriculum') return m.sheetType ?? 'Curriculum';
+  if (m.specialisations.length === 0) return 'Other MPE';
+  return 'MPE: ' + m.specialisations.map((id) => programme.specialisations.find((s) => s.id === id)?.name ?? id).join(', ');
+}
+
+function BucketCards({ buckets }: { buckets: BucketDef[] }) {
+  return (
+    <div className="buckets">
+      {buckets.map((b) => (
+        <div className="bucket" key={b.id}>
+          <b>{b.requiredAU} AU</b>
+          <span>{b.label}</span>
+          {b.children && (
+            <ul className="plain">
+              {b.children.map((c) => (
+                <li key={c.id}>
+                  {c.label}: {c.requiredAU}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function CataloguePage() {
+  const [modules, setModules] = useState<ModuleDef[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('all');
+
+  useEffect(() => {
+    services.catalogue
+      .load()
+      .then(setModules)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (modules ?? []).filter((m) => {
+      if (group === 'curriculum' && m.source !== 'ce-curriculum') return false;
+      if (group === 'mpe' && !m.mpeList) return false;
+      if (group !== 'all' && group !== 'curriculum' && group !== 'mpe') {
+        if (group === 'other') {
+          if (!(m.mpeList && m.specialisations.length === 0)) return false;
+        } else if (!m.specialisations.includes(group)) return false;
+      }
+      return !q || m.code.toLowerCase().includes(q) || m.title.toLowerCase().includes(q);
+    });
+  }, [modules, query, group]);
+
+  return (
+    <>
+      <section className="card">
+        <h2>
+          {programme.name} {programme.cohort}: {programme.totalAU} AU
+        </h2>
+        <p className="hint">
+          Extracted from {programme.source.files.join(' and ')} (sheets last updated {programme.source.lastUpdated}). Offerings and
+          prerequisites are indicative only.
+        </p>
+        <BucketCards buckets={programme.buckets} />
+      </section>
+
+      <section className="card">
+        <h2>Module catalogue</h2>
+        {error && <div className="alert alert-bad">{error}</div>}
+        <div className="row">
+          <input
+            type="search"
+            placeholder="Search code or title"
+            aria-label="Search modules"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select aria-label="Filter by list" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="all">All modules</option>
+            <option value="curriculum">Curriculum (Core / ICC)</option>
+            <option value="mpe">All MPE-list modules</option>
+            {programme.specialisations.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+            <option value="other">Other MPEs</option>
+          </select>
+          <span className="hint">
+            {modules ? `${shown.length} of ${modules.length} modules` : 'Loading…'}
+          </span>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Title</th>
+                <th className="num">AU</th>
+                <th>List / type</th>
+                <th>Offering</th>
+                <th>Prerequisite (raw)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((m) => (
+                <tr key={m.code}>
+                  <td className="code">{m.code}</td>
+                  <td>{m.title}</td>
+                  <td className="num">{m.au}</td>
+                  <td>{listLabel(m)}</td>
+                  <td>{offeringLabel(m.offering)}</td>
+                  <td>{m.prereq.raw || 'Nil'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}

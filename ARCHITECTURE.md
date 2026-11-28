@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 0 draft, awaiting approval.** Nothing below is implemented yet except where a phase report says so.
+Status: **Phase 1 complete (awaiting approval).** Types, CE AY2025 data, JSON repository, HTTP API and gpa mapper migration exist. Rules, GPA maths, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -54,9 +54,11 @@ sem mapper/
 │   ├─ plan.json
 │   ├─ settings.json
 │   ├─ scenarios/<id>.json
-│   └─ backups/<collection>/<id>/<timestamp>.json
+│   └─ backups/<collection>/<id>/r000012.json   (previous version, named by its revision)
+├─ docs/
+│   └─ phase1-extracted-modules.md   generated table of every extracted module, for checking against the sheets
 ├─ scripts/
-│   ├─ extract-xlsx.py            one-off stdlib extractor used to produce the two JSON data files
+│   ├─ extract-xlsx.py            stdlib extractor that produces the two JSON data files and asserts the sheets' own totals
 │   └─ gen-golden.mjs             runs the OLD gpa mapper code (read-only) to produce golden fixtures
 ├─ src/
 │   ├─ domain/                    PURE
@@ -66,17 +68,17 @@ sem mapper/
 │   │   ├─ audit/                 bucket assignment, MPE spill, specialisation optimiser       (Phase 5)
 │   │   └─ rules/                 Rule.ts, RuleRegistry.ts, registrations.ts, one file per rule
 │   ├─ app/                       isomorphic application layer
-│   │   ├─ ports/                 Repository.ts, CatalogueSource.ts, Clock.ts, IdGenerator.ts
+│   │   ├─ ports/                 Repository.ts, Clock.ts, CatalogueSource.ts (+ Composite/Manual/Static sources)
 │   │   ├─ services/              PlanService, GpaService, AuditService, ScenarioService, SettingsService …
 │   │   └─ import/                transcript text parser, gpa-mapper JSON migration (pure)
 │   ├─ infra/
 │   │   ├─ json-file/             JsonFileRepository (server only)
 │   │   ├─ http/                  HttpRepository (browser only)
 │   │   ├─ memory/                MemoryRepository (tests)
-│   │   └─ catalogue/             BuiltInCatalogueSource, ManualCatalogueSource, CompositeCatalogueSource
-│   ├─ server/                    index.ts (node:http router, Vite middleware in dev, static dist in prod)
+│   │   └─ builtin/               ce2025.ts: loads programmes/ + catalogue/ JSON as typed data
+│   ├─ server/                    index.ts (node:http, Vite middleware in dev, static dist in prod), api.ts (/api/docs routes + guards)
 │   └─ ui/                        main.tsx, App.tsx, features/, components/, theme/
-└─ tests/                         *.test.ts (Vitest); golden fixtures in tests/golden/
+└─ tests/                         *.test.ts (Vitest); helpers/, fixtures/, golden fixtures in tests/golden/ (Phase 2)
 ```
 
 Programme and catalogue JSON live at the repo root, outside `src/`, to make clear they are data a new cohort replaces, not code.
@@ -138,7 +140,7 @@ interface DocKey { collection: 'plan' | 'settings' | 'scenarios'; id: string }  
 interface Envelope<T> {
   schemaVersion: number;
   revision: number;              // incremented on every write; guards against two tabs overwriting each other
-  updatedAt: string;             // ISO, supplied by the caller's Clock
+  updatedAt: string;             // ISO, stamped by the repository from its Clock
   data: T;
 }
 
@@ -148,11 +150,11 @@ interface Repository {
   list(collection: DocKey['collection']): Promise<string[]>;
   remove(key: DocKey): Promise<void>;
   listBackups(key: DocKey): Promise<string[]>;
-  readBackup<T>(key: DocKey, backupId: string): Promise<Envelope<T>>;
+  readBackup<T>(key: DocKey, backupId: string): Promise<Envelope<T> | null>;
 }
 ```
 
-Implementations: `JsonFileRepository` (server), `HttpRepository` (browser, speaks to the server's `/api/docs/...`), `MemoryRepository` (tests). A stale `expectedRevision` is rejected with a conflict error rather than silently overwriting.
+Implementations: `JsonFileRepository` (server), `HttpRepository` (browser, speaks to the server's `/api/docs/...`), `MemoryRepository` (tests). A stale `expectedRevision` is rejected with `RevisionConflictError` rather than silently overwriting. Backup ids are `r<revision>` (e.g. `r000012`), newest first. Over HTTP a missing document is a `200` with JSON `null`, not a 404, so a first run leaves no error in the browser console. A file that is not valid JSON or not a valid envelope raises `corrupt-document` on read AND write and is never overwritten.
 
 ### 3.3 CatalogueSource (`app/ports`)
 
@@ -163,30 +165,26 @@ interface CatalogueSource {
 }
 ```
 
-`CompositeCatalogueSource` merges sources in priority order (manual entries override built-in on the same code). Today: `BuiltInCatalogueSource` (reads `catalogue/*.json`) and `ManualCatalogueSource` (reads manually added modules persisted in the user plan data). Later: `XlsxCatalogueSource`. See §7.
+`CompositeCatalogueSource` merges sources in priority order: the FIRST source wins on a duplicate code, so list manual entries before built-in. Today: a `StaticCatalogueSource` over `catalogue/*.json` (via `infra/builtin`) and `ManualCatalogueSource` (reads `plan.manualModules` on every load). Later: `XlsxCatalogueSource`. See §7.
 
 ### 3.4 Programme schema (`programmes/*.json`, type in `domain/model`)
 
 A programme is data. A new cohort or programme is a new file.
 
+The authoritative definition is `src/domain/model/programme.ts`. In outline:
+
 ```ts
 interface Programme {
-  schemaVersion: number;
-  id: string;                    // 'ce-ay2025'
-  name: string;  cohort: string;
-  totalAU: number;               // 136
-  buckets: BucketDef[];          // tree: Core 65, MPE 18, ICC 33 {Common Core 14, Professional Series 16, CSL 3}, BDE 20
-  typeMap: Record<string, string>;      // sheet 'Type' label → bucket id ('C-Core' → icc.common, 'P-Series' → icc.professional …)
-  fgoBuckets: { id: string; label: string; bucketIds: string[] }[];   // which programme buckets feed each FGO allowance
-  template: TermTemplate[];      // recommended schedule Y1S1–Y4S2 (rows are module codes or placeholders like MPE-1, BDE)
-  mpe: { slots: { id: string; allowedLevels: number[] }[]; minLevel4000: number };
-  specialisations: { id: string; name: string; moduleCodes: string[] }[];   // 'Other MPEs' is not a specialisation
-  special: {                     // module codes with special structure
-    internship: { code: string; au: number; allowedTermKinds: string[] };
-    fyp: { code: string; parts: { termSlot: string; au: number }[] };
-    csl: { totalAU: number; parts: number; codePlaceholder: string };
-  };
-  defaults: SettingsDefaults;    // every threshold, copied into EffectiveSettings unless the user overrides
+  schemaVersion; id; name; cohort; catalogueId; totalAU;      // 'ce-ay2025', 136
+  source: { files: string[]; lastUpdated: string };
+  buckets: BucketDef[];          // tree: core 65, mpe 18, icc 33 {icc.common 14, icc.professional 16, icc.csl 3}, bde 20
+  typeMap: Record<string, { type: ModuleType; bucketId: string }>;   // sheet label ('C-Core', 'P-Series', …) -> type + bucket
+  template: TermTemplate[];      // Y1S1..Y4S2; items: module (code, au, part?) | mpe-slot | bde-slot | csl (part, au)
+  mpe: { slots: { id: 'MPE-1'…; allowedLevels: number[] }[] };
+  specialisations: { id; name; moduleCodes: string[] }[];     // 'Other MPEs' is not a specialisation
+  special: { internship; fyp; csl };                          // SC3920, SC4079 parts, CSL 3+0 AU
+  notes: { curriculum: string[]; mpeList: string[] };         // sheet notes, for display
+  defaults: Settings;            // every threshold; FGO allowances (12 + 12 AU) live here, not in code
 }
 ```
 
@@ -201,7 +199,7 @@ interface Plan {
   terms: Term[];                       // ordered. Regular terms Y1S1…Y4S2 + optional Special Terms
   manualModules: ModuleDef[];          // user-entered catalogue entries
   bucketOverrides: Record<string /*planModuleId*/, string /*bucketId*/>;
-  specialisationOverrides?: Record<string, string>;  // optional manual pin of a module to a specialisation
+  specialisationOverrides: Record<string, string>;   // manual pin of a module to a specialisation
   exchangeMappings: ExchangeMapping[];               // host module → NTU equivalent or bucket, with status
   gpa: { targetCGPA: number | null; remainingAU: number | null };   // estimator inputs ported from gpa mapper
   basedOn?: string;                    // scenario lineage
@@ -220,14 +218,14 @@ interface Term {
 
 interface PlanModule {
   id: string;
-  code: string;                        // may be '' for a placeholder slot (MPE-1, BDE …)
+  code: string;                        // may be '' for an unfilled slot
   title: string;  au: number;
-  bucket?: string;                     // category chosen/assigned; see bucketOverrides
+  type: 'Core' | 'MPE' | 'ICC' | 'BDE' | 'General';   // gpa mapper's category; drives FGO bucketing
   gradingType: 'letter' | 'pass-fail';
   status: 'completed' | 'planned';
   grade?: Grade;                       // actual (completed)
   expectedGrade?: Grade;               // planned
-  csl?: { part: 1 | 2 };
+  part?: number;                       // multi-part modules (FYP, CSL)
 }
 ```
 
@@ -330,3 +328,25 @@ Graduation Check: `GraduationCheckService` → builds `RuleContext` → `registr
 2. **Retakes** use real NTU retake handling, NOT the old gpa mapper's behaviour (which only tagged a retake and counted both attempts). This overrides "identical results" for retakes only. The exact NTU rule is still to be specified by the user before Phase 2 (see open question there). Golden tests will cover retake-free data against the old code, and retake cases against the specified rule.
 3. **HW0001 and HW0002** (conditional remedial rows) are ignored and not modelled.
 4. **Port 5180** and **10 backups per document** are accepted.
+
+---
+
+## 12. Decisions made in Phase 1
+
+1. **Prerequisites are stored as raw text** (`prereq: { raw }`). The expression tree and parser are Phase 4.
+2. **Offering flags** are `yes | no | tbc | unknown`. "Not offered" is `no` for both semesters. Core and ICC modules have `unknown` (the curriculum sheet gives no offering), so they are never flagged. SC3102 is the one Core module with offering data, borrowed from the MPE sheet. No module in the sheets is currently `tbc`.
+3. **SC4079 (FYP)** is one catalogue entry with `au: 8, parts: 2`; the template lists the two 4-AU parts.
+4. **Settings overrides** are a sparse deep-partial of `Settings`; the merge function arrives with `SettingsService` in a later phase.
+5. **gpa mapper migration** keeps old ids, maps `isPlanned` to `status`, keeps the grade vocabulary unchanged, and decides each semester's slot (see `app/import/slotSuggestion.ts`) from, in order: the student's own pick; a slot written in the name ("Year 2 Semester 1", "Y2S1"); an academic-year label plus semester number ("AY24/25 Sem 2", years counted from the earliest AY in the file); a bare semester number ("Sem 1", "S2", "1st sem") continuing the sequence of neighbouring semesters, working backwards from the first placed one when needed; next free slot by position. "Special Term" names become special terms. Every suggestion carries a reason and a certain/guessed flag, and the import screen lets the student change each one (duplicates block saving). Regular terms are saved in schedule order; special terms stay right after the term they follow. Modules with an unrecognised grade are skipped and listed.
+5a. **Unknown module types** are kept as `General` with `typeAssumed: true` (an optional field on `PlanModule`). The UI shows a "⚠ type assumed" tag wherever such a module is listed until the student picks a real type (Phase 3 planner).
+6. **Server guards**: Host allow-list (DNS rebinding), Origin must equal the app origin on writes, JSON content type required, 5 MB body limit, allow-listed collections and id pattern.
+
+---
+
+## 13. Decisions confirmed after the Phase 1 review
+
+1. Import slots are chosen per semester by the student, with suggestions from names and from the neighbouring semesters (see 12.5).
+2. Unknown types stay `General` with a visible warning tag (12.5a).
+3. A restore-from-backup button is wanted but later than v1 work in progress; the repository already keeps and can read the backups.
+4. Honours bands (Phase 7) and exchange eligibility settings (Phase 6) are part of the first version, not deferred beyond it.
+5. Retakes: see the open question recorded at the start of Phase 2. The rule is only implemented once it is stated precisely.

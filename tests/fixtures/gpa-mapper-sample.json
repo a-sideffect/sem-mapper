@@ -1,0 +1,35 @@
+{
+  "semesters": [
+    {
+      "id": "s1abc",
+      "name": "Year 1 Semester 1",
+      "modules": [
+        { "id": "m1", "code": "QA1003", "name": "Module QA1003", "au": 3, "type": "ICC", "grade": "A", "isPlanned": false },
+        { "id": "m2", "code": "QA1004", "name": "Module QA1004", "au": 4, "type": "Core", "grade": "B+", "isPlanned": false },
+        { "id": "m3", "code": "CC0903", "name": "Module CC0903", "au": 2, "type": "ICC", "grade": "S", "isPlanned": false },
+        { "id": "m4", "code": "QC1001", "name": "Module QC1001", "au": 2, "type": "Core", "grade": "A-", "isPlanned": false }
+      ]
+    },
+    {
+      "id": "s2abc",
+      "name": "Year 1 Semester 2",
+      "modules": [
+        { "id": "m5", "code": "QA1007", "name": "Module QA1007", "au": 3, "type": "Core", "grade": "A+", "isPlanned": false },
+        { "id": "m6", "code": "UE9001", "name": "Exchange Module", "au": 3, "type": "BDE", "grade": "Pass", "isPlanned": false },
+        { "id": "m7", "code": "QA2000", "name": "Module QA2000", "au": 3, "type": "Core", "grade": "C", "isPlanned": false }
+      ]
+    },
+    {
+      "id": "s3abc",
+      "name": "Year 2 Semester 1",
+      "modules": [
+        { "id": "m8", "code": "QA2001", "name": "Module QA2001", "au": 3, "type": "Core", "grade": "B", "isPlanned": false },
+        { "id": "m9", "code": "QA2002", "name": "Module QA2002", "au": 3, "type": "Core", "grade": "A", "isPlanned": true },
+        { "id": "m10", "code": "QA4000", "name": "Machine Learning", "au": 3, "type": "MPE", "grade": "B+", "isPlanned": true }
+      ]
+    }
+  ],
+  "targetCGPA": "4.20",
+  "remainingAU": "90",
+  "darkMode": true
+}
