@@ -1,0 +1,332 @@
+# Sem Mapper — Architecture
+
+Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
+Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
+
+Status: **Phase 0 draft, awaiting approval.** Nothing below is implemented yet except where a phase report says so.
+
+---
+
+## 1. Shape of the system
+
+```
+ Browser (React UI)                          Node server (localhost only)
+┌──────────────────────────────┐            ┌─────────────────────────────┐
+│ ui/            React views   │            │ server/  tiny HTTP router    │
+│   │ calls                    │            │   │ delegates                │
+│ app/services   (isomorphic)  │  HTTP/JSON │ infra/json-file              │
+│   │ uses ports               │ ─────────► │   JsonFileRepository         │
+│ infra/http HttpRepository ───┼────────────┤   atomic write + backups     │
+│ domain/  pure maths + rules  │            │ data/*.json on disk          │
+└──────────────────────────────┘            └─────────────────────────────┘
+```
+
+Key choice: **the server is a thin, file-backed document store.** All academic logic (`domain/`) and orchestration (`app/`) is isomorphic TypeScript. It runs in the browser for instant feedback on every edit, and runs unchanged in Vitest against an in-memory repository. The server never evaluates rules. It only validates paths and reads/writes documents. If a rule ever needs server-side execution (PDF export, scheduled reminders), the same services can be composed in Node with `JsonFileRepository` directly.
+
+Dependency rule (enforced by a test that scans imports):
+
+```
+domain  ←  app  ←  ui
+   ↑        ↑
+   └─ infra (implements app ports; server-only and client-only parts are separate folders)
+```
+
+- `domain/` imports nothing outside `domain/` and the TypeScript standard library. No React, Node, DOM, `fs`, `fetch`, `localStorage`, `Date.now()` or `Math.random()` (time and ids are passed in).
+- `app/` imports `domain/` only. It defines ports (interfaces) and services. It has no `fs` and no DOM.
+- `infra/` implements ports. `infra/json-file` may use `fs`. `infra/http` may use `fetch`.
+- `ui/` imports `app/` services and `domain/` *types and formatting helpers*. It never imports rule files, `RuleRegistry` internals or any `infra/json-file` code. Storage is reached only through a service.
+- `server/` imports `infra/json-file` and nothing from `ui/`.
+
+---
+
+## 2. Folder layout
+
+```
+sem mapper/
+├─ ARCHITECTURE.md
+├─ package.json  tsconfig.json  vite.config.ts  index.html
+├─ .claude/launch.json            dev-server entry
+├─ programmes/
+│   └─ ce-ay2025.json             Programme definition (DATA): buckets, template, rule parameters
+├─ catalogue/
+│   └─ ce-ay2025.catalogue.json   Built-in module catalogue (core, MPE lists, offerings, prereqs)
+├─ data/                          USER DATA, git-ignored (see §6)
+│   ├─ plan.json
+│   ├─ settings.json
+│   ├─ scenarios/<id>.json
+│   └─ backups/<collection>/<id>/<timestamp>.json
+├─ scripts/
+│   ├─ extract-xlsx.py            one-off stdlib extractor used to produce the two JSON data files
+│   └─ gen-golden.mjs             runs the OLD gpa mapper code (read-only) to produce golden fixtures
+├─ src/
+│   ├─ domain/                    PURE
+│   │   ├─ model/                 types: Grade, Module, Term, Plan, Programme, Settings
+│   │   ├─ gpa/                   grade scale, CGPA/GPA, retakes, FGO, optimizer, estimator   (Phase 2)
+│   │   ├─ prereq/                expression tree, parser, evaluator                           (Phase 4)
+│   │   ├─ audit/                 bucket assignment, MPE spill, specialisation optimiser       (Phase 5)
+│   │   └─ rules/                 Rule.ts, RuleRegistry.ts, registrations.ts, one file per rule
+│   ├─ app/                       isomorphic application layer
+│   │   ├─ ports/                 Repository.ts, CatalogueSource.ts, Clock.ts, IdGenerator.ts
+│   │   ├─ services/              PlanService, GpaService, AuditService, ScenarioService, SettingsService …
+│   │   └─ import/                transcript text parser, gpa-mapper JSON migration (pure)
+│   ├─ infra/
+│   │   ├─ json-file/             JsonFileRepository (server only)
+│   │   ├─ http/                  HttpRepository (browser only)
+│   │   ├─ memory/                MemoryRepository (tests)
+│   │   └─ catalogue/             BuiltInCatalogueSource, ManualCatalogueSource, CompositeCatalogueSource
+│   ├─ server/                    index.ts (node:http router, Vite middleware in dev, static dist in prod)
+│   └─ ui/                        main.tsx, App.tsx, features/, components/, theme/
+└─ tests/                         *.test.ts (Vitest); golden fixtures in tests/golden/
+```
+
+Programme and catalogue JSON live at the repo root, outside `src/`, to make clear they are data a new cohort replaces, not code.
+
+---
+
+## 3. Core interfaces
+
+Signatures are the intended shape; exact fields are finalised in Phase 1 with the extracted data in front of us.
+
+### 3.1 Rule and RuleRegistry (`domain/rules`)
+
+```ts
+type Severity = 'pass' | 'warn' | 'fail';
+
+interface RuleResult {
+  ruleId: string;
+  severity: Severity;
+  message: string;               // human reason
+  fixHint?: string;              // what to change
+  moduleIds: string[];           // PlanModule ids this result is about
+  termIds?: string[];
+}
+
+interface Rule {
+  readonly id: string;           // stable, kebab-case, e.g. 'mpe-level-minimum'
+  readonly description: string;
+  readonly group: string;        // for display: 'AU', 'MPE', 'Specialisation', 'Prereq', …
+  evaluate(ctx: RuleContext): RuleResult[];   // pure; no I/O
+}
+
+interface RuleContext {
+  plan: Plan;
+  programme: Programme;
+  catalogue: Catalogue;          // resolved view: code → ModuleDef (built-in + manual)
+  settings: EffectiveSettings;   // programme defaults overlaid with user settings
+  derived<T>(analyser: Analyser<T>): T;   // memoised shared computations
+}
+
+interface Analyser<T> { readonly key: string; compute(ctx: RuleContext): T }
+// e.g. termOrder, standingAtTerm, bucketAssignment, specialisationAssignment
+
+class RuleRegistry {
+  register(rule: Rule): void;    // throws on duplicate id
+  all(): readonly Rule[];
+  run(ctx: RuleContext): RuleResult[];
+}
+```
+
+Adding a rule = one new file `rules/<name>.rule.ts` plus one line in `rules/registrations.ts`. Nothing else is edited. Analysers hold work several rules need (for example the optimal specialisation assignment), so rules stay small and don't recompute it.
+
+Rules read every number from `ctx.settings` or `ctx.programme`. No literal thresholds in rule code.
+
+### 3.2 Repository (`app/ports`)
+
+```ts
+interface DocKey { collection: 'plan' | 'settings' | 'scenarios'; id: string }   // plan/settings use id 'main'
+
+interface Envelope<T> {
+  schemaVersion: number;
+  revision: number;              // incremented on every write; guards against two tabs overwriting each other
+  updatedAt: string;             // ISO, supplied by the caller's Clock
+  data: T;
+}
+
+interface Repository {
+  read<T>(key: DocKey): Promise<Envelope<T> | null>;
+  write<T>(key: DocKey, data: T, opts: { expectedRevision: number | null; schemaVersion: number }): Promise<Envelope<T>>;
+  list(collection: DocKey['collection']): Promise<string[]>;
+  remove(key: DocKey): Promise<void>;
+  listBackups(key: DocKey): Promise<string[]>;
+  readBackup<T>(key: DocKey, backupId: string): Promise<Envelope<T>>;
+}
+```
+
+Implementations: `JsonFileRepository` (server), `HttpRepository` (browser, speaks to the server's `/api/docs/...`), `MemoryRepository` (tests). A stale `expectedRevision` is rejected with a conflict error rather than silently overwriting.
+
+### 3.3 CatalogueSource (`app/ports`)
+
+```ts
+interface CatalogueSource {
+  readonly id: string;           // 'built-in', 'manual', later 'xlsx'
+  load(): Promise<ModuleDef[]>;
+}
+```
+
+`CompositeCatalogueSource` merges sources in priority order (manual entries override built-in on the same code). Today: `BuiltInCatalogueSource` (reads `catalogue/*.json`) and `ManualCatalogueSource` (reads manually added modules persisted in the user plan data). Later: `XlsxCatalogueSource`. See §7.
+
+### 3.4 Programme schema (`programmes/*.json`, type in `domain/model`)
+
+A programme is data. A new cohort or programme is a new file.
+
+```ts
+interface Programme {
+  schemaVersion: number;
+  id: string;                    // 'ce-ay2025'
+  name: string;  cohort: string;
+  totalAU: number;               // 136
+  buckets: BucketDef[];          // tree: Core 65, MPE 18, ICC 33 {Common Core 14, Professional Series 16, CSL 3}, BDE 20
+  typeMap: Record<string, string>;      // sheet 'Type' label → bucket id ('C-Core' → icc.common, 'P-Series' → icc.professional …)
+  fgoBuckets: { id: string; label: string; bucketIds: string[] }[];   // which programme buckets feed each FGO allowance
+  template: TermTemplate[];      // recommended schedule Y1S1–Y4S2 (rows are module codes or placeholders like MPE-1, BDE)
+  mpe: { slots: { id: string; allowedLevels: number[] }[]; minLevel4000: number };
+  specialisations: { id: string; name: string; moduleCodes: string[] }[];   // 'Other MPEs' is not a specialisation
+  special: {                     // module codes with special structure
+    internship: { code: string; au: number; allowedTermKinds: string[] };
+    fyp: { code: string; parts: { termSlot: string; au: number }[] };
+    csl: { totalAU: number; parts: number; codePlaceholder: string };
+  };
+  defaults: SettingsDefaults;    // every threshold, copied into EffectiveSettings unless the user overrides
+}
+```
+
+### 3.5 Plan schema (`data/plan.json`, `data/scenarios/<id>.json`)
+
+A scenario is simply a named `Plan`. There is no second model.
+
+```ts
+interface Plan {
+  id: string;  name: string;
+  programmeId: string;
+  terms: Term[];                       // ordered. Regular terms Y1S1…Y4S2 + optional Special Terms
+  manualModules: ModuleDef[];          // user-entered catalogue entries
+  bucketOverrides: Record<string /*planModuleId*/, string /*bucketId*/>;
+  specialisationOverrides?: Record<string, string>;  // optional manual pin of a module to a specialisation
+  exchangeMappings: ExchangeMapping[];               // host module → NTU equivalent or bucket, with status
+  gpa: { targetCGPA: number | null; remainingAU: number | null };   // estimator inputs ported from gpa mapper
+  basedOn?: string;                    // scenario lineage
+}
+
+interface Term {
+  id: string;
+  kind: 'regular' | 'special';
+  slot?: 'Y1S1' | …;                   // regular terms
+  afterTermId?: string;                // special terms: inserted after this term
+  label: string;
+  mode: 'normal' | 'internship' | 'exchange';
+  overloadApproved: boolean;  overloadCap: number | null;
+  modules: PlanModule[];
+}
+
+interface PlanModule {
+  id: string;
+  code: string;                        // may be '' for a placeholder slot (MPE-1, BDE …)
+  title: string;  au: number;
+  bucket?: string;                     // category chosen/assigned; see bucketOverrides
+  gradingType: 'letter' | 'pass-fail';
+  status: 'completed' | 'planned';
+  grade?: Grade;                       // actual (completed)
+  expectedGrade?: Grade;               // planned
+  csl?: { part: 1 | 2 };
+}
+```
+
+Grades keep the gpa mapper vocabulary exactly: `A+ A A- B+ B B- C+ C D+ D F`, plus `S U Pass Fail LOA MC Exempted`.
+
+### 3.6 Settings (`data/settings.json`)
+
+Sparse overrides. `EffectiveSettings = deepMerge(programme.defaults, settings.overrides)`. Covers: AU caps (default 24, per-term overload caps), honours bands, FGO allowances, exchange eligibility (blank by default, never invented), specialisation rules (min courses, min AU, max awarded, max generic MPEs, max P/F MPEs), MPE counts, theme, backup count.
+
+---
+
+## 4. Application services (`app/services`)
+
+The UI talks only to these. Each service takes ports in its constructor.
+
+| Service | Responsibility |
+|---|---|
+| `PlanService` | load/save plan, add/edit/move/remove modules and terms, revision-checked writes |
+| `GpaService` | CGPA/GPA series, FGO usage, FGO optimiser, target estimator (calls `domain/gpa`) |
+| `ImportService` | transcript text → review rows → plan; gpa-mapper JSON migration; JSON import/export |
+| `AuditService` | bucket assignment, specialisation assignment, progress (Phase 5) |
+| `GraduationCheckService` | builds `RuleContext`, runs `RuleRegistry`, returns grouped results (Phase 7) |
+| `ScenarioService` | save, duplicate, compare (Phase 8) |
+| `SettingsService` | read/write overrides, produce `EffectiveSettings` |
+
+Services are plain classes composed in one `composeServices(repo, catalogueSource)` function, called from `ui/main.tsx` (with `HttpRepository`) and from tests (with `MemoryRepository`).
+
+---
+
+## 5. Data flow
+
+Edit a module grade:
+
+1. UI event → `PlanService.updateModule(termId, moduleId, patch)`.
+2. Service reads current plan, applies the patch immutably, calls `repo.write(plan, { expectedRevision })`.
+3. `HttpRepository` → `PUT /api/docs/plan/main` → `JsonFileRepository`: copy current file to `data/backups/…`, write `plan.json.tmp`, `fsync`, rename over `plan.json`.
+4. Service returns the new plan. UI state updates.
+5. Derived views (CGPA, term AU, audit, rule results) are recomputed in the browser from the new plan by calling `GpaService`/`AuditService`/`GraduationCheckService`. They are pure functions of plan + programme + catalogue + settings, so nothing derived is ever stored.
+
+Graduation Check: `GraduationCheckService` → builds `RuleContext` → `registry.run(ctx)` → `RuleResult[]` sorted by severity → UI.
+
+---
+
+## 6. Storage
+
+- Files in `data/`, git-ignored (grades are personal). `data/.gitkeep` keeps the folder.
+- **Atomic write**: write `<file>.tmp` in the same directory, flush, `rename` over the target. On the same volume this is atomic, so a crash leaves either the old or the new file, never half of one.
+- **Rolling backup**: before each overwrite, copy the existing file to `data/backups/<collection>/<id>/<ISO-timestamp>.json`; keep the newest N (N is a setting, proposed default 10) and prune older ones.
+- **Envelope** with `schemaVersion` and `revision` (see §3.2). Changing the envelope or any stored shape later requires a migration function keyed by `schemaVersion` and my asking you first.
+- **Server safety**: binds to `127.0.0.1` only; collection names are an allow-list and ids match `^[a-z0-9-]+$`, so a request can't escape `data/`; request bodies are size-limited; writes require `Content-Type: application/json` and an `Origin` header matching the app's own origin, so another web page can't write to your data through the browser.
+
+---
+
+## 7. Where future features plug in (designed, NOT built)
+
+| Future feature | Extension point | What changes, and what does not |
+|---|---|---|
+| Full BDE catalogue and class-schedule import from xlsx | New `XlsxCatalogueSource implements CatalogueSource`, server-side (needs an xlsx parser dependency, asked at that time). `ModuleDef` already allows optional `sections?: ClassSection[]`. | No change to rules, plan, or UI beyond an import button. `CompositeCatalogueSource` gets one more source. |
+| Minors and second majors | `Programme` is already data and `Plan.programmeId` is the single link. A later schema bump adds `plan.enrolments: {programmeId, role}[]`, and `AuditService` runs per programme. | Existing programme files stay valid. Needs a `schemaVersion` migration. Shared-AU rules arrive as new `Rule`s. |
+| Timetable clash checks | New `Rule` (`timetable-clash.rule.ts`) reading `ModuleDef.sections` from the catalogue. | One new file and one registration line. |
+| Workload ratings | New optional collection `annotations` behind the same `Repository`, plus a `WorkloadAnalyser` and a `term-workload` Rule that warns above a settings threshold. | Uses the `Analyser` mechanism. No core change. |
+| Deadline reminders (exchange and internship application windows) | New port `ReminderProvider { remindersFor(plan, today): Reminder[] }`. Needs optional `Term.startDate?` and window dates in settings. `Clock` is already a port so tests can fix "today". | Pure derivation from the plan. UI adds one panel. |
+
+---
+
+## 8. Testing
+
+- **Vitest** for everything in `domain/`, `app/` and `infra/`. Tests are colocated by area under `tests/`.
+- Every rule and calculation gets unit tests in the phase that adds it, including edge cases from the programme rules.
+- **Purity test**: scans `src/domain/**` and `src/app/**` imports and fails on forbidden modules (`react`, `node:*`, `fs`, DOM globals, `infra/*`, `ui/*`).
+- **Golden tests (Phase 2)**: `scripts/gen-golden.mjs` loads the OLD `gpa mapper/index.html` read-only, evaluates its script in a Node `vm` sandbox with stub `localStorage`/DOM, feeds it fixed sample data, and records CGPA, GPA series, FGO usage, optimiser output, estimator output and transcript-parser output into `tests/golden/*.json`. The new code is tested against those files. The old code is the oracle, so no expected value is hand-derived. The script never writes to the old folder.
+- Browser verification each phase at 375px and 1280px with console errors checked.
+- Persistence check each phase: write data, restart the server, confirm it is still there.
+
+---
+
+## 9. Runtime and scripts
+
+- `npm run dev`: one Node process. The server runs Vite in middleware mode, so UI and API share one port and one `.claude/launch.json` entry.
+- `npm run build`: type check, then Vite production build to `dist/`.
+- `npm start`: serves `dist/` and the API from the same Node server (builds first if `dist/` is missing).
+- `npm test`: Vitest. `npm run typecheck`: `tsc --noEmit`.
+- Default port 5180, overridable with `PORT`.
+
+---
+
+## 10. Interpretations I'm making (please confirm or correct)
+
+1. **Thin server, logic in the browser** (§1). The prompt says the UI calls application services; I'm placing those services client-side.
+2. `programmes/` and `catalogue/` live at the repo root rather than under `src/`.
+3. `data/` is git-ignored because it holds personal grades.
+4. Backup depth N = 10 per document.
+5. A scenario is a full copy of a `Plan` in `data/scenarios/`, not a diff.
+
+---
+
+## 11. Decisions confirmed by the user (Phase 0 review)
+
+1. **SC3102** is Core for CE. Its appearance in the "Other MPEs" list ("Only for CSC") is ignored for this programme.
+2. **Retakes** use real NTU retake handling, NOT the old gpa mapper's behaviour (which only tagged a retake and counted both attempts). This overrides "identical results" for retakes only. The exact NTU rule is still to be specified by the user before Phase 2 (see open question there). Golden tests will cover retake-free data against the old code, and retake cases against the specified rule.
+3. **HW0001 and HW0002** (conditional remedial rows) are ignored and not modelled.
+4. **Port 5180** and **10 backups per document** are accepted.
