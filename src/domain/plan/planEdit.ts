@@ -88,6 +88,7 @@ export function removeTerm(plan: Plan, termId: string): Plan {
       const { afterTermId: _dropped, ...rest } = t;
       return before ? { ...rest, afterTermId: before.id } : rest;
     });
+  for (const x of plan.exchangeMappings) if (x.termId === termId) goneModules.add(x.id);
   const without = (rec: Record<string, string>) => Object.fromEntries(Object.entries(rec).filter(([id]) => !goneModules.has(id)));
   return {
     ...plan,
@@ -193,8 +194,14 @@ export function removeManualModule(plan: Plan, code: string): Plan {
 // ---- audit overrides ---------------------------------------------------------------------------------------
 
 /** Sets (or, with null, clears) the bucket the student chose for a module. `validBuckets` are the programme's leaf bucket ids. */
+/** An override can point at a plan module or at an exchange host module (they share the id space). */
+function assertCountable(plan: Plan, id: string): void {
+  if (plan.exchangeMappings.some((x) => x.id === id)) return;
+  locate(plan, id);
+}
+
 export function setBucketOverride(plan: Plan, moduleId: string, bucketId: string | null, validBuckets: readonly string[]): Plan {
-  locate(plan, moduleId);
+  assertCountable(plan, moduleId);
   if (bucketId !== null && !validBuckets.includes(bucketId)) throw new PlanEditError(`"${bucketId}" is not a bucket of this programme.`);
   const { [moduleId]: _old, ...rest } = plan.bucketOverrides;
   return { ...plan, bucketOverrides: bucketId === null ? rest : { ...rest, [moduleId]: bucketId } };
@@ -202,7 +209,7 @@ export function setBucketOverride(plan: Plan, moduleId: string, bucketId: string
 
 /** Pins a module to one specialisation (it then counts toward that one only), or clears the pin with null. */
 export function setSpecialisationOverride(plan: Plan, moduleId: string, specId: string | null, validSpecs: readonly string[]): Plan {
-  locate(plan, moduleId);
+  assertCountable(plan, moduleId);
   if (specId !== null && !validSpecs.includes(specId)) throw new PlanEditError(`"${specId}" is not a specialisation of this programme.`);
   const { [moduleId]: _old, ...rest } = plan.specialisationOverrides;
   return { ...plan, specialisationOverrides: specId === null ? rest : { ...rest, [moduleId]: specId } };

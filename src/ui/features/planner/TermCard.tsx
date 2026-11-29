@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ALL_GRADES, type Grade, type ModuleDef, type PlanModule, type Term } from '../../../domain/model';
+import { ALL_GRADES, type ExchangeMapping, type ExchangeStatus, type Grade, type ModuleDef, type PlanModule, type Term, type TermMode } from '../../../domain/model';
 import { choiceOfOffering, describeOffering, offeredIn, semesterOfSlot } from '../../../domain/plan/offering';
 import type { TermLoad } from '../../../domain/plan/load';
 import type { PaceComparison, PlannedGpa } from '../../../domain/gpa';
@@ -19,6 +19,13 @@ export interface TermCardProps {
   onDragModule(moduleId: string | null): void;
   onDropModule(termId: string, transferredId: string): void;
   onAdd(termId: string): void;
+  /** Exchange host modules in this term. */
+  exchange: ExchangeMapping[];
+  onSetMode(termId: string, mode: TermMode): void;
+  onAddExchange(termId: string): void;
+  onEditExchange(mapping: ExchangeMapping): void;
+  onRemoveExchange(mapping: ExchangeMapping): void;
+  onExchangeChange(mapping: ExchangeMapping, change: { status?: ExchangeStatus; grade?: '' | 'Pass' | 'Fail' }): void;
   /** Prerequisite check of each planned module, by module id. */
   readiness: Record<string, Readiness>;
   onShowPrereq(moduleId: string, code: string): void;
@@ -35,6 +42,9 @@ export interface TermCardProps {
 }
 
 const fmt = (n: number) => n.toFixed(2);
+
+const BUCKET_WORDS: Record<string, string> = { core: 'Core', mpe: 'MPE', 'generic-mpe': 'Generic MPE', bde: 'BDE', icc: 'ICC' };
+const targetLabel = (x: ExchangeMapping): string => (x.target.kind === 'equivalent' ? `= ${x.target.code}` : (BUCKET_WORDS[x.target.bucket] ?? x.target.bucket));
 
 function paceText(p: PaceComparison): { kind: 'ok' | 'bad' | 'hint'; text: string } {
   switch (p.kind) {
@@ -198,6 +208,7 @@ export function TermCard(p: TermCardProps) {
             <h3>{term.label}</h3>
           )}
           <span className="pill">{term.slot ?? 'Special term'}</span>
+          {term.mode !== 'normal' && <span className="pill pill-warn">{term.mode === 'exchange' ? 'Exchange semester' : 'Internship semester'}</span>}
         </div>
         <div className="term-tools">
           <button className="icon-btn" aria-label={`Rename ${term.label}`} title="Rename" onClick={() => setRenaming((r) => !r)} disabled={p.busy}>Aa</button>
@@ -245,6 +256,51 @@ export function TermCard(p: TermCardProps) {
       {termLevel.map((r, i) => (
         <div key={i} className="alert alert-warn small" role="status">{r.message}{r.fixHint ? ` ${r.fixHint}` : ''}</div>
       ))}
+
+      <label className="mode-row">
+        <span>Semester type</span>
+        <select aria-label={`Semester type for ${term.label}`} value={term.mode} disabled={p.busy} onChange={(e) => p.onSetMode(term.id, e.target.value as TermMode)}>
+          <option value="normal">Normal</option>
+          <option value="internship">Internship (holds only the internship)</option>
+          <option value="exchange">Exchange</option>
+        </select>
+      </label>
+
+      {(term.mode === 'exchange' || p.exchange.length > 0) && (
+        <div className="exchange-box" aria-label={`Exchange modules in ${term.label}`}>
+          <div className="exchange-head"><b>Exchange modules</b> <span className="hint">pass/fail, never in CGPA</span></div>
+          {p.exchange.length === 0 && <p className="hint">None yet.</p>}
+          <ul className="mods">
+            {p.exchange.map((x) => (
+              <li key={x.id} className={`mod mod-planned ${x.status === 'approved' ? '' : 'mod-warn'}`}>
+                <div className="mod-main">
+                  <div className="mod-top"><b className="mod-code">{x.hostCode}</b><span className="mod-title">{x.hostTitle}</span></div>
+                  <div className="mod-meta">
+                    <span className="pill">{x.hostAU} AU</span>
+                    <span className="pill">{targetLabel(x)}</span>
+                    {x.status !== 'approved' && <span className="tag-warn">{x.status === 'pending' ? 'not counted until approved' : 'rejected: not counted'}</span>}
+                  </div>
+                </div>
+                <div className="mod-actions">
+                  <select aria-label={`Status of ${x.hostCode}`} className="grade-select" value={x.status} disabled={p.busy} onChange={(e) => p.onExchangeChange(x, { status: e.target.value as ExchangeStatus })}>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                  <select aria-label={`Result of ${x.hostCode}`} className="grade-select" value={x.grade ?? ''} disabled={p.busy} onChange={(e) => p.onExchangeChange(x, { grade: e.target.value as '' | 'Pass' | 'Fail' })}>
+                    <option value="">Result?</option>
+                    <option value="Pass">Pass</option>
+                    <option value="Fail">Fail</option>
+                  </select>
+                  <button className="icon-btn" aria-label={`Edit ${x.hostCode}`} title="Edit" onClick={() => p.onEditExchange(x)} disabled={p.busy}>✎</button>
+                  <button className="icon-btn" aria-label={`Remove ${x.hostCode}`} title="Remove" onClick={() => p.onRemoveExchange(x)} disabled={p.busy}>✕</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <button className="btn btn-sm" onClick={() => p.onAddExchange(term.id)} disabled={p.busy}>＋ Add exchange module</button>
+        </div>
+      )}
 
       <ul className="mods" aria-label={`Modules in ${term.label}`}>
         {term.modules.length === 0 && <li className="mods-empty hint">{droppable ? 'Drop here' : 'No modules yet.'}</li>}

@@ -1,3 +1,4 @@
+import type { ExchangeInfo } from '../exchange/effective';
 import type { BucketDef, ModuleDef, Programme, Term } from '../model';
 import { levelOfCode } from '../plan/moduleInput';
 import { selectCountable, type CountState, type IgnoredModule } from './courses';
@@ -36,6 +37,8 @@ export interface AssignedModule {
   placeholder: boolean;
   /** The module's own category, as chosen. */
   type: string;
+  /** Set when the module is an approved exchange host module. */
+  exchange?: { mappingId: string; generic: boolean; wildcard: boolean };
 }
 
 export interface MpeSlotState {
@@ -59,6 +62,8 @@ export interface AssignInput {
   programme: Programme;
   /** planModuleId to leaf bucket id, chosen by the student. */
   bucketOverrides: Readonly<Record<string, string>>;
+  /** Approved exchange host modules among `terms`, by module id (see withExchangeModules). */
+  exchange?: ReadonlyMap<string, ExchangeInfo>;
 }
 
 /** Leaf bucket ids of the programme (buckets with no children). */
@@ -105,9 +110,11 @@ export function assignBuckets(input: AssignInput): Assignment {
       mpeSlot: null,
       level: levelOf(code, def),
       specialisations: def?.specialisations ?? [],
-      placeholder: code === '',
+      placeholder: code === '' && !input.exchange?.has(m.id),
       type: m.type,
     };
+    const ex = input.exchange?.get(m.id);
+    if (ex) base.exchange = { mappingId: ex.mappingId, generic: ex.generic, wildcard: ex.wildcardMpe && code === '' };
     const forced = input.bucketOverrides[m.id];
     if (forced !== undefined && leaves.has(forced)) {
       base.overridden = true;
@@ -169,7 +176,7 @@ export function assignBuckets(input: AssignInput): Assignment {
     p.a.bucketId = 'mpe';
     p.a.how = 'mpe-slot';
     p.a.mpeSlot = slot.slotId;
-    p.a.note = placeholder ? `Empty slot, held for ${slot.slotId}.` : `Fills ${slot.slotId}.`;
+    p.a.note = placeholder ? `Empty slot, held for ${slot.slotId}.` : p.a.exchange ? `Exchange module: fills ${slot.slotId}.` : `Fills ${slot.slotId}.`;
   };
   const placed = new Set<string>();
   // Level 3 first (only the slots that accept it), then level 4 into whatever is left, so level 3 courses never block a level 4 slot.
@@ -181,6 +188,15 @@ export function assignBuckets(input: AssignInput): Assignment {
         fill(p, slot, false);
         placed.add(p.a.moduleId);
       }
+    }
+  }
+  // An exchange MPE with no specific NTU course has no level to check, so it fills any slot still free.
+  for (const p of real) {
+    if (!p.a.exchange?.wildcard || placed.has(p.a.moduleId)) continue;
+    const slot = slots.find((s) => s.occupant === null);
+    if (slot) {
+      fill(p, slot, false);
+      placed.add(p.a.moduleId);
     }
   }
   const mpeMet = slots.every((s) => s.occupant !== null);

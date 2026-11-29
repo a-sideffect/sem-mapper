@@ -1,4 +1,5 @@
 import type { ModuleDef, Plan } from '../../domain/model';
+import { withExchangeModules } from '../../domain/exchange/effective';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { codesIn, evaluatePrereq, parsePrereq, unlocksOf, type ParsedPrereq, type PrereqEvaluation, type Readiness, type Unlock } from '../../domain/prereq';
 import type { CatalogueSource } from '../ports/CatalogueSource';
@@ -37,13 +38,17 @@ export class PrereqService {
     const def = all.find((m) => m.code.toUpperCase() === target);
     if (!def) return null;
     const parsed = parsePrereq(def.prereq.raw);
-    const terms = plan ? orderTerms(plan.terms) : [];
+    const byCode = new Map(all.map((m) => [m.code.toUpperCase(), m] as const));
+    // Approved exchange modules that are equivalent to an NTU module count as having taken it.
+    const ex = plan ? withExchangeModules(orderTerms(plan.terms), plan, byCode) : null;
+    const terms = ex?.terms ?? [];
+    const isHost = (id: string) => ex?.info.has(id) ?? false;
     const known = new Set(all.map((m) => m.code.toUpperCase()));
 
     let placement: PrereqExplanation['placement'] = null;
     let evaluation: PrereqEvaluation | null = null;
     const placements = terms.flatMap((term, termIndex) =>
-      term.modules.filter((m) => m.code.trim().toUpperCase() === target).map((m) => ({ term, termIndex, m })),
+      term.modules.filter((m) => m.code.trim().toUpperCase() === target && !isHost(m.id)).map((m) => ({ term, termIndex, m })),
     );
     const chosen = (moduleId ? placements.find((p) => p.m.id === moduleId) : undefined) ?? placements.find((p) => p.m.status === 'planned') ?? placements[0];
     if (chosen) {
@@ -52,7 +57,7 @@ export class PrereqService {
     }
 
     const unlocks: PrereqUnlock[] = unlocksOf(target, all).map((u) => {
-      const at = terms.flatMap((term, termIndex) => term.modules.filter((m) => m.code.trim().toUpperCase() === u.code.toUpperCase()).map((m) => ({ term, termIndex, m })))[0];
+      const at = terms.flatMap((term, termIndex) => term.modules.filter((m) => m.code.trim().toUpperCase() === u.code.toUpperCase() && !isHost(m.id)).map((m) => ({ term, termIndex, m })))[0];
       if (!at) return { ...u, inPlan: null };
       const depDef = all.find((d) => d.code.toUpperCase() === u.code.toUpperCase()) as ModuleDef;
       const status = at.m.status === 'planned' ? evaluatePrereq(parsePrereq(depDef.prereq.raw), at.termIndex, { terms, known }).status : null;

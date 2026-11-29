@@ -18,6 +18,8 @@ function NumberField(props: {
   value: number | null;
   allowBlank: boolean;
   min: number;
+  /** Step of the number input (default: 0.5 when the minimum is 0, otherwise 1). */
+  step?: number;
   defaultValue: number | null;
   onSave(value: number | null): Promise<void>;
 }) {
@@ -50,7 +52,7 @@ function NumberField(props: {
         <input
           type="number"
           min={props.min}
-          step={props.min === 0 ? 0.5 : 1}
+          step={props.step ?? (props.min === 0 ? 0.5 : 1)}
           value={text}
           placeholder={props.allowBlank ? 'not set' : ''}
           onChange={(e) => setText(e.target.value)}
@@ -172,6 +174,56 @@ export function SettingsPage() {
         </div>
       </section>
       <section className="card">
+        <h2>Exchange eligibility</h2>
+        <p className="hint">
+          Left blank on purpose: enter your school's figures and the planner will check each exchange semester against them, using what you have before it. Nothing is
+          assumed, and a blank field is not checked.
+        </p>
+        <div className="settings-grid">
+          <NumberField
+            label="Minimum CGPA"
+            value={s.exchange.minCGPA}
+            allowBlank
+            min={0}
+            step={0.01}
+            defaultValue={d.exchange.minCGPA}
+            onSave={(n) => save({ exchange: { minCGPA: n } })}
+          />
+          <NumberField
+            label="Minimum year of study"
+            help="The year of the exchange semester (1 to 4)."
+            value={s.exchange.minYearOfStudy}
+            allowBlank
+            min={1}
+            step={1}
+            defaultValue={d.exchange.minYearOfStudy}
+            onSave={(n) => save({ exchange: { minYearOfStudy: n } })}
+          />
+          <NumberField
+            label="Minimum AU completed"
+            help="AU earned before the exchange semester."
+            value={s.exchange.minAUCompleted}
+            allowBlank
+            min={0}
+            step={1}
+            defaultValue={d.exchange.minAUCompleted}
+            onSave={(n) => save({ exchange: { minAUCompleted: n } })}
+          />
+        </div>
+      </section>
+      <section className="card">
+        <h2>Specialisation rules</h2>
+        <p className="hint">Used by the Audit page.</p>
+        <div className="settings-grid">
+          <NumberField label="Courses needed per specialisation" value={s.specialisation.minCourses} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.minCourses} onSave={(n) => save({ specialisation: { minCourses: n as number } })} />
+          <NumberField label="AU needed per specialisation" value={s.specialisation.minAU} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.minAU} onSave={(n) => save({ specialisation: { minAU: n as number } })} />
+          <NumberField label="Most specialisations awarded" value={s.specialisation.maxAwarded} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.maxAwarded} onSave={(n) => save({ specialisation: { maxAwarded: n as number } })} />
+          <NumberField label="Most pass/fail exchange MPEs per specialisation" value={s.specialisation.maxPassFailMPEsPerSpecialisation} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxPassFailMPEsPerSpecialisation} onSave={(n) => save({ specialisation: { maxPassFailMPEsPerSpecialisation: n as number } })} />
+          <NumberField label="Most generic MPEs in total" value={s.specialisation.maxGenericMPEs} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxGenericMPEs} onSave={(n) => save({ specialisation: { maxGenericMPEs: n as number } })} />
+          <NumberField label="Most generic MPEs per specialisation" value={s.specialisation.maxGenericMPEsPerSpecialisation} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxGenericMPEsPerSpecialisation} onSave={(n) => save({ specialisation: { maxGenericMPEsPerSpecialisation: n as number } })} />
+        </div>
+      </section>
+      <section className="card">
         <h2>Module types you treat differently</h2>
         <p className="hint">
           Modules listed here are given this category when you add or import them, whatever the sheet says. The sheet's own totals are not changed.
@@ -180,7 +232,7 @@ export function SettingsPage() {
       </section>
       <section className="card">
         <h2>Coming with later phases</h2>
-        <p className="hint">Honours bands, exchange eligibility, MPE and specialisation rules get their settings when those features are built.</p>
+        <p className="hint">Honours bands get their settings when the graduation check is built.</p>
       </section>
     </>
   );

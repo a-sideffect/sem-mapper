@@ -1,4 +1,5 @@
-import type { Grade, ModuleDef, Plan, Programme, RegularSlot, Settings } from '../../domain/model';
+import type { Grade, ModuleDef, Plan, Programme, RegularSlot, Settings, TermMode } from '../../domain/model';
+import { addExchangeMapping, removeExchangeMapping, setTermMode, updateExchangeMapping, type ExchangeInput } from '../../domain/exchange/edit';
 import { emptyPlan } from '../../domain/plan/edit';
 import { termLoad, type TermLoad } from '../../domain/plan/load';
 import { manualDefFrom, type ManualDefInput, type ModuleInput } from '../../domain/plan/moduleInput';
@@ -175,6 +176,25 @@ export class PlannerService {
 
   setExpectedGrade(current: LoadedPlan, moduleId: string, grade: Grade | ''): Promise<LoadedPlan> {
     return this.commit(current, (p) => setExpectedGrade(p, moduleId, grade));
+  }
+
+  /** Marks a semester as normal, internship or exchange. */
+  setTermMode(current: LoadedPlan, termId: string, mode: TermMode): Promise<LoadedPlan> {
+    return this.commit(current, (p) => setTermMode(p, termId, mode));
+  }
+
+  // ---- exchange host modules ------------------------------------------------------------------------------
+
+  addExchange(current: LoadedPlan, input: ExchangeInput): Promise<LoadedPlan> {
+    return this.commit(current, (p) => addExchangeMapping(p, input, this.next));
+  }
+
+  updateExchange(current: LoadedPlan, id: string, input: ExchangeInput): Promise<LoadedPlan> {
+    return this.commit(current, (p) => updateExchangeMapping(p, id, input));
+  }
+
+  removeExchange(current: LoadedPlan, id: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => removeExchangeMapping(p, id));
   }
 
   removeManualModule(current: LoadedPlan, code: string): Promise<LoadedPlan> {

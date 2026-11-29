@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { REGULAR_SLOTS, type Grade, type ModuleDef, type PlanModule, type RegularSlot, type Term } from '../../../domain/model';
+import { REGULAR_SLOTS, type ExchangeMapping, type ExchangeStatus, type Grade, type ModuleDef, type PlanModule, type RegularSlot, type Term } from '../../../domain/model';
 import { orderTerms } from '../../../domain/plan/termOrder';
 import { termAU } from '../../../domain/plan/load';
 import type { PlanReport } from '../../../app/services/PlannerService';
 import { useAppData } from '../../AppData';
 import { programme, services } from '../../services';
 import { PrereqDialog } from '../../components/PrereqDialog';
+import { ExchangeDialog, type ExchangeTarget } from './ExchangeDialog';
 import { ModuleDialog, type DialogResult, type DialogTarget } from './ModuleDialog';
 import { TermCard } from './TermCard';
 import { useEditor } from './useEditor';
@@ -40,6 +41,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [exchangeDialog, setExchangeDialog] = useState<ExchangeTarget | null>(null);
   const [prereqFor, setPrereqFor] = useState<{ code: string; moduleId: string } | null>(null);
 
   const revision = plan?.revision ?? null;
@@ -108,6 +110,24 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   function removeModule(term: Term, m: PlanModule) {
     if (!window.confirm(`Remove ${m.code || m.title || 'this module'} from ${term.label}?`)) return;
     void run((cur) => services.planner.removeModule(cur as NonNullable<typeof cur>, m.id));
+  }
+
+  function removeExchange(x: ExchangeMapping) {
+    if (!window.confirm(`Remove the exchange module ${x.hostCode}?`)) return;
+    void run((cur) => services.planner.removeExchange(cur as NonNullable<typeof cur>, x.id));
+  }
+
+  function changeExchange(x: ExchangeMapping, change: { status?: ExchangeStatus; grade?: '' | 'Pass' | 'Fail' }) {
+    const input = {
+      termId: x.termId,
+      hostCode: x.hostCode,
+      hostTitle: x.hostTitle,
+      hostAU: x.hostAU,
+      target: x.target,
+      status: change.status ?? x.status,
+      grade: change.grade !== undefined ? change.grade : (x.grade ?? ''),
+    };
+    void run((cur) => services.planner.updateExchange(cur as NonNullable<typeof cur>, x.id, input));
   }
 
   function removeTerm(term: Term) {
@@ -223,6 +243,12 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
               dragging={dragging}
               onDragModule={setDragging}
               onDropModule={onDrop}
+              exchange={plan.plan.exchangeMappings.filter((x) => x.termId === t.id)}
+              onSetMode={(id, mode) => void run((cur) => services.planner.setTermMode(cur as NonNullable<typeof cur>, id, mode))}
+              onAddExchange={(termId) => setExchangeDialog({ mode: 'add', termId })}
+              onEditExchange={(mapping) => setExchangeDialog({ mode: 'edit', mapping })}
+              onRemoveExchange={removeExchange}
+              onExchangeChange={changeExchange}
               readiness={report?.readiness ?? {}}
               onShowPrereq={(moduleId, code) => setPrereqFor({ code, moduleId })}
               allTerms={orderedTerms}
@@ -240,6 +266,24 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         })}
       </div>
 
+      {exchangeDialog && (
+        <ExchangeDialog
+          key={exchangeDialog.mode === 'edit' ? exchangeDialog.mapping.id : `add-${exchangeDialog.termId}`}
+          target={exchangeDialog}
+          terms={orderedTerms}
+          catalogue={catalogue}
+          onSubmit={(input) =>
+            run(
+              (cur) =>
+                exchangeDialog.mode === 'edit'
+                  ? services.planner.updateExchange(cur as NonNullable<typeof cur>, exchangeDialog.mapping.id, input)
+                  : services.planner.addExchange(cur as NonNullable<typeof cur>, input),
+              { silent: true },
+            )
+          }
+          onClose={() => setExchangeDialog(null)}
+        />
+      )}
       {prereqFor && <PrereqDialog code={prereqFor.code} moduleId={prereqFor.moduleId} onClose={() => setPrereqFor(null)} />}
       {target && (
         <ModuleDialog

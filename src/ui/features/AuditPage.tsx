@@ -142,11 +142,11 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
       </section>
 
       <section className="card">
-        <h2>MPE slots</h2>
-        <p className="hint">Six MPEs: MPE-1 and MPE-2 can be SC3xxx or SC4xxx; MPE-3 to MPE-6 must be SC4xxx (so at least four are SC4xxx). Extra MPEs count as BDE once all six slots are filled.</p>
+        <h2>MPEs</h2>
+        <p className="hint">To graduate you need six MPE courses with at least four of them SC4xxx. The slot labels below are only a guide (the first two may be SC3xxx), and they fill up on their own as you work toward a specialisation. Extra MPEs count as BDE once all six are filled.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Slot</th><th>Takes</th><th>Course</th><th>Status</th></tr></thead>
+            <thead><tr><th>Guide</th><th>Usually</th><th>Course</th><th>Status</th></tr></thead>
             <tbody>
               {audit.assignment.mpeSlots.map((s) => (
                 <tr key={s.slotId}>
@@ -206,10 +206,12 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
             <thead><tr><th>Module</th><th className="num">AU</th><th>Term</th><th>Counts in</th><th>Choose bucket</th><th>Pin to specialisation</th></tr></thead>
             <tbody>
               {audit.assignment.modules.map((m) => {
-                const pinnable = m.specialisations.length > 0 && (m.bucketId === 'mpe' || m.bucketId === 'bde');
+                const wildcard = m.exchange?.wildcard === true; // an exchange MPE with no NTU course: pin it to count for a specialisation
+                const pinnable = (m.specialisations.length > 0 || wildcard) && (m.bucketId === 'mpe' || m.bucketId === 'bde');
+                const pinOptions = wildcard ? programme.specialisations.map((x) => x.id) : m.specialisations;
                 return (
                   <tr key={m.moduleId} className={m.state === 'planned' ? 'planned' : ''}>
-                    <td><b>{m.code || '—'}</b> {m.title}<div className="hint">{m.note}</div></td>
+                    <td><b>{m.code || '—'}</b> {m.title}{m.exchange && <span className="pill" style={{ marginLeft: 6 }}>{m.exchange.generic ? 'exchange, generic MPE' : 'exchange'}</span>}<div className="hint">{m.note}</div></td>
                     <td className="num">{m.au}</td>
                     <td>{m.termLabel}{m.state === 'planned' ? ' (planned)' : ''}</td>
                     <td>{labelOf(m.bucketId)}{m.overridden && <span className="pill" style={{ marginLeft: 6 }}>your choice</span>}</td>
@@ -230,7 +232,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
                     <td>
                       {pinnable ? (
                         <select
-                          aria-label={`Specialisation for ${m.code}`}
+                          aria-label={`Specialisation for ${m.code || m.title}`}
                           value={plan.plan.specialisationOverrides[m.moduleId] ?? ''}
                           disabled={editor.busy}
                           onChange={(e) => {
@@ -239,7 +241,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
                           }}
                         >
                           <option value="">Best fit</option>
-                          {m.specialisations.map((id) => <option key={id} value={id}>{programme.specialisations.find((s) => s.id === id)?.name ?? id}</option>)}
+                          {pinOptions.map((id) => <option key={id} value={id}>{programme.specialisations.find((s) => s.id === id)?.name ?? id}</option>)}
                         </select>
                       ) : <span className="hint">—</span>}
                     </td>
@@ -249,6 +251,12 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
             </tbody>
           </table>
         </div>
+        {audit.exchangeExcluded.length > 0 && (
+          <div className="alert alert-warn small" style={{ marginTop: 10 }}>
+            <b>Exchange modules not counted:</b>
+            <ul className="plain">{audit.exchangeExcluded.map((x) => <li key={x.mapping.id}>{x.mapping.hostCode} ({x.mapping.hostAU} AU): {x.reason}</li>)}</ul>
+          </div>
+        )}
         {audit.assignment.ignored.length > 0 && (
           <details style={{ marginTop: 10 }}>
             <summary><b>{audit.assignment.ignored.length} module{audit.assignment.ignored.length === 1 ? '' : 's'} not counted</b></summary>

@@ -1,3 +1,4 @@
+import { withExchangeModules, type ExcludedExchange } from '../exchange/effective';
 import type { BucketDef, ModuleDef, Plan, Programme, Settings, Term } from '../model';
 import { assignBuckets, type AssignedModule, type Assignment } from './assign';
 import { planSpecialisations, standingOf, type SpecCourse, type SpecPlan, type SpecStanding } from './specialisation';
@@ -74,6 +75,8 @@ export interface DegreeAudit {
   chosenOverLimit: boolean;
   /** Pins naming a specialisation the module is not listed in; they are ignored. */
   invalidPins: { moduleId: string; code: string; specId: string }[];
+  /** Exchange host modules that are not counted (pending, rejected, failed), with the reason. */
+  exchangeExcluded: ExcludedExchange[];
 }
 
 export interface AuditInput {
@@ -110,7 +113,8 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
  */
 export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   const { plan, terms, catalogue, programme, settings } = input;
-  const assignment = assignBuckets({ terms, catalogue, programme, bucketOverrides: plan.bucketOverrides });
+  const withEx = withExchangeModules(terms, plan, catalogue);
+  const assignment = assignBuckets({ terms: withEx.terms, catalogue, programme, bucketOverrides: plan.bucketOverrides, exchange: withEx.info });
 
   // ---- bucket totals ---------------------------------------------------------------------------------------
   const sums = new Map<string, { earned: number; planned: number }>();
@@ -142,13 +146,32 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
       }
     }
   }
-  for (const slot of assignment.mpeSlots) {
-    const need = slot.allowedLevels.length > 1 ? `an SC${slot.allowedLevels.join('xxx or SC')}xxx course` : `an SC${slot.allowedLevels[0]}xxx course`;
-    if (slot.occupant === null) {
-      unmet.push({ kind: 'mpe-slot', hard: true, bucketId: 'mpe', moduleIds: [], message: `${slot.slotId} has no course yet: it needs ${need}.`, hint: 'Add an MPE of the right level.' });
-    } else if (slot.occupant.placeholder) {
-      unmet.push({ kind: 'open-slot', hard: false, bucketId: 'mpe', moduleIds: [slot.occupant.moduleId], message: `${slot.slotId} is still an empty placeholder: pick ${need}.` });
-    }
+  // MPE: the requirement is the number of MPE courses and how many are SC4xxx; the MPE-1..6 labels are only a guide
+  // (MPE-1 and MPE-2 may be level 3, and they fill up anyway as the student works toward a specialisation).
+  const mpeCount = settings.mpe.count;
+  const mpeMinLevel4 = settings.mpe.minLevel4000;
+  const emptySlots = assignment.mpeSlots.filter((s) => s.occupant === null);
+  const heldSlots = assignment.mpeSlots.filter((s) => s.occupant?.placeholder);
+  const filledSlots = assignment.mpeSlots.length - emptySlots.length;
+  const level4 = assignment.modules.filter((m) => m.mpeSlot !== null && !m.placeholder && m.level === 4).length;
+  if (emptySlots.length > 0) {
+    unmet.push({
+      kind: 'mpe-slot',
+      hard: true,
+      bucketId: 'mpe',
+      moduleIds: [],
+      message: `MPE: ${filledSlots} of ${mpeCount} MPE courses are planned, so ${emptySlots.length} more ${emptySlots.length === 1 ? 'is' : 'are'} needed. At least ${mpeMinLevel4} of the ${mpeCount} must be SC4xxx (${level4} so far).`,
+      hint: 'Add MPE courses, at least four of them SC4xxx. The first two may be SC3xxx.',
+    });
+  }
+  if (heldSlots.length > 0) {
+    unmet.push({
+      kind: 'open-slot',
+      hard: false,
+      bucketId: 'mpe',
+      moduleIds: heldSlots.map((s) => (s.occupant as { moduleId: string }).moduleId),
+      message: `${heldSlots.length} MPE place${heldSlots.length === 1 ? ' is' : 's are'} still empty placeholders: pick the courses (at least ${mpeMinLevel4} of the ${mpeCount} must be SC4xxx; the first two may be SC3xxx).`,
+    });
   }
   for (const m of assignment.modules) {
     if (m.how === 'unplaced-mpe' && !m.placeholder) {
@@ -161,27 +184,49 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
       unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} is ICC but not known to be Common Core, Professional Series or CSL, so it counts toward no ICC part yet.`, hint: 'Choose its bucket.' });
     }
   }
+  for (const x of withEx.excluded) {
+    unmet.push({ kind: 'advice', hard: false, moduleIds: [], message: `Exchange module ${x.mapping.hostCode} (${x.mapping.hostAU} AU) is not counted. ${x.reason}` });
+  }
   unmet.sort((a, b) => Number(b.hard) - Number(a.hard));
 
   // ---- specialisations -------------------------------------------------------------------------------------
-  const specRules = settings.specialisation;
+  const sp = settings.specialisation;
+  const specRules = { minCourses: sp.minCourses, minAU: sp.minAU, maxAwarded: sp.maxAwarded, maxPassFailPerSpec: sp.maxPassFailMPEsPerSpecialisation, maxGenericPerSpec: sp.maxGenericMPEsPerSpecialisation, maxGenericTotal: sp.maxGenericMPEs };
   const specIds = programme.specialisations.map((s) => s.id);
   const invalidPins: DegreeAudit['invalidPins'] = [];
   const toCourse = (m: AssignedModule): SpecCourse | null => {
-    // Only courses read as MPE or BDE count, and a course must be listed in at least one specialisation.
-    if ((m.bucketId !== 'mpe' && m.bucketId !== 'bde') || m.placeholder || m.specialisations.length === 0) return null;
+    // Only courses read as MPE or BDE count.
+    if ((m.bucketId !== 'mpe' && m.bucketId !== 'bde') || m.placeholder) return null;
+    // An exchange MPE with no NTU course is on no list: it counts only for the specialisation the student pins it to.
+    const wildcard = m.exchange?.wildcard === true;
+    if (!wildcard && m.specialisations.length === 0) return null;
     const pin = plan.specialisationOverrides[m.moduleId];
-    const course: SpecCourse = { moduleId: m.moduleId, code: m.code, title: m.title, au: m.au, state: m.state, specs: m.specialisations };
-    if (pin !== undefined) {
-      if (m.specialisations.includes(pin)) course.pinned = pin;
+    let specs: readonly string[] = m.specialisations;
+    let pinned: string | undefined;
+    if (wildcard) {
+      if (pin === undefined) return null;
+      if (!specIds.includes(pin)) {
+        invalidPins.push({ moduleId: m.moduleId, code: m.code || m.title, specId: pin });
+        return null;
+      }
+      specs = [pin];
+      pinned = pin;
+    } else if (pin !== undefined) {
+      if (m.specialisations.includes(pin)) pinned = pin;
       else invalidPins.push({ moduleId: m.moduleId, code: m.code, specId: pin });
+    }
+    const course: SpecCourse = { moduleId: m.moduleId, code: m.code || m.title, title: m.title, au: m.au, state: m.state, specs };
+    if (pinned !== undefined) course.pinned = pinned;
+    if (m.exchange && m.type === 'MPE') {
+      course.passFail = true;
+      if (m.exchange.generic) course.generic = true;
     }
     return course;
   };
   const all = assignment.modules.map(toCourse).filter((c): c is SpecCourse => c !== null);
   for (const [moduleId, specId] of Object.entries(plan.specialisationOverrides)) {
     const m = assignment.modules.find((x) => x.moduleId === moduleId);
-    if (m && !all.some((c) => c.moduleId === moduleId) && m.bucketId && (m.bucketId === 'mpe' || m.bucketId === 'bde') && !m.specialisations.includes(specId) && !invalidPins.some((p) => p.moduleId === moduleId)) {
+    if (m && !all.some((c) => c.moduleId === moduleId) && (m.bucketId === 'mpe' || m.bucketId === 'bde') && !m.exchange?.wildcard && !m.specialisations.includes(specId) && !invalidPins.some((p) => p.moduleId === moduleId)) {
       invalidPins.push({ moduleId, code: m.code, specId });
     }
   }
@@ -212,5 +257,5 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
     };
   });
 
-  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, chosen, suggestion, activePlan, nowPlan, showingSuggestion: chosen.length === 0, chosenOverLimit: chosen.length > specRules.maxAwarded, invalidPins };
+  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, chosen, suggestion, activePlan, nowPlan, exchangeExcluded: withEx.excluded, showingSuggestion: chosen.length === 0, chosenOverLimit: chosen.length > specRules.maxAwarded, invalidPins };
 }

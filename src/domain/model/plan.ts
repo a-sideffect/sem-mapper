@@ -16,6 +16,8 @@ export interface ExchangeMapping {
   hostAU: number;
   target: ExchangeTarget;
   status: ExchangeStatus;
+  /** The result once the exchange is done. Absent = still to do. A failed module earns no AU. */
+  grade?: 'Pass' | 'Fail';
 }
 
 /** Target CGPA estimator inputs (ported from gpa mapper). null = not set. */

@@ -27,16 +27,16 @@ export const bucketMinimumsRule: Rule = {
   },
 };
 
-/** MPE needs 6 courses: MPE-1 and MPE-2 at level 3 or 4, MPE-3 to MPE-6 at level 4 (so at least 4 are SC4xxx). */
+/** MPE needs 6 courses with at least four at SC4xxx. The MPE-1..6 labels are only a guide: MPE-1 and MPE-2 may be level 3. */
 export const mpeSlotsRule: Rule = {
   id: 'mpe-slots',
   group: 'MPE',
   scope: 'audit',
-  description: 'All six MPE slots hold a course of an allowed level (at least four at level 4).',
+  description: 'The minimum number of MPE courses is planned, at least four of them SC4xxx (MPE-1 and MPE-2 are only a guide).',
   evaluate(ctx) {
     const audit = ctx.derived(degreeAudit);
     const fails = audit.unmet.filter((u) => u.kind === 'mpe-slot');
-    if (fails.length === 0) return [makeResult('mpe-slots', 'pass', 'All MPE slots have a course of an allowed level, or a placeholder waiting for one.')];
+    if (fails.length === 0) return [makeResult('mpe-slots', 'pass', 'Enough MPE courses are planned, or placeholders are waiting for them.')];
     return fails.map((u) => makeResult('mpe-slots', 'fail', u.message, { ...(u.hint ? { fixHint: u.hint } : {}) }));
   },
 };

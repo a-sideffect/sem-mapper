@@ -1,3 +1,4 @@
+import { withExchangeModules } from '../exchange/effective';
 import { orderTerms } from '../plan/termOrder';
 import { evaluatePrereq, parsePrereq, type PrereqEvaluation } from '../prereq';
 import { makeResult, type Analyser, type Rule, type RuleContext, type RuleResult } from './Rule';
@@ -18,12 +19,14 @@ export interface ModuleReadiness {
 export const prereqReadiness: Analyser<Map<string, ModuleReadiness>> = {
   key: 'prereq-readiness',
   compute(ctx: RuleContext) {
-    const terms = orderTerms(ctx.plan.terms);
+    // An approved exchange module that is equivalent to an NTU module counts as having taken that module.
+    const ex = withExchangeModules(orderTerms(ctx.plan.terms), ctx.plan, ctx.catalogue);
+    const terms = ex.terms;
     const known = new Set<string>(ctx.catalogue.keys());
     const out = new Map<string, ModuleReadiness>();
     terms.forEach((term, termIndex) => {
       for (const m of term.modules) {
-        if (m.status !== 'planned' || !m.code.trim()) continue;
+        if (m.status !== 'planned' || !m.code.trim() || ex.info.has(m.id)) continue; // exchange hosts have no NTU prerequisites to check
         const def = ctx.catalogue.get(m.code.trim().toUpperCase());
         if (!def) continue; // nothing is known about this module's prerequisites
         out.set(m.id, {

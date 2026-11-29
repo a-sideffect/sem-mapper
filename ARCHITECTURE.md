@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 5 complete (awaiting approval).** The degree audit is added (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status: **Phase 6 complete (awaiting approval).** Internship, CSL, FYP and exchange rules and exchange mapping are added (section 18). Before that: **Phase 5 complete.** The degree audit (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -454,3 +454,31 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 - *The student makes the final call on specialisations.* The audit only suggests the best set. The student ticks the specialisations to aim for (`Plan.targetSpecialisations`, an optional list added to the plan; plans without it are unchanged and valid). With a choice, only the chosen set is counted and judged (at most the allowed number can be awarded; the best feasible subset of an over-long choice is counted and flagged). Without a choice the suggestion is shown, labelled as a suggestion. A chosen specialisation the plan cannot award is flagged (rule `specialisation-targets`, a warning), never silently dropped or swapped for the suggestion.
 - *General modules are unrestricted electives, counted as BDE* (they also share the BDE FGO allowance, as before).
 - *Verdicts.* The audit judges the whole plan against the minimums (planned AU counts), and also shows what is earned. The GPA tools (CGPA, FGO, optimizer, estimator) use only modules whose grades are decided (completed); planned modules and expected grades never enter them. Expected grades feed only the planner's labelled what-if figures.
+
+
+---
+
+## 18. Decisions made in Phase 6 (internship, CSL, FYP and exchange)
+
+**Semester type.** `Term.mode` (normal, internship, exchange) is now editable from each semester card. An internship semester is one marked so or holding SC3920; an exchange semester is one marked so or holding host modules.
+
+**Rules** (`domain/rules/special.rules.ts`, all warnings, nothing blocks):
+- `internship-term`: the internship semester holds only the internship (other modules or exchange modules there warn); a semester marked internship without SC3920 warns; the internship must be letter-graded (it counts in CGPA). It may sit in a regular or a special term and defaults to Y3S2.
+- `csl-parts`: part 1 is 3 AU and part 2 is 0 AU (all 3 AU count in part 1); part 2 must be in the next regular semester after part 1, with special terms in between skipped; neither part may be in an internship or exchange semester, or in a special term. A CSL module is an ICC module with a part number that the catalogue does not list.
+- `fyp-parts`: SC4079 has both parts, in the semesters and with the AU the programme data gives (Y4S1 and Y4S2, 4 AU each).
+- `exchange-last-semester`: an exchange in Y4S2 warns that it delays graduation, because the result cannot be confirmed before the July year-end convocation.
+- `exchange-eligibility`: minimum CGPA, year of study and AU completed are blank settings (never invented); each exchange semester is checked, with what the student has BEFORE it, against the thresholds that are set. A CGPA threshold with no graded modules yet says it cannot be checked.
+- `exchange-limits` (audit scope): more generic MPEs than allowed, or too many pass/fail or generic exchange MPEs pinned to one specialisation.
+
+**Exchange modules** (`Plan.exchangeMappings`; optional `grade` Pass/Fail added). They are pass/fail, count toward AU and the bucket they are mapped to, and NEVER reach the GPA tools (those read `plan.terms`, which never contains them). A mapping targets an NTU equivalent (it then counts as that module, with its category, level and specialisation lists; an equivalent the catalogue does not know counts as a General elective, which is BDE) or a bucket (Core, MPE, generic MPE, BDE, ICC). For the audit, `withExchangeModules` adds the counted mappings to their terms as synthetic pass/fail modules.
+- *Only approved counts.* Pending and rejected modules (and failed ones) are listed in the audit with the reason but not counted, so the audit never relies on an approval that has not come.
+- *Generic MPE.* An MPE with no specific NTU course has no level to check, so it fills any MPE slot still free after real courses have taken theirs. The plain "MPE" bucket target is treated the same way. Neither is on any specialisation list: it counts toward a specialisation only when the student pins it.
+- *Specialisation limits* (from Settings): at most 2 pass/fail MPEs per specialisation, at most 2 generic MPEs in total and 1 per specialisation. The search tries the few exchange courses in every allowed combination (up to 8 of them) and settles the ordinary courses exactly.
+- Bucket choices and specialisation pins can point at an exchange module (they share the id space).
+
+**Settings** now also holds the exchange thresholds and the six specialisation numbers.
+
+**Confirmed by the student after the Phase 6 review.**
+- *Approved exchange equivalents count for prerequisites.* An approved exchange module mapped to an NTU module counts as having taken it (planned while it has no result, completed once Pass). Pending, rejected and failed ones do not, and the exchange host itself never gets a prerequisite badge. Applies to the prerequisite rule, the planner badges, the prerequisite dialog and "what it unlocks".
+- *Exchange modules are not part of the AU load, and there is no cap on an exchange semester* (host universities have their own limits). Unchanged.
+- *The MPE slot labels are a guide.* The requirement is six MPE courses (18 AU) with at least four at SC4xxx; MPE-1 and MPE-2 may be SC3xxx. The audit reports it as ONE item in those terms ("MPE: 4 of 6 MPE courses are planned, so 2 more are needed. At least 4 of the 6 must be SC4xxx (3 so far)"), not one item per slot label, and the Audit page calls the table a guide. The counts come from Settings (`mpe.count`, `mpe.minLevel4000`); the slot structure in the programme data produces the same verdicts (a level 3 course beyond the first two cannot count toward the SC4xxx minimum).

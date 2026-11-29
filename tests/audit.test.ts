@@ -193,9 +193,10 @@ describe('degree audit: minimums, surplus and ICC', () => {
   it('the empty MPE places in the schedule are suggestions to fill, not failures', async () => {
     const a = await audit(await templatePlan());
     const open = a.unmet.filter((u) => u.kind === 'open-slot');
-    expect(open).toHaveLength(6);
-    expect(open.every((u) => !u.hard)).toBe(true);
-    expect(open[0]?.message).toMatch(/MPE-1 is still an empty placeholder: pick an QA3xxx or QA4xxx course/);
+    expect(open).toHaveLength(1);
+    expect(open[0]?.hard).toBe(false);
+    expect(open[0]?.moduleIds).toHaveLength(6);
+    expect(open[0]?.message).toBe('6 MPE places are still empty placeholders: pick the courses (at least 4 of the 6 must be QA4xxx; the first two may be QA3xxx).');
   });
 
   it('more than a minimum never warns: 22 AU of BDE and 138 AU in total are fine', async () => {
@@ -250,15 +251,18 @@ describe('degree audit: minimums, surplus and ICC', () => {
   it('an empty plan fails every bucket by its full minimum', async () => {
     const a = await audit(planOf([]));
     expect(a.unmet.filter((u) => u.kind === 'bucket').map((u) => u.bucketId)).toEqual(['core', 'mpe', 'icc.common', 'icc.professional', 'icc.csl', 'bde']);
-    expect(a.unmet.filter((u) => u.kind === 'mpe-slot')).toHaveLength(6);
+    const mpe = a.unmet.filter((u) => u.kind === 'mpe-slot');
+    expect(mpe).toHaveLength(1); // one item about the number of MPE courses, not one per slot label
+    expect(mpe[0]?.hard).toBe(true);
+    expect(mpe[0]?.message).toBe('MPE: 0 of 6 MPE courses are planned, so 6 more are needed. At least 4 of the 6 must be QA4xxx (0 so far).');
   });
 
   it('audit rules do not appear among the planning results', async () => {
     const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
     const planning = await s.planner.report(planOf([]), settings);
-    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets'].includes(r.ruleId))).toEqual([]);
+    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits'].includes(r.ruleId))).toEqual([]);
     const report = await s.audit.audit(planOf([]), settings);
-    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets'].includes(r.ruleId))).toBe(true);
+    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits'].includes(r.ruleId))).toBe(true);
     expect(report.results.filter((r) => r.severity === 'fail').length).toBeGreaterThan(5);
   });
 });
