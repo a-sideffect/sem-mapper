@@ -6,6 +6,7 @@ import type { PdfTextExtractor } from '../ports/PdfTextExtractor';
 import type { Repository } from '../ports/Repository';
 import { AuditService } from './AuditService';
 import { GpaService } from './GpaService';
+import { GraduationService } from './GraduationService';
 import { ImportService } from './ImportService';
 import { PlanService } from './PlanService';
 import { PlannerService } from './PlannerService';
@@ -30,6 +31,7 @@ export interface Services {
   planner: PlannerService;
   prereqs: PrereqService;
   audit: AuditService;
+  graduation: GraduationService;
   imports: ImportService;
 }
 
@@ -51,6 +53,7 @@ export function composeServices(deps: ServiceDeps): Services {
     planner: new PlannerService({ plans, settings, programme: deps.programme, builtIn: deps.catalogue, catalogue, ids: deps.ids }),
     prereqs: new PrereqService(catalogue),
     audit: new AuditService({ plans, programme: deps.programme, catalogue }),
+    graduation: new GraduationService({ programme: deps.programme, catalogue, clock: deps.clock }),
     imports: new ImportService({
       repo: deps.repo,
       programme: deps.programme,

@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 6 complete (awaiting approval).** Internship, CSL, FYP and exchange rules and exchange mapping are added (section 18). Before that: **Phase 5 complete.** The degree audit (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status: **Phase 7 complete (awaiting approval).** The Graduation Check, honours bands, projected CGPA and "what it takes" are added (section 19). Before that: **Phase 6 complete.** Internship, CSL, FYP and exchange rules and exchange mapping are added (section 18). Before that: **Phase 5 complete.** The degree audit (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -482,3 +482,20 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 - *Approved exchange equivalents count for prerequisites.* An approved exchange module mapped to an NTU module counts as having taken it (planned while it has no result, completed once Pass). Pending, rejected and failed ones do not, and the exchange host itself never gets a prerequisite badge. Applies to the prerequisite rule, the planner badges, the prerequisite dialog and "what it unlocks".
 - *Exchange modules are not part of the AU load, and there is no cap on an exchange semester* (host universities have their own limits). Unchanged.
 - *The MPE slot labels are a guide.* The requirement is six MPE courses (18 AU) with at least four at SC4xxx; MPE-1 and MPE-2 may be SC3xxx. The audit reports it as ONE item in those terms ("MPE: 4 of 6 MPE courses are planned, so 2 more are needed. At least 4 of the 6 must be SC4xxx (3 so far)"), not one item per slot label, and the Audit page calls the table a guide. The counts come from Settings (`mpe.count`, `mpe.minLevel4000`); the slot structure in the programme data produces the same verdicts (a level 3 course beyond the first two cannot count toward the SC4xxx minimum).
+
+
+---
+
+## 19. Decisions made in Phase 7 (Graduation Check and honours)
+
+**Graduation Check.** `GraduationService.run(plan, settings)` runs EVERY registered rule (planning and audit scopes), groups the results by rule group in registration order, and returns counts, `ready` (nothing fails; warnings are advice) and how many rules ran. The Graduation tab has one button. Results are marked stale when the plan changes after a run. Rules registered now: term-au-load, offering-mismatch, prereq-readiness, bucket-minimums, mpe-slots, audit-suggestions, specialisation-pins, specialisation-targets, internship-term, csl-parts, fyp-parts, exchange-last-semester, exchange-eligibility, exchange-limits, honours-standing.
+
+**Honours bands (confirmed by the student).** Highest Distinction 4.50, Distinction 4.00, Merit 3.50, Honours 3.00, Pass 2.00 (CGPA minimums), shipped as defaults in the programme data and editable in Settings (a list replaced as a whole). Highest Distinction also needs the FYP grade to reach `honours.highestDistinction.minFypGrade` (B+). The CGPA is compared exactly, not rounded. A student with the CGPA but no qualifying FYP falls to the next class; with the FYP undecided, Highest Distinction is "not decided".
+
+**FYP grade (confirmed).** The AU-weighted average grade point of the parts (SC4079, two parts, equal AU, so a plain average), compared with B+ (4.00). A part counts with its actual grade when completed or its expected grade when planned; the figure is "complete" only when every part has a grade.
+
+**Projected CGPA** (`domain/honours`). Current = completed modules with the retake rule (the Tracker figure). Projected = current plus planned letter-graded modules that have an expected grade. Best and worst bound the planned letter-graded modules WITHOUT an expected grade: all A (5.00) or all D (1.00, the lowest passing grade). Expected grades are never varied. Pass/fail and exchange modules never count; an expected grade with no grade point (S, U) adds nothing; a code counts once.
+
+**What it takes.** For each class, the average grade point needed on the remaining (planned, letter-graded) AU: `(target x (done + remaining) - points) / remaining`, the same formula as the target-CGPA estimator. "Reach" when the CGPA is below the class now, "keep" when at or above it. Secured when no passing average is needed; not reachable above 5.00; with nothing left to grade the CGPA is what it is.
+
+**`honours-standing` rule** (audit scope) is advice only: warns when no bands are set or when the projected CGPA is below the lowest class. Classes never decide whether a plan can graduate.

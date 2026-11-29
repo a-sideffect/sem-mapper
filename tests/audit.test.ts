@@ -260,9 +260,9 @@ describe('degree audit: minimums, surplus and ICC', () => {
   it('audit rules do not appear among the planning results', async () => {
     const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
     const planning = await s.planner.report(planOf([]), settings);
-    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits'].includes(r.ruleId))).toEqual([]);
+    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits', 'honours-standing'].includes(r.ruleId))).toEqual([]);
     const report = await s.audit.audit(planOf([]), settings);
-    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits'].includes(r.ruleId))).toBe(true);
+    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits', 'honours-standing'].includes(r.ruleId))).toBe(true);
     expect(report.results.filter((r) => r.severity === 'fail').length).toBeGreaterThan(5);
   });
 });

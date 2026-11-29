@@ -254,9 +254,18 @@ describe('programme: default settings', () => {
     expect(d.typeOverrides).toEqual({}); // the sheet (updated Oct 2026) is authoritative: QA1003 is Professional Series
   });
 
-  it('leaves exchange eligibility blank and honours bands unconfirmed (never invented)', () => {
+  it('leaves exchange eligibility blank (never invented)', () => {
     expect(d.exchange).toEqual({ minCGPA: null, minYearOfStudy: null, minAUCompleted: null });
-    expect(d.honours.bands).toEqual([]);
     expect(d.theme).toBeNull();
+  });
+
+  it('ships the honours bands the student confirmed, highest first', () => {
+    expect(d.honours.bands).toEqual([
+      { label: 'Highest Distinction', minCGPA: 4.5 },
+      { label: 'Distinction', minCGPA: 4.0 },
+      { label: 'Merit', minCGPA: 3.5 },
+      { label: 'Honours', minCGPA: 3.0 },
+      { label: 'Pass', minCGPA: 2.0 },
+    ]);
   });
 });

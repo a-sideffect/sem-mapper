@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MODULE_TYPES, type ModuleType } from '../../domain/model';
+import { LETTER_GRADES, MODULE_TYPES, type HonoursBand, type ModuleType } from '../../domain/model';
 import { programme, services } from '../services';
 import { useAppData } from '../AppData';
 
@@ -118,6 +118,50 @@ function TypeOverrides({ table, onSave }: { table: Record<string, ModuleType>; o
   );
 }
 
+/** Edit the honours bands (highest first) as a whole list: label and minimum CGPA per row. */
+function HonoursBands({ bands, onSave }: { bands: HonoursBand[]; onSave(next: HonoursBand[]): Promise<void> }) {
+  const [rows, setRows] = useState<{ label: string; min: string }[]>(bands.map((b) => ({ label: b.label, min: String(b.minCGPA) })));
+  const [status, setStatus] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  useEffect(() => setRows(bands.map((b) => ({ label: b.label, min: String(b.minCGPA) }))), [bands]);
+
+  async function save() {
+    const parsed: HonoursBand[] = [];
+    for (const r of rows) {
+      const min = Number(r.min);
+      if (!r.label.trim() || r.min.trim() === '' || !Number.isFinite(min) || min < 0 || min > 5) {
+        setStatus({ kind: 'bad', text: 'Each class needs a name and a minimum CGPA between 0 and 5.' });
+        return;
+      }
+      parsed.push({ label: r.label.trim(), minCGPA: min });
+    }
+    parsed.sort((a, b) => b.minCGPA - a.minCGPA);
+    try {
+      await onSave(parsed);
+      setStatus({ kind: 'ok', text: 'Saved' });
+    } catch (e) {
+      setStatus({ kind: 'bad', text: msg(e) });
+    }
+  }
+
+  return (
+    <>
+      {rows.length === 0 && <p className="hint">No classes. Add the classes your school uses, highest first.</p>}
+      {rows.map((r, i) => (
+        <div className="band-row" key={i}>
+          <input type="text" aria-label={`Class ${i + 1} name`} value={r.label} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+          <label className="cap"><span>Minimum CGPA</span><input type="number" min={0} max={5} step={0.01} aria-label={`Class ${i + 1} minimum CGPA`} value={r.min} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, min: e.target.value } : x)))} /></label>
+          <button className="link-btn" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      <div className="row">
+        <button className="btn btn-sm" onClick={() => setRows([...rows, { label: '', min: '' }])}>＋ Add a class</button>
+        <button className="btn btn-sm btn-primary" onClick={() => void save()}>Save classes</button>
+        {status && <span className={status.kind === 'ok' ? 'text-ok' : 'text-bad'}>{status.text}</span>}
+      </div>
+    </>
+  );
+}
+
 /** Every threshold the rules use. Sections arrive with the features that use them. */
 export function SettingsPage() {
   const { settings, refresh } = useAppData();
@@ -171,6 +215,31 @@ export function SettingsPage() {
               onSave={(n) => save({ fgo: { allowances: s.fgo.allowances.map((x) => (x.id === a.id ? { ...x, capAU: n as number } : x)) } })}
             />
           ))}
+        </div>
+      </section>
+      <section className="card">
+        <h2>Honours</h2>
+        <p className="hint">Classes by minimum CGPA, highest first. These are the bands you confirmed; change them if your school's differ.</p>
+        <HonoursBands bands={s.honours.bands} onSave={(next) => save({ honours: { bands: next } })} />
+        <div className="settings-grid" style={{ marginTop: 14 }}>
+          <NumberField
+            label="Highest Distinction: minimum CGPA"
+            value={s.honours.highestDistinction.minCGPA}
+            allowBlank={false}
+            min={0}
+            step={0.01}
+            defaultValue={d.honours.highestDistinction.minCGPA}
+            onSave={(n) => save({ honours: { highestDistinction: { minCGPA: n as number } } })}
+          />
+          <div className="setting">
+            <label className="field">
+              <span>Highest Distinction: minimum FYP grade</span>
+              <select aria-label="Minimum FYP grade" value={s.honours.highestDistinction.minFypGrade} onChange={(e) => { const chosen = e.target.value; void save({ honours: { highestDistinction: { minFypGrade: chosen } } }); }}>
+                {LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </label>
+            <div className="hint">The FYP grade is the AU-weighted average of its two parts.</div>
+          </div>
         </div>
       </section>
       <section className="card">
@@ -229,10 +298,6 @@ export function SettingsPage() {
           Modules listed here are given this category when you add or import them, whatever the sheet says. The sheet's own totals are not changed.
         </p>
         <TypeOverrides table={s.typeOverrides} onSave={(next) => save({ typeOverrides: next })} />
-      </section>
-      <section className="card">
-        <h2>Coming with later phases</h2>
-        <p className="hint">Honours bands get their settings when the graduation check is built.</p>
       </section>
     </>
   );
