@@ -5,6 +5,7 @@ import { termAU } from '../../../domain/plan/load';
 import type { PlanReport } from '../../../app/services/PlannerService';
 import { useAppData } from '../../AppData';
 import { programme, services } from '../../services';
+import { PrereqDialog } from '../../components/PrereqDialog';
 import { ModuleDialog, type DialogResult, type DialogTarget } from './ModuleDialog';
 import { TermCard } from './TermCard';
 import { useEditor } from './useEditor';
@@ -39,6 +40,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [prereqFor, setPrereqFor] = useState<{ code: string; moduleId: string } | null>(null);
 
   const revision = plan?.revision ?? null;
   // The catalogue includes the plan's hand-typed modules, so it is reloaded when the plan changes.
@@ -179,7 +181,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
 
       <section className="card issues" aria-label="Plan checks">
         {problems.length === 0 ? (
-          <p className="text-ok"><b>✓ No load or offering problems.</b> <span className="hint">The full degree check arrives with the later phases.</span></p>
+          <p className="text-ok"><b>✓ No load, offering or prerequisite problems.</b> <span className="hint">The full degree check arrives with the later phases.</span></p>
         ) : (
           <details open>
             <summary>
@@ -221,6 +223,8 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
               dragging={dragging}
               onDragModule={setDragging}
               onDropModule={onDrop}
+              readiness={report?.readiness ?? {}}
+              onShowPrereq={(moduleId, code) => setPrereqFor({ code, moduleId })}
               allTerms={orderedTerms}
               onMove={(id, toId) => void run((cur) => services.planner.moveModule(cur as NonNullable<typeof cur>, id, toId))}
               onAdd={(termId) => setDialog({ mode: 'add', termId })}
@@ -236,6 +240,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         })}
       </div>
 
+      {prereqFor && <PrereqDialog code={prereqFor.code} moduleId={prereqFor.moduleId} onClose={() => setPrereqFor(null)} />}
       {target && (
         <ModuleDialog
           key={target.mode === 'edit' ? target.module.id : `add-${target.termId}`}

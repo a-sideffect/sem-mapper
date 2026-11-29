@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 3 complete (awaiting approval).** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status: **Phase 4 complete (awaiting approval).** The prerequisite engine is added (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -398,4 +398,34 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 
 **Settings screen** exists now (semester load, FGO limits, editable type overrides); other sections arrive with the features that use them.
 
-**Follow-ups confirmed by the student after review.** CSL is pass/fail (the schedule's CSL slots are created pass/fail). Special terms have no AU limit and the setting stays blank. `Settings.typeOverrides` is a table edited as a whole: a patch replaces it (`WHOLESALE_KEYS` in `domain/settings/resolve.ts`) so entries can be added and removed, including the shipped SC1003 default; the stored shape is unchanged. Each module row has a "Move..." selector next to the drag handle.
+**Follow-ups confirmed by the student after review (Phase 3).** CSL is pass/fail (the schedule's CSL slots are created pass/fail). Special terms have no AU limit and the setting stays blank. `Settings.typeOverrides` is a table edited as a whole: a patch replaces it (`WHOLESALE_KEYS` in `domain/settings/resolve.ts`) so entries can be added and removed, including the shipped SC1003 default; the stored shape is unchanged. Each module row has a "Move..." selector next to the drag handle.
+
+---
+
+## 16. Decisions made in Phase 4 (prerequisite engine)
+
+**Parse, never store.** `domain/prereq/parse.ts` turns the sheet's text into a typed tree (`tree.ts`): `module` (with `coreq`), `and`, `or`, `standing`, `semesters`, `pending`. `ModuleDef.prereq.raw` stays the only stored form, so no data format changed. Grammar: `or` binds looser than `and`; AND is "&", "," or the word "and"; brackets nest. Text that cannot be read becomes `unparseable` with a reason and is shown as written with a "check by hand" warning; the parser never throws. All 44 distinct strings in the CE sheet parse (a test guards this).
+
+**Evaluation** (`evaluate.ts`, pure). For a module in a term, each node is `met`, `unknown` or `unmet`:
+- A prerequisite module must be in a strictly earlier term (completed and passed, or planned). A co-requisite may be in the same term or earlier. F, U, Fail, MC and LOA do not count as having taken it; Exempted does.
+- A code the programme does not know and the plan does not hold (e.g. MH2500) is `unknown`: it cannot be checked. Putting it in the plan as completed makes it count.
+- "Year N Standing": the term's year of study (from its slot) is at least N. A special term counts as the year of the regular term before it. No AU thresholds are invented.
+- "completed N semesters": regular semesters before this term (by slot position, so a missing term object does not change the count).
+- "TBC (Pending Approval)" and unreadable text are `unknown`.
+- AND: unmet beats unknown beats met. OR: met beats unknown beats unmet.
+
+**Rule and badges.** `prereq-readiness` (group Prerequisites) warns for planned modules that are unmet or unchecked; prerequisites only ever warn. Its analyser `prereqReadiness` is shared with `PlannerService.report().readiness`, which drives the planner's per-module badge, so the two cannot disagree. Modules the catalogue does not know, and blank placeholder slots, are skipped.
+
+**Explain and unlocks.** `PrereqService.explain(plan, code, moduleId?)` returns the tree with per-node status for a placement (or the bare structure when the module is not in the plan), module titles, and "what this unlocks": every catalogue module whose prerequisite mentions the code, flagged co-requisite and "one of several options", plus where the plan already has it and whether it is ready there. The dialog opens from a module's badge in the planner and from "Details" in the Catalogue.
+
+**Confirmed by the student after Phase 4 review.**
+- *Year standing* follows the previous semester: a special term after Y2S2 is still Year 2. No AU thresholds. (This is what the code does.)
+- *Prerequisites stay warnings*, never failures, and never block. Warnings are advice shown while reviewing the plan or checking graduation requirements.
+- *Placeholders:* modules the catalogue does not know, and empty placeholder slots, get no prerequisite badge. The user knows to fill them.
+- *GPA tools* (optimizer, summary, estimator, what-if) work on whatever completed modules are present and never error on an empty plan, a plan with only planned modules, or placeholders (covered by `tests/optimizer-robustness.test.ts`).
+
+**Rules for the degree audit and graduation check (Phases 5 to 7), from the student.**
+- The programme bucket AUs are **minimums, not targets**. Going above a minimum never warns (for example 22 AU of BDE against 20 is fine, and a 138 AU total against 136 is fine). Only a shortfall below a minimum is a requirement failure.
+- **ICC (Common Core, Professional Series, CSL) must be cleared no matter what**; a shortfall there is a hard failure, never a suggestion.
+- Everything else beyond the minimums is a suggestion, shown only when looking at the audit or running the graduation check.
+- **Exchange in Y4S2:** warn that it will delay graduation. Completion cannot be confirmed in time, because the confirmation comes after the year-end convocation in July. (Phase 6.)

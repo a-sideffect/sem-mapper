@@ -4,6 +4,8 @@ import { choiceOfOffering, describeOffering, offeredIn, semesterOfSlot } from '.
 import type { TermLoad } from '../../../domain/plan/load';
 import type { PaceComparison, PlannedGpa } from '../../../domain/gpa';
 import type { RuleResult } from '../../../domain/rules/Rule';
+import type { Readiness } from '../../../domain/prereq';
+import { READINESS_ICON, READINESS_WORD } from '../../components/PrereqDialog';
 
 export interface TermCardProps {
   term: Term;
@@ -17,6 +19,9 @@ export interface TermCardProps {
   onDragModule(moduleId: string | null): void;
   onDropModule(termId: string, transferredId: string): void;
   onAdd(termId: string): void;
+  /** Prerequisite check of each planned module, by module id. */
+  readiness: Record<string, Readiness>;
+  onShowPrereq(moduleId: string, code: string): void;
   /** Every term, in order, for the per-row move control. */
   allTerms: Pick<Term, 'id' | 'label' | 'slot'>[];
   onMove(moduleId: string, toTermId: string): void;
@@ -62,6 +67,8 @@ function ModuleRow(props: {
   dragging: string | null;
   onDragModule(id: string | null): void;
   allTerms: Pick<Term, 'id' | 'label' | 'slot'>[];
+  readiness: Readiness | undefined;
+  onShowPrereq(): void;
   onMove(toTermId: string): void;
   onEdit(): void;
   onRemove(): void;
@@ -100,6 +107,11 @@ function ModuleRow(props: {
           {planned && def && choiceOfOffering(def.offering) !== 'unknown' && <span className={`pill ${offerFlag === 'no' ? 'pill-bad' : offerFlag === 'tbc' ? 'pill-warn' : ''}`} title="Offering according to the catalogue (indicative)">{describeOffering(def.offering)}</span>}
           {m.typeAssumed && <span className="tag-warn" title="The type was not recognised on import. Edit the module to choose one.">⚠ type assumed</span>}
           {!planned && <span className="pill pill-done">{m.grade ?? '—'}</span>}
+          {props.readiness && (
+            <button className={`ready ready-${props.readiness}`} onClick={props.onShowPrereq} aria-label={`${READINESS_WORD[props.readiness]}: ${m.code}. Show prerequisites`} title={`${READINESS_WORD[props.readiness]}. Click for details`}>
+              {READINESS_ICON[props.readiness]} prereqs
+            </button>
+          )}
         </div>
         {flagged && <div className={`mod-flag ${flagged.severity === 'fail' ? 'text-bad' : 'text-warn'}`}>{flagged.message}</div>}
       </div>
@@ -131,7 +143,8 @@ export function TermCard(p: TermCardProps) {
   useEffect(() => setLabel(term.label), [term.label]);
 
   const flaggedByModule = new Map<string, RuleResult>();
-  for (const r of p.issues) for (const id of r.moduleIds) if (!flaggedByModule.has(id)) flaggedByModule.set(id, r);
+  // Prerequisite findings are shown by each module's own badge, so they do not also colour the row.
+  for (const r of p.issues) if (r.ruleId !== 'prereq-readiness') for (const id of r.moduleIds) if (!flaggedByModule.has(id)) flaggedByModule.set(id, r);
   const termLevel = p.issues.filter((r) => r.moduleIds.length === 0);
   const pace = p.pace ? paceText(p.pace.pace) : null;
 
@@ -246,6 +259,8 @@ export function TermCard(p: TermCardProps) {
             dragging={p.dragging}
             onDragModule={p.onDragModule}
             allTerms={p.allTerms}
+            readiness={p.readiness[m.id]}
+            onShowPrereq={() => p.onShowPrereq(m.id, m.code)}
             onMove={(toId) => p.onMove(m.id, toId)}
             onEdit={() => p.onEdit(term, m)}
             onRemove={() => p.onRemoveModule(term, m)}

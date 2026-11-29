@@ -477,7 +477,7 @@ describe('rules', () => {
   }
 
   it('registers both rules, in order, with unique ids', () => {
-    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch']);
+    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness']);
   });
 
   it('refuses to register the same rule id twice', () => {

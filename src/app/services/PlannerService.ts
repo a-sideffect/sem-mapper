@@ -18,7 +18,9 @@ import {
   upsertManualModule,
 } from '../../domain/plan/planEdit';
 import { fillFromTemplate, type TemplateFill } from '../../domain/plan/template';
+import type { Readiness } from '../../domain/prereq';
 import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
+import { prereqReadiness } from '../../domain/rules/prereq-readiness.rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
 import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
 import type { CatalogueSource } from '../ports/CatalogueSource';
@@ -31,6 +33,8 @@ export interface PlanReport {
   results: RuleResult[];
   /** AU load per term, by term id. */
   loads: Record<string, TermLoad>;
+  /** Prerequisite check of each planned module the catalogue knows, by plan module id. */
+  readiness: Record<string, Readiness>;
 }
 
 export interface PlannerDeps {
@@ -85,7 +89,9 @@ export class PlannerService {
     const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue });
     const loads: Record<string, TermLoad> = {};
     for (const t of plan.terms) loads[t.id] = termLoad(t, settings);
-    return { results: this.registry.run(ctx), loads };
+    const readiness: Record<string, Readiness> = {};
+    for (const [id, r] of ctx.derived(prereqReadiness)) readiness[id] = r.evaluation.status;
+    return { results: this.registry.run(ctx), loads, readiness };
   }
 
   // ---- saving ---------------------------------------------------------------------------------------------

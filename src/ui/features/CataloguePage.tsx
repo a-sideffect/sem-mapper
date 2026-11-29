@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BucketDef, ModuleDef, Offering } from '../../domain/model';
 import { useAppData } from '../AppData';
+import { PrereqDialog } from '../components/PrereqDialog';
 import { programme, services } from '../services';
 
 function offeringLabel(o: Offering): string {
@@ -50,6 +51,7 @@ export function CataloguePage() {
   const [group, setGroup] = useState('all');
   const { plan, refresh } = useAppData();
   const revision = plan?.revision ?? null;
+  const [prereqCode, setPrereqCode] = useState<string | null>(null);
 
   async function removeManual(code: string) {
     if (!plan || !window.confirm(`Remove ${code} from your catalogue? Modules already in your plan stay where they are.`)) return;
@@ -144,7 +146,8 @@ export function CataloguePage() {
                   <td>{listLabel(m)}</td>
                   <td>{offeringLabel(m.offering)}</td>
                   <td>
-                    {m.prereq.raw || 'Nil'}
+                    {m.prereq.raw || 'Nil'}{' '}
+                    <button className="link-btn" onClick={() => setPrereqCode(m.code)}>Details</button>
                     {m.source === 'manual' && (
                       <>
                         {' '}
@@ -158,6 +161,7 @@ export function CataloguePage() {
           </table>
         </div>
       </section>
+      {prereqCode && <PrereqDialog code={prereqCode} onClose={() => setPrereqCode(null)} />}
     </>
   );
 }

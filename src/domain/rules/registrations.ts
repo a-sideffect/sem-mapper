@@ -1,8 +1,9 @@
 import { offeringMismatchRule } from './offering-mismatch.rule';
+import { prereqReadinessRule } from './prereq-readiness.rule';
 import { RuleRegistry } from './RuleRegistry';
 import { termAuLoadRule } from './term-au-load.rule';
 
 /** The one place rules are listed. Adding a rule: write its file, add one line here. */
 export function createDefaultRegistry(): RuleRegistry {
-  return new RuleRegistry().register(termAuLoadRule).register(offeringMismatchRule);
+  return new RuleRegistry().register(termAuLoadRule).register(offeringMismatchRule).register(prereqReadinessRule);
 }

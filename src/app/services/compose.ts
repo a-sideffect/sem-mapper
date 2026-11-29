@@ -8,6 +8,7 @@ import { GpaService } from './GpaService';
 import { ImportService } from './ImportService';
 import { PlanService } from './PlanService';
 import { PlannerService } from './PlannerService';
+import { PrereqService } from './PrereqService';
 import { SettingsService } from './SettingsService';
 
 export interface ServiceDeps {
@@ -26,6 +27,7 @@ export interface Services {
   settings: SettingsService;
   gpa: GpaService;
   planner: PlannerService;
+  prereqs: PrereqService;
   imports: ImportService;
 }
 
@@ -45,6 +47,7 @@ export function composeServices(deps: ServiceDeps): Services {
     settings,
     gpa: new GpaService(plans),
     planner: new PlannerService({ plans, settings, programme: deps.programme, builtIn: deps.catalogue, catalogue, ids: deps.ids }),
+    prereqs: new PrereqService(catalogue),
     imports: new ImportService({
       repo: deps.repo,
       programme: deps.programme,
