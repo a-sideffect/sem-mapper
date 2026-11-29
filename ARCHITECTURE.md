@@ -396,4 +396,6 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 
 **Drag and drop** uses native HTML5 drag events (mouse). Touch and keyboard users move a module with the Semester selector in the edit dialog.
 
-**Settings screen** exists now (semester load, FGO limits, read-only type overrides); other sections arrive with the features that use them.
+**Settings screen** exists now (semester load, FGO limits, editable type overrides); other sections arrive with the features that use them.
+
+**Follow-ups confirmed by the student after review.** CSL is pass/fail (the schedule's CSL slots are created pass/fail). Special terms have no AU limit and the setting stays blank. `Settings.typeOverrides` is a table edited as a whole: a patch replaces it (`WHOLESALE_KEYS` in `domain/settings/resolve.ts`) so entries can be added and removed, including the shipped SC1003 default; the stored shape is unchanged. Each module row has a "Move..." selector next to the drag handle.

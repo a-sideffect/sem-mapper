@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MODULE_TYPES, type ModuleType } from '../../domain/model';
 import { programme, services } from '../services';
 import { useAppData } from '../AppData';
 
@@ -66,6 +67,55 @@ function NumberField(props: {
   );
 }
 
+/** Add and remove entries of the code-to-category table. Saved as a whole table. */
+function TypeOverrides({ table, onSave }: { table: Record<string, ModuleType>; onSave(next: Record<string, ModuleType>): Promise<void> }) {
+  const [code, setCode] = useState('');
+  const [type, setType] = useState<ModuleType>('Core');
+  const [error, setError] = useState<string | null>(null);
+
+  async function apply(next: Record<string, ModuleType>) {
+    try {
+      await onSave(next);
+      setError(null);
+    } catch (e) {
+      setError(msg(e));
+    }
+  }
+
+  async function add() {
+    const c = code.trim().toUpperCase();
+    if (!/^[A-Z]{2,3}\d{3,4}[A-Z]?$/.test(c)) {
+      setError('Enter a module code such as SC1003.');
+      return;
+    }
+    await apply({ ...table, [c]: type });
+    setCode('');
+  }
+
+  const entries = Object.entries(table);
+  return (
+    <>
+      <ul className="plain override-list">
+        {entries.length === 0 && <li className="hint">None.</li>}
+        {entries.map(([c, t]) => (
+          <li key={c}>
+            <b>{c}</b>: {t}{' '}
+            <button className="link-btn" aria-label={`Remove the override for ${c}`} onClick={() => void apply(Object.fromEntries(entries.filter(([k]) => k !== c)))}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <div className="row" style={{ marginTop: 10 }}>
+        <input aria-label="Module code" placeholder="Code, e.g. SC1003" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} style={{ width: 170 }} />
+        <select aria-label="Category" value={type} onChange={(e) => setType(e.target.value as ModuleType)}>
+          {MODULE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <button className="btn btn-sm" onClick={() => void add()}>Add or change</button>
+      </div>
+      {error && <div className="alert alert-bad small" style={{ marginTop: 8 }}>{error}</div>}
+    </>
+  );
+}
+
 /** Every threshold the rules use. Sections arrive with the features that use them. */
 export function SettingsPage() {
   const { settings, refresh } = useAppData();
@@ -94,7 +144,7 @@ export function SettingsPage() {
           />
           <NumberField
             label="AU limit per Special Term"
-            help="Left blank on purpose: enter your school's figure to get load warnings for special terms."
+            help="No limit by default (there is no set figure). Enter one only if you want load warnings for special terms."
             value={s.auCapPerSpecialTerm}
             allowBlank
             min={1}
@@ -126,12 +176,7 @@ export function SettingsPage() {
         <p className="hint">
           Modules listed here are given this category when you add or import them, whatever the sheet says. The sheet's own totals are not changed.
         </p>
-        <ul className="plain">
-          {Object.entries(s.typeOverrides).map(([code, type]) => (
-            <li key={code}><b>{code}</b>: {type}</li>
-          ))}
-          {Object.keys(s.typeOverrides).length === 0 && <li className="hint">None.</li>}
-        </ul>
+        <TypeOverrides table={s.typeOverrides} onSave={(next) => save({ typeOverrides: next })} />
       </section>
       <section className="card">
         <h2>Coming with later phases</h2>

@@ -427,7 +427,7 @@ describe('transcript row types', () => {
 
   it('lets the student add their own type overrides in settings, without touching the sheet data', async () => {
     const { services } = setup();
-    await services.settings.update({ typeOverrides: { QA1007: 'BDE' } });
+    await services.settings.update({ typeOverrides: { QA1003: 'Core', QA1007: 'BDE' } }); // the table is saved whole
     const text = ['Year 1 Semester 1', 'QA1007 DSA 3.0 A 5.00', 'QA1003 PROG 3.0 A 5.00'].join('\n');
     const rows = (await services.imports.parseTranscript(text)).flatMap((g) => g.rows);
     expect(rows.map((r) => r.type)).toEqual(['BDE', 'Core']); // the default for QA1003 is still there

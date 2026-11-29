@@ -16,10 +16,11 @@ export interface TemplateFill {
 const keyOf = (code: string, part: number | undefined) => `${code.toUpperCase()}|${part ?? ''}`;
 
 function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string): PlanModule {
-  const base = { id, code: '', gradingType: 'letter', status: 'planned', au: item.au } as const;
-  if (item.kind === 'mpe-slot') return { ...base, title: `MPE slot (${item.slotId})`, type: 'MPE' };
-  if (item.kind === 'bde-slot') return { ...base, title: 'BDE slot', type: 'BDE' };
-  return { ...base, title: `Care, Serve, Learn (CSL), part ${item.part}`, type: 'ICC', part: item.part };
+  const base = { id, code: '', status: 'planned', au: item.au } as const;
+  if (item.kind === 'mpe-slot') return { ...base, gradingType: 'letter', title: `MPE slot (${item.slotId})`, type: 'MPE' };
+  if (item.kind === 'bde-slot') return { ...base, gradingType: 'letter', title: 'BDE slot', type: 'BDE' };
+  // CSL is pass/fail (confirmed by the student).
+  return { ...base, gradingType: 'pass-fail', title: `Care, Serve, Learn (CSL), part ${item.part}`, type: 'ICC', part: item.part };
 }
 
 /**

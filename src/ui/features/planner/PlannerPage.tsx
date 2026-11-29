@@ -146,6 +146,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   }
 
   const terms = plan.plan.terms;
+  const orderedTerms = orderTerms(terms);
   const all = terms.reduce((a, t) => a + termAU(t).total, 0);
   const done = terms.reduce((a, t) => a + termAU(t).completed, 0);
   const problems = (report?.results ?? []).filter((r) => r.severity !== 'pass');
@@ -220,6 +221,8 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
               dragging={dragging}
               onDragModule={setDragging}
               onDropModule={onDrop}
+              allTerms={orderedTerms}
+              onMove={(id, toId) => void run((cur) => services.planner.moveModule(cur as NonNullable<typeof cur>, id, toId))}
               onAdd={(termId) => setDialog({ mode: 'add', termId })}
               onEdit={(term, module) => setDialog({ mode: 'edit', termId: term.id, module })}
               onRemoveModule={removeModule}
@@ -237,7 +240,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         <ModuleDialog
           key={target.mode === 'edit' ? target.module.id : `add-${target.termId}`}
           target={target}
-          terms={orderTerms(terms)}
+          terms={orderedTerms}
           catalogue={catalogue}
           typeOverrides={settings.effective.typeOverrides}
           manualDef={dialogManual}

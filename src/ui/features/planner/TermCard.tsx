@@ -17,6 +17,9 @@ export interface TermCardProps {
   onDragModule(moduleId: string | null): void;
   onDropModule(termId: string, transferredId: string): void;
   onAdd(termId: string): void;
+  /** Every term, in order, for the per-row move control. */
+  allTerms: Pick<Term, 'id' | 'label' | 'slot'>[];
+  onMove(moduleId: string, toTermId: string): void;
   onEdit(term: Term, module: PlanModule): void;
   onRemoveModule(term: Term, module: PlanModule): void;
   onExpectedGrade(moduleId: string, grade: Grade | ''): void;
@@ -58,6 +61,8 @@ function ModuleRow(props: {
   busy: boolean;
   dragging: string | null;
   onDragModule(id: string | null): void;
+  allTerms: Pick<Term, 'id' | 'label' | 'slot'>[];
+  onMove(toTermId: string): void;
   onEdit(): void;
   onRemove(): void;
   onExpectedGrade(grade: Grade | ''): void;
@@ -105,6 +110,10 @@ function ModuleRow(props: {
             {gradeOptions.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         )}
+        <select aria-label={`Move ${m.code || m.title} to another semester`} className="move-select" value="" disabled={busy} onChange={(e) => e.target.value && props.onMove(e.target.value)}>
+          <option value="">Move…</option>
+          {props.allTerms.filter((t) => t.id !== term.id).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
         <button className="icon-btn" aria-label={`Edit ${m.code || m.title}`} title="Edit" onClick={props.onEdit} disabled={busy}>✎</button>
         <button className="icon-btn" aria-label={`Remove ${m.code || m.title}`} title="Remove" onClick={props.onRemove} disabled={busy}>✕</button>
       </div>
@@ -236,6 +245,8 @@ export function TermCard(p: TermCardProps) {
             busy={p.busy}
             dragging={p.dragging}
             onDragModule={p.onDragModule}
+            allTerms={p.allTerms}
+            onMove={(toId) => p.onMove(m.id, toId)}
             onEdit={() => p.onEdit(term, m)}
             onRemove={() => p.onRemoveModule(term, m)}
             onExpectedGrade={(g) => p.onExpectedGrade(m.id, g)}

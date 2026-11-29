@@ -365,6 +365,14 @@ describe('recommended schedule', () => {
     expect(validatePlan(fill.plan)).toEqual([]);
   });
 
+  it('makes the CSL placeholders pass/fail and the elective placeholders letter graded', () => {
+    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const slots = fill.plan.terms.flatMap((t) => t.modules.filter((m) => m.code === ''));
+    const csl = slots.filter((m) => m.title.startsWith('Care, Serve, Learn'));
+    expect(csl.map((m) => [m.part, m.au, m.gradingType])).toEqual([[1, 3, 'pass-fail'], [2, 0, 'pass-fail']]);
+    expect(slots.filter((m) => m.type === 'MPE' || m.type === 'BDE').every((m) => m.gradingType === 'letter')).toBe(true);
+  });
+
   it('adds up to the programme total and to the sheet per-semester figures', () => {
     const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
     const perTerm = fill.plan.terms.map((t) => termAU(t).total);
@@ -656,6 +664,36 @@ describe('PlannerService', () => {
     const withTarget = { ...cur.plan, gpa: { targetCGPA: 4, remainingAU: 3 } };
     const t = services.gpa.paceByTerm(withTarget).get(tid);
     expect(t?.pace).toMatchObject({ kind: 'behind', required: 4, plannedGpa: 3.5 });
+  });
+});
+
+describe('type overrides are edited as a whole table', () => {
+  it('a patch replaces the table, so a default entry can be removed and others added', async () => {
+    const clock = { now: () => '2026-03-04T05:06:07.000Z' };
+    const repo = new MemoryRepository(clock);
+    const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    expect((await services.settings.load()).effective.typeOverrides).toEqual({ QA1003: 'Core' });
+
+    const added = await services.settings.update({ typeOverrides: { QA1003: 'Core', QA1007: 'BDE' } });
+    expect(added.effective.typeOverrides).toEqual({ QA1003: 'Core', QA1007: 'BDE' });
+
+    const removed = await services.settings.update({ typeOverrides: { QA1007: 'BDE' } });
+    expect(removed.effective.typeOverrides).toEqual({ QA1007: 'BDE' }); // QA1003's default is gone
+    expect(removed.overrides.typeOverrides).toEqual({ QA1007: 'BDE' });
+
+    const cleared = await services.settings.update({ typeOverrides: {} });
+    expect(cleared.effective.typeOverrides).toEqual({});
+    // and the import default follows: with no override QA1003 takes the catalogue's type (Professional Series = ICC)
+    const rows = (await services.imports.parseTranscript('Year 1 Semester 1\nQA1003 PROG 3.0 A 5.00')).flatMap((g) => g.rows);
+    expect(rows[0]?.type).toBe('ICC');
+  });
+
+  it('other settings still merge as before', async () => {
+    const clock = { now: () => '2026-03-04T05:06:07.000Z' };
+    const services = composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    await services.settings.update({ specialisation: { minAU: 12 } });
+    const s = await services.settings.update({ specialisation: { minCourses: 4 } });
+    expect(s.effective.specialisation).toMatchObject({ minAU: 12, minCourses: 4, maxAwarded: 2 });
   });
 });
 
