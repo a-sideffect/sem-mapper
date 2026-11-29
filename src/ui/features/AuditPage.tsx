@@ -34,19 +34,21 @@ function BucketRow({ b, depth = 0 }: { b: BucketProgress; depth?: number }) {
   );
 }
 
-function SpecCard({ s, min }: { s: SpecAudit; min: { minCourses: number; minAU: number } }) {
+function SpecCard({ s, min, busy, onToggle, showingSuggestion }: { s: SpecAudit; min: { minCourses: number; minAU: number }; busy: boolean; onToggle(): void; showingSuggestion: boolean }) {
   const status = s.awardedNow
     ? { text: 'Can be awarded now', cls: 'pill-done' }
     : s.achievable
-      ? { text: 'Will be awarded when your plan is done', cls: 'pill-done' }
-      : s.leftOut
-        ? { text: 'Meets the minimums but left out', cls: 'pill-warn' }
-        : { text: 'Not yet', cls: '' };
+      ? { text: showingSuggestion ? 'Suggested: would be awarded' : 'Will be awarded when your plan is done', cls: 'pill-done' }
+      : s.chosenShort
+        ? { text: 'Chosen, but the plan cannot award it yet', cls: 'pill-warn' }
+        : s.leftOut
+          ? { text: 'Meets the minimums but left out', cls: 'pill-warn' }
+          : { text: 'Not yet', cls: '' };
   const c = s.standing;
   return (
     <div className="spec-card">
       <div className="bucket-head">
-        <b>{s.name}</b>
+        <label className="check"><input type="checkbox" checked={s.chosen} disabled={busy} onChange={onToggle} aria-label={`Aim for ${s.name}`} /> <b>{s.name}</b></label>
         <span className={`pill ${status.cls}`}>{status.text}</span>
       </div>
       <div className="hint">
@@ -104,6 +106,8 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
   const soft = audit.unmet.filter((u) => !u.hard);
   const spec = settings.effective.specialisation;
   const above = audit.totalPlanned > audit.totalRequired;
+  const names = (ids: string[]) => ids.map((id) => audit.specs.find((x) => x.id === id)?.name ?? id).join(' + ');
+  const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
   return (
     <>
@@ -161,10 +165,37 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
         <h2>Specialisations</h2>
         <p className="hint">
           Each needs at least {spec.minCourses} courses and {spec.minAU} AU from its list, whether the courses count as MPE or BDE. A course counts toward at most one awarded
-          specialisation, and you can earn up to {spec.maxAwarded}. The best choice is worked out for you: {audit.bestPlan.awarded.length === 0 ? 'none can be awarded yet.' : `${audit.bestPlan.awarded.map((id) => audit.specs.find((s) => s.id === id)?.name).join(' and ')}.`}
-          {audit.bestPlan.alternatives.length > 1 && <> Other sets that would also work: {audit.bestPlan.alternatives.filter((s) => s.join() !== audit.bestPlan.awarded.join()).map((s) => s.map((id) => audit.specs.find((x) => x.id === id)?.name).join(' + ')).join('; ')}.</>}
+          specialisation, and you can earn up to {spec.maxAwarded}. <b>You make the final call:</b> tick the ones you are aiming for. The audit only suggests.
         </p>
-        <div className="spec-grid">{audit.specs.map((s) => <SpecCard key={s.id} s={s} min={spec} />)}</div>
+        <div className="suggest-box">
+          {audit.chosen.length === 0 ? (
+            <span>You have not chosen yet. {names(audit.suggestion.awarded) ? <>Suggestion: <b>{names(audit.suggestion.awarded)}</b>.</> : 'No specialisation can be awarded from the plan yet.'}</span>
+          ) : (
+            <span>You are aiming for <b>{names(audit.chosen)}</b>.{audit.chosenOverLimit ? ` (At most ${spec.maxAwarded} can be awarded.)` : ''} {sameSet(audit.suggestion.awarded, audit.chosen) || audit.suggestion.awarded.length === 0 ? '' : <>The audit would suggest <b>{names(audit.suggestion.awarded)}</b> instead.</>}</span>
+          )}
+          {audit.suggestion.awarded.length > 0 && !sameSet(audit.suggestion.awarded, audit.chosen) && (
+            <button className="btn btn-sm" disabled={editor.busy} onClick={() => void editor.run((cur) => services.audit.setTargetSpecialisations(cur as NonNullable<typeof cur>, audit.suggestion.awarded))}>Use the suggestion</button>
+          )}
+          {audit.chosen.length > 0 && (
+            <button className="btn btn-sm" disabled={editor.busy} onClick={() => void editor.run((cur) => services.audit.setTargetSpecialisations(cur as NonNullable<typeof cur>, []))}>Clear my choice</button>
+          )}
+          {audit.suggestion.alternatives.length > 1 && <div className="hint">Other sets that would also work: {audit.suggestion.alternatives.filter((x) => !sameSet(x, audit.suggestion.awarded)).map((x) => names(x)).join('; ')}.</div>}
+        </div>
+        <div className="spec-grid">
+          {audit.specs.map((s) => (
+            <SpecCard
+              key={s.id}
+              s={s}
+              min={spec}
+              busy={editor.busy}
+              showingSuggestion={audit.showingSuggestion}
+              onToggle={() => {
+                const next = s.chosen ? audit.chosen.filter((id) => id !== s.id) : [...audit.chosen, s.id];
+                void editor.run((cur) => services.audit.setTargetSpecialisations(cur as NonNullable<typeof cur>, next));
+              }}
+            />
+          ))}
+        </div>
       </section>
 
       <section className="card">

@@ -41,8 +41,14 @@ export interface SpecAudit {
   achievable: boolean;
   /** The courses counted toward it in the best plan (earned and planned). Empty when it is not in the chosen set. */
   counted: SpecCourse[];
-  /** Meets the minimums on its own but is not in the chosen set (the limit on how many can be awarded, or shared courses). */
+  /** Meets the minimums on its own but is not in the set being counted (the limit on how many can be awarded, or shared courses). Not set for a specialisation the student did not choose. */
   leftOut: boolean;
+  /** The student chose to aim for it. */
+  chosen: boolean;
+  /** It is part of the automatic suggestion. */
+  suggested: boolean;
+  /** Chosen, but the plan cannot award it (not enough courses or AU, or its courses are needed by another chosen one). */
+  chosenShort: boolean;
 }
 
 export interface DegreeAudit {
@@ -54,8 +60,18 @@ export interface DegreeAudit {
   /** All hard shortfalls and suggestions, hard ones first. */
   unmet: UnmetItem[];
   specs: SpecAudit[];
+  /** What the student chose to aim for (valid ids, in order). Empty = nothing chosen yet. */
+  chosen: string[];
+  /** The automatic best set. Only ever a suggestion: the student makes the final call. */
+  suggestion: SpecPlan;
+  /** What is counted: the student's choice when they made one (at most the allowed number can be awarded), otherwise the suggestion. */
+  activePlan: SpecPlan;
+  /** The same, using earned courses only. */
   nowPlan: SpecPlan;
-  bestPlan: SpecPlan;
+  /** True when nothing was chosen and the suggestion is being shown. */
+  showingSuggestion: boolean;
+  /** The student chose more than can be awarded. */
+  chosenOverLimit: boolean;
   /** Pins naming a specialisation the module is not listed in; they are ignored. */
   invalidPins: { moduleId: string; code: string; specId: string }[];
 }
@@ -170,12 +186,17 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
     }
   }
   const earnedOnly = all.filter((c) => c.state === 'earned');
-  const nowPlan = planSpecialisations(earnedOnly, specIds, specRules);
-  const bestPlan = planSpecialisations(all, specIds, specRules);
+  const chosen = (plan.targetSpecialisations ?? []).filter((id, i, a) => specIds.includes(id) && a.indexOf(id) === i);
+  const suggestion = planSpecialisations(all, specIds, specRules);
+  // With a choice, only the chosen specialisations are considered; without one, the suggestion is shown (and labelled as such).
+  const considered = chosen.length > 0 ? chosen : specIds;
+  const activePlan = chosen.length > 0 ? planSpecialisations(all, chosen, specRules) : suggestion;
+  const nowPlan = planSpecialisations(earnedOnly, considered, specRules);
   const specs: SpecAudit[] = programme.specialisations.map((s) => {
     const standing = standingOf(all, s.id, specRules);
     const standingEarned = standingOf(earnedOnly, s.id, specRules);
-    const inBest = bestPlan.awarded.includes(s.id);
+    const inBest = activePlan.awarded.includes(s.id);
+    const isChosen = chosen.includes(s.id);
     return {
       id: s.id,
       name: s.name,
@@ -183,10 +204,13 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
       standingEarned,
       awardedNow: nowPlan.awarded.includes(s.id),
       achievable: inBest,
-      counted: inBest ? (bestPlan.assignment[s.id] ?? []) : [],
-      leftOut: !inBest && standing.needCourses === 0 && standing.needAU === 0,
+      counted: inBest ? (activePlan.assignment[s.id] ?? []) : [],
+      leftOut: !inBest && !(chosen.length > 0 && !isChosen) && standing.needCourses === 0 && standing.needAU === 0,
+      chosen: isChosen,
+      suggested: suggestion.awarded.includes(s.id),
+      chosenShort: isChosen && !inBest,
     };
   });
 
-  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, nowPlan, bestPlan, invalidPins };
+  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, chosen, suggestion, activePlan, nowPlan, showingSuggestion: chosen.length === 0, chosenOverLimit: chosen.length > specRules.maxAwarded, invalidPins };
 }

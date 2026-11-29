@@ -11,7 +11,7 @@ export type AssignHow =
   | 'mpe-spill' // an extra MPE counted as BDE because all MPE slots are filled
   | 'unplaced-mpe' // an MPE that cannot fill any slot yet
   | 'icc-unspecified' // ICC with no known sub-bucket
-  | 'general'; // category General: outside the programme buckets
+  | 'general'; // category General: an unrestricted elective, counted as BDE
 
 export interface AssignedModule {
   moduleId: string;
@@ -21,7 +21,7 @@ export interface AssignedModule {
   termId: string;
   termLabel: string;
   state: CountState;
-  /** A leaf bucket id, 'icc' when the ICC sub-bucket is unknown, or null when the module counts toward no bucket. */
+  /** A leaf bucket id, 'icc' when the ICC sub-bucket is unknown, or null when the module counts toward no bucket (an MPE that cannot fill a slot yet). */
   bucketId: string | null;
   how: AssignHow;
   /** One line explaining the placement. */
@@ -72,7 +72,7 @@ const levelOf = (code: string, def: ModuleDef | undefined): number | null => def
  * Puts every counted module in a bucket.
  *  1. A bucket the student chose for a module always wins.
  *  2. Otherwise by the module's own category: Core, BDE, MPE, ICC (sub-bucket from the catalogue; a module with a part number and no
- *     catalogue entry is CSL), General counts toward nothing.
+ *     catalogue entry is CSL), General (an unrestricted elective) is BDE.
  *  3. MPEs fill the programme's MPE slots (MPE-1 and MPE-2 take level 3 or 4, the rest level 4). Earned courses take slots before
  *     planned ones, then term order. Empty MPE placeholders fill whatever slots are left.
  *  4. Extra MPEs spill into BDE, but only once every slot is filled by a real course. Until then they are "unplaced".
@@ -151,8 +151,10 @@ export function assignBuckets(input: AssignInput): Assignment {
         break;
       }
       default:
+        // General modules are unrestricted electives, which are BDE.
+        base.bucketId = 'bde';
         base.how = 'general';
-        base.note = 'Category General: counts toward no bucket.';
+        base.note = 'General (an unrestricted elective): counts as BDE.';
     }
     out.push(base);
   }

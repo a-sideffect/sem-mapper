@@ -1,4 +1,4 @@
-import { auditSuggestionsRule, bucketMinimumsRule, mpeSlotsRule, specialisationPinsRule } from './audit.rules';
+import { auditSuggestionsRule, bucketMinimumsRule, mpeSlotsRule, specialisationPinsRule, specialisationTargetsRule } from './audit.rules';
 import { offeringMismatchRule } from './offering-mismatch.rule';
 import { prereqReadinessRule } from './prereq-readiness.rule';
 import { RuleRegistry } from './RuleRegistry';
@@ -10,5 +10,6 @@ export function createDefaultRegistry(): RuleRegistry {
     .register(bucketMinimumsRule)
     .register(mpeSlotsRule)
     .register(auditSuggestionsRule)
-    .register(specialisationPinsRule);
+    .register(specialisationPinsRule)
+    .register(specialisationTargetsRule);
 }

@@ -479,7 +479,7 @@ describe('rules', () => {
   }
 
   it('registers both rules, in order, with unique ids', () => {
-    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness', 'bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins']);
+    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness', 'bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets']);
   });
 
   it('refuses to register the same rule id twice', () => {

@@ -42,6 +42,11 @@ export interface Plan {
   specialisationOverrides: Record<string, string>;
   exchangeMappings: ExchangeMapping[];
   gpa: GpaInputs;
+  /**
+   * Specialisations the student has chosen to aim for (at most the number that can be awarded). Absent or empty = no choice
+   * made yet; the audit then only SUGGESTS the best set. The student always makes the final call.
+   */
+  targetSpecialisations?: string[];
   /** Scenario lineage: id of the plan this one was copied from. */
   basedOn?: string;
 }

@@ -76,7 +76,7 @@ describe('assigning buckets', () => {
     const a = await assign([term('Y2S2', csl, unknown, general)]);
     expect(bucketOf(a, csl.id)?.bucketId).toBe('icc.csl');
     expect(bucketOf(a, unknown.id)).toMatchObject({ bucketId: 'icc', how: 'icc-unspecified' });
-    expect(bucketOf(a, general.id)).toMatchObject({ bucketId: null, how: 'general' });
+    expect(bucketOf(a, general.id)).toMatchObject({ bucketId: 'bde', how: 'general' });
   });
 
   it('a bucket the student chose wins, and an invalid choice is ignored', async () => {
@@ -256,9 +256,9 @@ describe('degree audit: minimums, surplus and ICC', () => {
   it('audit rules do not appear among the planning results', async () => {
     const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
     const planning = await s.planner.report(planOf([]), settings);
-    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins'].includes(r.ruleId))).toEqual([]);
+    expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets'].includes(r.ruleId))).toEqual([]);
     const report = await s.audit.audit(planOf([]), settings);
-    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins'].includes(r.ruleId))).toBe(true);
+    expect(report.results.every((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets'].includes(r.ruleId))).toBe(true);
     expect(report.results.filter((r) => r.severity === 'fail').length).toBeGreaterThan(5);
   });
 });
@@ -345,7 +345,7 @@ describe('specialisations in the degree audit', () => {
     expect(ai.standingEarned.count).toBe(3);
     expect(ai.achievable).toBe(true);
     expect(ai.counted).toHaveLength(5);
-    expect(a.bestPlan.awarded).toEqual(['ai']);
+    expect(a.activePlan.awarded).toEqual(['ai']);
     expect(ai.standing).toMatchObject({ count: 5, au: 15, needCourses: 0, needAU: 0 });
   });
 
@@ -398,7 +398,7 @@ describe('specialisations in the degree audit', () => {
     // 15 MPE-typed courses: six fill slots, nine spill to BDE; all still count toward specialisations
     const mods = Object.values(lists).flat().map((c) => mpe(c));
     const a = await audit(planOf([term('Y3S1', ...mods)]));
-    expect(a.bestPlan.awarded).toHaveLength(2);
+    expect(a.activePlan.awarded).toHaveLength(2);
     const left = a.specs.filter((s) => s.leftOut).map((s) => s.id);
     expect(left).toHaveLength(1);
   });

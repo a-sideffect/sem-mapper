@@ -1,6 +1,6 @@
 import { buildDegreeAudit, leafBucketIds, type DegreeAudit } from '../../domain/audit';
 import type { Plan, Programme, Settings } from '../../domain/model';
-import { setBucketOverride, setSpecialisationOverride } from '../../domain/plan/planEdit';
+import { setBucketOverride, setSpecialisationOverride, setTargetSpecialisations } from '../../domain/plan/planEdit';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
@@ -59,6 +59,12 @@ export class AuditService {
   /** Pins a module to one specialisation; null clears the pin. */
   setSpecialisation(current: LoadedPlan, moduleId: string, specId: string | null): Promise<LoadedPlan> {
     const next = setSpecialisationOverride(current.plan, moduleId, specId, this.deps.programme.specialisations.map((s) => s.id));
+    return this.deps.plans.save(next, current.revision);
+  }
+
+  /** The specialisations the student aims for. The audit only suggests; this is the student's final call. An empty list clears it. */
+  setTargetSpecialisations(current: LoadedPlan, ids: readonly string[]): Promise<LoadedPlan> {
+    const next = setTargetSpecialisations(current.plan, ids, this.deps.programme.specialisations.map((s) => s.id));
     return this.deps.plans.save(next, current.revision);
   }
 }

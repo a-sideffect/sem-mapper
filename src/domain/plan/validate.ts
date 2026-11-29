@@ -23,6 +23,7 @@ export function validatePlan(value: unknown): string[] {
     }
   }
   for (const k of ['manualModules', 'exchangeMappings'] as const) need(Array.isArray(value[k]), `plan.${k} must be a list`);
+  if (value.targetSpecialisations !== undefined) need(Array.isArray(value.targetSpecialisations) && value.targetSpecialisations.every((s) => typeof s === 'string'), 'plan.targetSpecialisations must be a list of ids');
   for (const k of ['bucketOverrides', 'specialisationOverrides'] as const) need(isRec(value[k]), `plan.${k} must be an object`);
 
   if (!Array.isArray(value.terms)) {

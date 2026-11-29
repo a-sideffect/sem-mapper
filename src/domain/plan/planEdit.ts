@@ -207,3 +207,11 @@ export function setSpecialisationOverride(plan: Plan, moduleId: string, specId: 
   const { [moduleId]: _old, ...rest } = plan.specialisationOverrides;
   return { ...plan, specialisationOverrides: specId === null ? rest : { ...rest, [moduleId]: specId } };
 }
+
+/** Sets the specialisations the student aims for (in the order given, duplicates dropped). An empty list clears the choice. */
+export function setTargetSpecialisations(plan: Plan, ids: readonly string[], validSpecs: readonly string[]): Plan {
+  for (const id of ids) if (!validSpecs.includes(id)) throw new PlanEditError(`"${id}" is not a specialisation of this programme.`);
+  const unique = ids.filter((id, i) => ids.indexOf(id) === i);
+  const { targetSpecialisations: _old, ...rest } = plan;
+  return unique.length === 0 ? rest : { ...rest, targetSpecialisations: unique };
+}

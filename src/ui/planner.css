@@ -102,3 +102,5 @@
 .spec-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--card-alt); display: flex; flex-direction: column; gap: 6px; }
 .spec-courses { display: flex; flex-wrap: wrap; gap: 4px; }
 table.editable td select { max-width: 190px; }
+.suggest-box { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
+.suggest-box .hint { flex-basis: 100%; }
