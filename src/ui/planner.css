@@ -117,3 +117,35 @@ table.editable td select { max-width: 190px; }
 .band-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .band-row input[type='text'] { width: 200px; }
 .band-row input[type='number'] { width: 90px; }
+
+/* ============================= SCENARIOS / SUMMARY / PRINT ============================= */
+.scenario-list { display: flex; flex-direction: column; gap: 14px; padding-left: 0; list-style: none; }
+.suggest-list { display: flex; flex-direction: column; gap: 12px; padding-left: 0; list-style: none; margin-top: 12px; }
+.suggest-row { align-items: flex-start; }
+.suggest-row input { margin-top: 4px; }
+table.compare { min-width: 520px; }
+table.compare th[scope='row'] { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text); background: var(--card-alt); white-space: nowrap; }
+.cell-diff { background: var(--accent-soft); }
+.sheet-title { font-size: 22px; }
+.summary-term { margin-top: 12px; }
+.summary-term h3 { font-size: 14px; margin-bottom: 4px; }
+.print-sheet table { min-width: 0; }
+.print-sheet .card { overflow-x: auto; }
+.print-sheet .row { min-width: 0; }
+
+@media print {
+  .no-print, .app-header, .modal-backdrop { display: none !important; }
+  :root, :root[data-theme='dark'] {
+    --bg: #ffffff; --card: #ffffff; --card-alt: #f4f4f4; --text: #000000; --muted: #444444; --border: #bbbbbb; --accent: #000000;
+    --accent-soft: #eeeeee; --ok: #116329; --ok-soft: #e8f5ec; --bad: #a40000; --bad-soft: #fbeaea; --warn: #8a4b00; --warn-soft: #fff3df; --shadow: none;
+    color-scheme: light;
+  }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .container { max-width: none; padding: 0; gap: 10px; }
+  .card { box-shadow: none; break-inside: avoid; border-color: #bbb; padding: 10px; }
+  .print-sheet .card { overflow: visible; }
+  .summary-term { break-inside: avoid; }
+  .table-wrap { overflow: visible; border: none; }
+  table { min-width: 0 !important; width: 100%; }
+  a { color: #000; text-decoration: none; }
+}

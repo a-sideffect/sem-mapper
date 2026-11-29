@@ -11,6 +11,8 @@ import { ImportService } from './ImportService';
 import { PlanService } from './PlanService';
 import { PlannerService } from './PlannerService';
 import { PrereqService } from './PrereqService';
+import { ScenarioService } from './ScenarioService';
+import { SuggestService } from './SuggestService';
 import { SettingsService } from './SettingsService';
 
 export interface ServiceDeps {
@@ -32,6 +34,8 @@ export interface Services {
   prereqs: PrereqService;
   audit: AuditService;
   graduation: GraduationService;
+  scenarios: ScenarioService;
+  suggest: SuggestService;
   imports: ImportService;
 }
 
@@ -44,6 +48,8 @@ export function composeServices(deps: ServiceDeps): Services {
     new ManualCatalogueSource(async () => (await plans.load())?.plan.manualModules ?? []),
     deps.catalogue,
   ]);
+  const audit = new AuditService({ plans, programme: deps.programme, catalogue });
+  const graduation = new GraduationService({ programme: deps.programme, catalogue, clock: deps.clock });
   return {
     programme: deps.programme,
     catalogue,
@@ -52,8 +58,10 @@ export function composeServices(deps: ServiceDeps): Services {
     gpa: new GpaService(plans),
     planner: new PlannerService({ plans, settings, programme: deps.programme, builtIn: deps.catalogue, catalogue, ids: deps.ids }),
     prereqs: new PrereqService(catalogue),
-    audit: new AuditService({ plans, programme: deps.programme, catalogue }),
-    graduation: new GraduationService({ programme: deps.programme, catalogue, clock: deps.clock }),
+    audit,
+    graduation,
+    scenarios: new ScenarioService({ repo: deps.repo, plans, programme: deps.programme, ids: deps.ids, audit, graduation }),
+    suggest: new SuggestService({ plans, programme: deps.programme, catalogue, ids: deps.ids, audit }),
     imports: new ImportService({
       repo: deps.repo,
       programme: deps.programme,

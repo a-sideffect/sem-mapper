@@ -3,6 +3,8 @@ import { AppDataProvider, useAppData } from './AppData';
 import { CataloguePage } from './features/CataloguePage';
 import { AuditPage } from './features/AuditPage';
 import { GraduationPage } from './features/GraduationPage';
+import { ScenariosPage } from './features/ScenariosPage';
+import { SummaryPage } from './features/SummaryPage';
 import { ImportPage } from './features/ImportPage';
 import { PlannerPage } from './features/planner/PlannerPage';
 import { SettingsPage } from './features/SettingsPage';
@@ -11,7 +13,7 @@ import { services } from './services';
 import './styles.css';
 import './planner.css';
 
-type Tab = 'planner' | 'audit' | 'graduation' | 'tracker' | 'import' | 'catalogue' | 'settings';
+type Tab = 'planner' | 'audit' | 'graduation' | 'scenarios' | 'summary' | 'tracker' | 'import' | 'catalogue' | 'settings';
 
 function download(filename: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -41,7 +43,7 @@ function Shell() {
 
   return (
     <>
-      <header className="app-header">
+      <header className="app-header no-print">
         <div className="header-inner">
           <div className="brand">
             <h1>Sem Mapper</h1>
@@ -54,6 +56,8 @@ function Shell() {
                   ['planner', 'Planner'],
                   ['audit', 'Audit'],
                   ['graduation', 'Graduation'],
+                  ['scenarios', 'Scenarios'],
+                  ['summary', 'Summary'],
                   ['tracker', 'Tracker'],
                   ['import', 'Import'],
                   ['catalogue', 'Catalogue'],
@@ -79,6 +83,8 @@ function Shell() {
         {tab === 'planner' && <PlannerPage goImport={() => setTab('import')} />}
         {tab === 'audit' && <AuditPage goPlanner={() => setTab('planner')} />}
         {tab === 'graduation' && <GraduationPage goPlanner={() => setTab('planner')} />}
+        {tab === 'scenarios' && <ScenariosPage goPlanner={() => setTab('planner')} />}
+        {tab === 'summary' && <SummaryPage goPlanner={() => setTab('planner')} />}
         {tab === 'tracker' && <TrackerPage goImport={() => setTab('import')} goPlanner={() => setTab('planner')} />}
         {tab === 'import' && <ImportPage />}
         {tab === 'catalogue' && <CataloguePage />}

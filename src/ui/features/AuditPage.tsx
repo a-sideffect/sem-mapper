@@ -3,6 +3,7 @@ import type { AuditReport } from '../../app/services/AuditService';
 import type { BucketProgress, SpecAudit } from '../../domain/audit';
 import { useAppData } from '../AppData';
 import { programme, services } from '../services';
+import { SuggestPanel } from './SuggestPanel';
 import { useEditor } from './planner/useEditor';
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -197,6 +198,8 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
           ))}
         </div>
       </section>
+
+      <SuggestPanel />
 
       <section className="card">
         <h2>How each module is counted</h2>
