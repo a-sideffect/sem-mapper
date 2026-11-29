@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppDataProvider, useAppData } from './AppData';
 import { CataloguePage } from './features/CataloguePage';
+import { AuditPage } from './features/AuditPage';
 import { ImportPage } from './features/ImportPage';
 import { PlannerPage } from './features/planner/PlannerPage';
 import { SettingsPage } from './features/SettingsPage';
@@ -9,7 +10,7 @@ import { services } from './services';
 import './styles.css';
 import './planner.css';
 
-type Tab = 'planner' | 'tracker' | 'import' | 'catalogue' | 'settings';
+type Tab = 'planner' | 'audit' | 'tracker' | 'import' | 'catalogue' | 'settings';
 
 function download(filename: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -50,6 +51,7 @@ function Shell() {
               {(
                 [
                   ['planner', 'Planner'],
+                  ['audit', 'Audit'],
                   ['tracker', 'Tracker'],
                   ['import', 'Import'],
                   ['catalogue', 'Catalogue'],
@@ -73,6 +75,7 @@ function Shell() {
       <main className="container">
         {exportError && <div className="alert alert-bad">{exportError}</div>}
         {tab === 'planner' && <PlannerPage goImport={() => setTab('import')} />}
+        {tab === 'audit' && <AuditPage goPlanner={() => setTab('planner')} />}
         {tab === 'tracker' && <TrackerPage goImport={() => setTab('import')} goPlanner={() => setTab('planner')} />}
         {tab === 'import' && <ImportPage />}
         {tab === 'catalogue' && <CataloguePage />}

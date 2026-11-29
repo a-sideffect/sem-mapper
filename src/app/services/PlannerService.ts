@@ -91,7 +91,7 @@ export class PlannerService {
     for (const t of plan.terms) loads[t.id] = termLoad(t, settings);
     const readiness: Record<string, Readiness> = {};
     for (const [id, r] of ctx.derived(prereqReadiness)) readiness[id] = r.evaluation.status;
-    return { results: this.registry.run(ctx), loads, readiness };
+    return { results: this.registry.run(ctx, 'planning'), loads, readiness };
   }
 
   // ---- saving ---------------------------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import type { Clock } from '../ports/Clock';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { PdfTextExtractor } from '../ports/PdfTextExtractor';
 import type { Repository } from '../ports/Repository';
+import { AuditService } from './AuditService';
 import { GpaService } from './GpaService';
 import { ImportService } from './ImportService';
 import { PlanService } from './PlanService';
@@ -28,6 +29,7 @@ export interface Services {
   gpa: GpaService;
   planner: PlannerService;
   prereqs: PrereqService;
+  audit: AuditService;
   imports: ImportService;
 }
 
@@ -48,6 +50,7 @@ export function composeServices(deps: ServiceDeps): Services {
     gpa: new GpaService(plans),
     planner: new PlannerService({ plans, settings, programme: deps.programme, builtIn: deps.catalogue, catalogue, ids: deps.ids }),
     prereqs: new PrereqService(catalogue),
+    audit: new AuditService({ plans, programme: deps.programme, catalogue }),
     imports: new ImportService({
       repo: deps.repo,
       programme: deps.programme,

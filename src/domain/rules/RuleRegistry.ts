@@ -1,4 +1,4 @@
-import type { Rule, RuleContext, RuleResult, Severity } from './Rule';
+import type { Rule, RuleContext, RuleResult, RuleScope, Severity } from './Rule';
 
 const ORDER: Record<Severity, number> = { fail: 0, warn: 1, pass: 2 };
 
@@ -16,9 +16,9 @@ export class RuleRegistry {
     return this.rules;
   }
 
-  /** Runs every rule. Results are ordered fail, warn, pass; within a severity, in registration order. */
-  run(ctx: RuleContext): RuleResult[] {
-    const results = this.rules.flatMap((r) => r.evaluate(ctx));
+  /** Runs the rules (all of them, or only those in `scope`). Results are ordered fail, warn, pass; within a severity, in registration order. */
+  run(ctx: RuleContext, scope?: RuleScope): RuleResult[] {
+    const results = this.rules.filter((r) => scope === undefined || (r.scope ?? 'planning') === scope).flatMap((r) => r.evaluate(ctx));
     return results
       .map((r, i) => ({ r, i }))
       .sort((a, b) => ORDER[a.r.severity] - ORDER[b.r.severity] || a.i - b.i)

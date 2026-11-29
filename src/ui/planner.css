@@ -88,3 +88,17 @@
 .tree-row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
 .tree-detail { display: block; }
 .unlock-list li { margin-bottom: 8px; }
+
+/* ============================= AUDIT ============================= */
+.buckets-list { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+.bucket-row { display: flex; flex-direction: column; gap: 5px; }
+.bucket-child { margin-left: 18px; padding-left: 12px; border-left: 2px solid var(--border); }
+.bucket-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; font-size: 13.5px; }
+.stack { position: relative; height: 10px; border-radius: 99px; background: var(--card-alt); border: 1px solid var(--border); overflow: hidden; }
+.stack-planned { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); border-right: 1px solid var(--accent); }
+.stack-planned.short { background: var(--bad-soft); border-right-color: var(--bad); }
+.stack-earned { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+.spec-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--card-alt); display: flex; flex-direction: column; gap: 6px; }
+.spec-courses { display: flex; flex-wrap: wrap; gap: 4px; }
+table.editable td select { max-width: 190px; }

@@ -31,12 +31,21 @@ export interface RuleContext {
   derived<T>(analyser: Analyser<T>): T;
 }
 
+/**
+ * Where a rule's findings are shown. 'planning' rules (load, offering, prerequisites) speak up while the student edits the plan.
+ * 'audit' rules (degree requirements) speak only when the student looks at the audit or runs the graduation check, so a
+ * half-built plan is not buried in shortfalls.
+ */
+export type RuleScope = 'planning' | 'audit';
+
 export interface Rule {
   /** Stable kebab-case id, e.g. 'term-au-load'. */
   readonly id: string;
   readonly description: string;
   /** For grouping on screen: 'AU load', 'Offering', 'MPE', ... */
   readonly group: string;
+  /** Defaults to 'planning'. */
+  readonly scope?: RuleScope;
   /** Pure: reads the context, returns results. */
   evaluate(ctx: RuleContext): RuleResult[];
 }

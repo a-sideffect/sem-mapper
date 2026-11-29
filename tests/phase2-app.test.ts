@@ -416,7 +416,7 @@ describe('transcript row types', () => {
     const rows = (await services.imports.parseTranscript(text)).flatMap((g) => g.rows);
     const typeOf = (code: string) => rows.find((r) => r.code === code)?.type;
     expect(typeOf('QA1007')).toBe('Core');
-    expect(typeOf('QA1003')).toBe('Core'); // the sheet says Professional Series; the student's typeOverrides says Core
+    expect(typeOf('QA1003')).toBe('ICC'); // Professional Series in the (Oct 2026) sheet
     expect(typeOf('QA4000')).toBe('MPE');
     expect(typeOf('CC0903')).toBe('ICC');
     expect(typeOf('ML0904')).toBe('ICC');
@@ -430,7 +430,7 @@ describe('transcript row types', () => {
     await services.settings.update({ typeOverrides: { QA1003: 'Core', QA1007: 'BDE' } }); // the table is saved whole
     const text = ['Year 1 Semester 1', 'QA1007 DSA 3.0 A 5.00', 'QA1003 PROG 3.0 A 5.00'].join('\n');
     const rows = (await services.imports.parseTranscript(text)).flatMap((g) => g.rows);
-    expect(rows.map((r) => r.type)).toEqual(['BDE', 'Core']); // the default for QA1003 is still there
+    expect(rows.map((r) => r.type)).toEqual(['BDE', 'Core']); // both entries of the table apply
     const qa1003 = (await services.catalogue.load()).find((m) => m.code === 'QA1003');
     expect(qa1003?.type).toBe('ICC'); // the catalogue still follows the sheet
   });

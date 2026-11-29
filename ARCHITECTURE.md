@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 4 complete (awaiting approval).** The prerequisite engine is added (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status: **Phase 5 complete (awaiting approval).** The degree audit is added (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -429,3 +429,23 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 - **ICC (Common Core, Professional Series, CSL) must be cleared no matter what**; a shortfall there is a hard failure, never a suggestion.
 - Everything else beyond the minimums is a suggestion, shown only when looking at the audit or running the graduation check.
 - **Exchange in Y4S2:** warn that it will delay graduation. Completion cannot be confirmed in time, because the confirmation comes after the year-end convocation in July. (Phase 6.)
+
+**Correction (start of Phase 5): SC1003 is Professional Series.** The student had been following the older classification (SC1003 as Core); the sheet, updated Oct 2026, files it under Professional Series, and the sheet is authoritative. `Settings.typeOverrides` now ships empty (the earlier `SC1003: Core` default is removed; the table stays editable). The student's per-year requirement table (Y1 35, Y2 41, Y3 28, Y4 32 = 136; Core 65, MPE 18, Common Core 14, Professional Series 16, CSL 3, BDE 20) is checked against the recommended schedule in `tests/requirements-table.test.ts`.
+
+---
+
+## 17. Decisions made in Phase 5 (degree audit)
+
+**Minimums, not targets.** Every bucket AU is a minimum. `domain/audit` reports a shortfall (a hard item) or nothing; being above a minimum (22 AU of BDE, 138 AU in total) is never reported. Each bucket and each ICC part is checked on its own, so surplus in one never covers a gap in another; an ICC shortfall (Common Core, Professional Series, CSL) is a hard failure like any other. The audit speaks for the whole plan: "planned" is completed plus planned AU, "earned" is completed and passed only.
+
+**What counts** (`audit/courses.ts`). Completed modules count only if they earned AU (A+ to D, S, Pass; not F, U, Fail, MC, LOA, Exempted). Planned modules count. A code counts once (earned beats planned, earlier beats later) but the parts of a multi-part module (FYP) are separate. Blank-code placeholder slots count by their own type and AU.
+
+**Bucket assignment** (`audit/assign.ts`). Order: the student's per-module bucket choice (`Plan.bucketOverrides`, leaf buckets only) wins; else by the module's category (Core, BDE, MPE, ICC with its part from the catalogue; an ICC module with a part number and no catalogue entry is CSL; ICC with no known part counts toward the ICC total only and is flagged; General counts nowhere).
+
+**MPE rule.** Six slots from the programme data: MPE-1 and MPE-2 take level 3 or 4, MPE-3 to MPE-6 level 4 (so at least four are SC4xxx). Earned courses take slots before planned ones; level 3 courses take only the slots that accept them, so they never block a level 4 slot. A course whose level fits no slot is "unplaced". Empty MPE placeholders hold the leftover slots but do not count as the requirement being met. **Spill:** extra MPEs count as BDE only once all six slots are filled by real courses; before that they are unplaced, not BDE. The student can send any module to any bucket by hand.
+
+**Specialisations** (`audit/specialisation.ts`). Exact search: every set of up to `maxAwarded` specialisations is tested with a dynamic programme over (courses, AU) per specialisation, so shared courses are never double counted and no greedy mistakes occur. The chosen set is the largest feasible one, then the one using most courses, then list order; all feasible sets of that size are shown as alternatives. Thresholds (5 courses, 15 AU, 2 awarded) are read from settings. A course counts when it is read as MPE or BDE (including a spilled MPE) and is on a list; FGO grades (S) count; placeholders and unplaced MPEs do not. A student pin (`Plan.specialisationOverrides`) restricts a course to one specialisation; a pin to a list the course is not on is ignored and reported. "Now" uses earned courses only; "when the plan is done" uses earned plus planned. The exchange rules (at most 2 pass/fail MPEs, at most 2 generic MPEs and 1 per specialisation) arrive with exchange mappings in Phase 6; the course list is the extension point.
+
+**Rule scopes.** `Rule.scope` is `'planning'` (default: load, offering, prerequisites) or `'audit'`. The planner shows only planning results, so a half-built plan is not buried in shortfalls; the audit page, and later the graduation check, run the audit rules: `bucket-minimums` (fail), `mpe-slots` (fail), `audit-suggestions` (warn) and `specialisation-pins` (warn). `RuleRegistry.run(ctx, scope?)` filters.
+
+**Where the numbers come from.** The CE requirement table the student supplied (per year and bucket, SC1003 in Professional Series) is checked against the recommended schedule, and the schedule against the audit: it meets every minimum exactly with six empty MPE places left as suggestions.

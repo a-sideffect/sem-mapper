@@ -1,0 +1,192 @@
+import type { BucketDef, ModuleDef, Plan, Programme, Settings, Term } from '../model';
+import { assignBuckets, type AssignedModule, type Assignment } from './assign';
+import { planSpecialisations, standingOf, type SpecCourse, type SpecPlan, type SpecStanding } from './specialisation';
+
+export interface BucketProgress {
+  id: string;
+  label: string;
+  /** The programme minimum. Going above it is fine and never reported. */
+  required: number;
+  /** AU of completed, passed modules. */
+  earned: number;
+  /** AU of completed plus planned modules (what the plan delivers). */
+  planned: number;
+  /** AU the plan is still short of the minimum (0 when met or exceeded). */
+  shortfall: number;
+  children?: BucketProgress[];
+}
+
+export type UnmetKind = 'bucket' | 'mpe-slot' | 'open-slot' | 'advice';
+
+/** Something the audit wants the student to look at. Only `hard` items stop graduation; the rest are suggestions. */
+export interface UnmetItem {
+  kind: UnmetKind;
+  hard: boolean;
+  message: string;
+  hint?: string;
+  bucketId?: string;
+  moduleIds: string[];
+}
+
+export interface SpecAudit {
+  id: string;
+  name: string;
+  /** On its own: every course that lists it (counting earned and planned). */
+  standing: SpecStanding;
+  /** On its own, earned courses only. */
+  standingEarned: SpecStanding;
+  /** Can be awarded from earned courses alone, within the limit on how many can be awarded. */
+  awardedNow: boolean;
+  /** Can be awarded once the planned courses are done, within the limit. */
+  achievable: boolean;
+  /** The courses counted toward it in the best plan (earned and planned). Empty when it is not in the chosen set. */
+  counted: SpecCourse[];
+  /** Meets the minimums on its own but is not in the chosen set (the limit on how many can be awarded, or shared courses). */
+  leftOut: boolean;
+}
+
+export interface DegreeAudit {
+  totalRequired: number;
+  totalEarned: number;
+  totalPlanned: number;
+  buckets: BucketProgress[];
+  assignment: Assignment;
+  /** All hard shortfalls and suggestions, hard ones first. */
+  unmet: UnmetItem[];
+  specs: SpecAudit[];
+  nowPlan: SpecPlan;
+  bestPlan: SpecPlan;
+  /** Pins naming a specialisation the module is not listed in; they are ignored. */
+  invalidPins: { moduleId: string; code: string; specId: string }[];
+}
+
+export interface AuditInput {
+  plan: Plan;
+  /** Terms in schedule order. */
+  terms: readonly Term[];
+  catalogue: ReadonlyMap<string, ModuleDef>;
+  programme: Programme;
+  settings: Settings;
+}
+
+function progressOf(b: BucketDef, sums: Map<string, { earned: number; planned: number }>, extraForParent: Map<string, { earned: number; planned: number }>): BucketProgress {
+  if (b.children && b.children.length > 0) {
+    const kids = b.children.map((c) => progressOf(c, sums, extraForParent));
+    const extra = extraForParent.get(b.id) ?? { earned: 0, planned: 0 };
+    const earned = kids.reduce((a, k) => a + k.earned, 0) + extra.earned;
+    const planned = kids.reduce((a, k) => a + k.planned, 0) + extra.planned;
+    return { id: b.id, label: b.label, required: b.requiredAU, earned, planned, shortfall: Math.max(0, b.requiredAU - planned), children: kids };
+  }
+  const s = sums.get(b.id) ?? { earned: 0, planned: 0 };
+  return { id: b.id, label: b.label, required: b.requiredAU, earned: s.earned, planned: s.planned, shortfall: Math.max(0, b.requiredAU - s.planned) };
+}
+
+const leavesOf = (b: BucketProgress): BucketProgress[] => (b.children ? b.children.flatMap(leavesOf) : [b]);
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/**
+ * The degree audit: which bucket every module counts in, progress against each minimum, the MPE slot and level rule, extras
+ * spilling into BDE, and the best specialisations.
+ *
+ * Bucket AUs are MINIMUMS. Having more than a minimum (for example 22 AU of BDE, or 138 AU in total) never produces an item;
+ * only a shortfall does. Every shortfall is a hard requirement, and an ICC shortfall (Common Core, Professional Series,
+ * CSL) can never be traded for AU elsewhere.
+ */
+export function buildDegreeAudit(input: AuditInput): DegreeAudit {
+  const { plan, terms, catalogue, programme, settings } = input;
+  const assignment = assignBuckets({ terms, catalogue, programme, bucketOverrides: plan.bucketOverrides });
+
+  // ---- bucket totals ---------------------------------------------------------------------------------------
+  const sums = new Map<string, { earned: number; planned: number }>();
+  for (const m of assignment.modules) {
+    if (m.bucketId === null) continue;
+    const s = sums.get(m.bucketId) ?? { earned: 0, planned: 0 };
+    s.planned += m.au;
+    if (m.state === 'earned') s.earned += m.au;
+    sums.set(m.bucketId, s);
+  }
+  const buckets = programme.buckets.map((b) => progressOf(b, sums, sums)); // 'icc' (sub-bucket unknown) adds to the ICC total only
+  const totalEarned = buckets.reduce((a, b) => a + b.earned, 0);
+  const totalPlanned = buckets.reduce((a, b) => a + b.planned, 0);
+
+  // ---- hard shortfalls and suggestions ---------------------------------------------------------------------
+  const unmet: UnmetItem[] = [];
+  const pathLabel = (b: BucketProgress, top: BucketProgress) => (b === top ? b.label : `${top.label}, ${b.label}`);
+  for (const top of buckets) {
+    for (const leaf of leavesOf(top)) {
+      if (leaf.shortfall > 0) {
+        unmet.push({
+          kind: 'bucket',
+          hard: true,
+          bucketId: leaf.id,
+          moduleIds: [],
+          message: `${pathLabel(leaf, top)}: ${fmt(leaf.planned)} of ${fmt(leaf.required)} AU planned, ${fmt(leaf.shortfall)} AU short.`,
+          hint: `Plan at least ${fmt(leaf.shortfall)} more AU in this bucket. This is a minimum for graduation.`,
+        });
+      }
+    }
+  }
+  for (const slot of assignment.mpeSlots) {
+    const need = slot.allowedLevels.length > 1 ? `an SC${slot.allowedLevels.join('xxx or SC')}xxx course` : `an SC${slot.allowedLevels[0]}xxx course`;
+    if (slot.occupant === null) {
+      unmet.push({ kind: 'mpe-slot', hard: true, bucketId: 'mpe', moduleIds: [], message: `${slot.slotId} has no course yet: it needs ${need}.`, hint: 'Add an MPE of the right level.' });
+    } else if (slot.occupant.placeholder) {
+      unmet.push({ kind: 'open-slot', hard: false, bucketId: 'mpe', moduleIds: [slot.occupant.moduleId], message: `${slot.slotId} is still an empty placeholder: pick ${need}.` });
+    }
+  }
+  for (const m of assignment.modules) {
+    if (m.how === 'unplaced-mpe' && !m.placeholder) {
+      unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} cannot count as an MPE yet. ${m.note}`, hint: 'Plan more level 4 MPEs, or choose BDE for it yourself.' });
+    }
+    if (m.overridden && m.bucketId === 'bde' && m.type === 'MPE' && !assignment.mpeMet) {
+      unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} is counted as BDE by your choice while the MPE slots are not all filled.` });
+    }
+    if (m.how === 'icc-unspecified') {
+      unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} is ICC but not known to be Common Core, Professional Series or CSL, so it counts toward no ICC part yet.`, hint: 'Choose its bucket.' });
+    }
+  }
+  unmet.sort((a, b) => Number(b.hard) - Number(a.hard));
+
+  // ---- specialisations -------------------------------------------------------------------------------------
+  const specRules = settings.specialisation;
+  const specIds = programme.specialisations.map((s) => s.id);
+  const invalidPins: DegreeAudit['invalidPins'] = [];
+  const toCourse = (m: AssignedModule): SpecCourse | null => {
+    // Only courses read as MPE or BDE count, and a course must be listed in at least one specialisation.
+    if ((m.bucketId !== 'mpe' && m.bucketId !== 'bde') || m.placeholder || m.specialisations.length === 0) return null;
+    const pin = plan.specialisationOverrides[m.moduleId];
+    const course: SpecCourse = { moduleId: m.moduleId, code: m.code, title: m.title, au: m.au, state: m.state, specs: m.specialisations };
+    if (pin !== undefined) {
+      if (m.specialisations.includes(pin)) course.pinned = pin;
+      else invalidPins.push({ moduleId: m.moduleId, code: m.code, specId: pin });
+    }
+    return course;
+  };
+  const all = assignment.modules.map(toCourse).filter((c): c is SpecCourse => c !== null);
+  for (const [moduleId, specId] of Object.entries(plan.specialisationOverrides)) {
+    const m = assignment.modules.find((x) => x.moduleId === moduleId);
+    if (m && !all.some((c) => c.moduleId === moduleId) && m.bucketId && (m.bucketId === 'mpe' || m.bucketId === 'bde') && !m.specialisations.includes(specId) && !invalidPins.some((p) => p.moduleId === moduleId)) {
+      invalidPins.push({ moduleId, code: m.code, specId });
+    }
+  }
+  const earnedOnly = all.filter((c) => c.state === 'earned');
+  const nowPlan = planSpecialisations(earnedOnly, specIds, specRules);
+  const bestPlan = planSpecialisations(all, specIds, specRules);
+  const specs: SpecAudit[] = programme.specialisations.map((s) => {
+    const standing = standingOf(all, s.id, specRules);
+    const standingEarned = standingOf(earnedOnly, s.id, specRules);
+    const inBest = bestPlan.awarded.includes(s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      standing,
+      standingEarned,
+      awardedNow: nowPlan.awarded.includes(s.id),
+      achievable: inBest,
+      counted: inBest ? (bestPlan.assignment[s.id] ?? []) : [],
+      leftOut: !inBest && standing.needCourses === 0 && standing.needAU === 0,
+    };
+  });
+
+  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, nowPlan, bestPlan, invalidPins };
+}

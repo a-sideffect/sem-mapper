@@ -251,7 +251,7 @@ describe('programme: default settings', () => {
     ]);
     expect(d.honours.highestDistinction).toEqual({ minCGPA: 4.5, minFypGrade: 'B+' });
     expect(d.backups.keep).toBe(10);
-    expect(d.typeOverrides).toEqual({ QA1003: 'Core' });
+    expect(d.typeOverrides).toEqual({}); // the sheet (updated Oct 2026) is authoritative: QA1003 is Professional Series
   });
 
   it('leaves exchange eligibility blank and honours bands unconfirmed (never invented)', () => {

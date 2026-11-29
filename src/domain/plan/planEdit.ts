@@ -189,3 +189,21 @@ export function upsertManualModule(plan: Plan, def: ModuleDef): Plan {
 export function removeManualModule(plan: Plan, code: string): Plan {
   return { ...plan, manualModules: plan.manualModules.filter((m) => m.code.toUpperCase() !== code.toUpperCase()) };
 }
+
+// ---- audit overrides ---------------------------------------------------------------------------------------
+
+/** Sets (or, with null, clears) the bucket the student chose for a module. `validBuckets` are the programme's leaf bucket ids. */
+export function setBucketOverride(plan: Plan, moduleId: string, bucketId: string | null, validBuckets: readonly string[]): Plan {
+  locate(plan, moduleId);
+  if (bucketId !== null && !validBuckets.includes(bucketId)) throw new PlanEditError(`"${bucketId}" is not a bucket of this programme.`);
+  const { [moduleId]: _old, ...rest } = plan.bucketOverrides;
+  return { ...plan, bucketOverrides: bucketId === null ? rest : { ...rest, [moduleId]: bucketId } };
+}
+
+/** Pins a module to one specialisation (it then counts toward that one only), or clears the pin with null. */
+export function setSpecialisationOverride(plan: Plan, moduleId: string, specId: string | null, validSpecs: readonly string[]): Plan {
+  locate(plan, moduleId);
+  if (specId !== null && !validSpecs.includes(specId)) throw new PlanEditError(`"${specId}" is not a specialisation of this programme.`);
+  const { [moduleId]: _old, ...rest } = plan.specialisationOverrides;
+  return { ...plan, specialisationOverrides: specId === null ? rest : { ...rest, [moduleId]: specId } };
+}

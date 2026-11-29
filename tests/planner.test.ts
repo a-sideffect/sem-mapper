@@ -388,8 +388,10 @@ describe('recommended schedule', () => {
     expect(fyp).toEqual([['Y4S1', 1, 4], ['Y4S2', 2, 4]]);
   });
 
-  it("uses the student's own type for a code the sheet files differently (QA1003 is Core)", () => {
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+  it("follows the catalogue (QA1003 is ICC) unless the student's own type table says otherwise", () => {
+    const plain = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    expect(plain.plan.terms[0]?.modules.find((m) => m.code === 'QA1003')?.type).toBe('ICC');
+    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, { QA1003: 'Core' }, ids());
     expect(fill.plan.terms[0]?.modules.find((m) => m.code === 'QA1003')?.type).toBe('Core');
     expect(fill.plan.terms[0]?.modules.find((m) => m.code === 'CC0903')?.type).toBe('ICC');
   });
@@ -477,7 +479,7 @@ describe('rules', () => {
   }
 
   it('registers both rules, in order, with unique ids', () => {
-    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness']);
+    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness', 'bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins']);
   });
 
   it('refuses to register the same rule id twice', () => {
@@ -672,13 +674,13 @@ describe('type overrides are edited as a whole table', () => {
     const clock = { now: () => '2026-03-04T05:06:07.000Z' };
     const repo = new MemoryRepository(clock);
     const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
-    expect((await services.settings.load()).effective.typeOverrides).toEqual({ QA1003: 'Core' });
+    expect((await services.settings.load()).effective.typeOverrides).toEqual({});
 
     const added = await services.settings.update({ typeOverrides: { QA1003: 'Core', QA1007: 'BDE' } });
     expect(added.effective.typeOverrides).toEqual({ QA1003: 'Core', QA1007: 'BDE' });
 
     const removed = await services.settings.update({ typeOverrides: { QA1007: 'BDE' } });
-    expect(removed.effective.typeOverrides).toEqual({ QA1007: 'BDE' }); // QA1003's default is gone
+    expect(removed.effective.typeOverrides).toEqual({ QA1007: 'BDE' }); // an entry can be removed
     expect(removed.overrides.typeOverrides).toEqual({ QA1007: 'BDE' });
 
     const cleared = await services.settings.update({ typeOverrides: {} });
