@@ -211,9 +211,9 @@ export function TermCard(p: TermCardProps) {
           {term.mode !== 'normal' && <span className="pill pill-warn">{term.mode === 'exchange' ? 'Exchange semester' : 'Internship semester'}</span>}
         </div>
         <div className="term-tools">
-          <button className="icon-btn" aria-label={`Rename ${term.label}`} title="Rename" onClick={() => setRenaming((r) => !r)} disabled={p.busy}>Aa</button>
-          <button className="icon-btn" aria-label={`Add a special term after ${term.label}`} title="Add a special term after this one" onClick={() => p.onAddSpecial(term.id)} disabled={p.busy}>＋ST</button>
-          <button className="icon-btn" aria-label={`Delete ${term.label}`} title="Delete this term" onClick={() => p.onRemoveTerm(term)} disabled={p.busy}>🗑</button>
+          <button className="btn btn-sm" aria-label={`Rename ${term.label}`} title="Rename this semester" onClick={() => setRenaming((r) => !r)} disabled={p.busy}>Rename</button>
+          <button className="btn btn-sm" aria-label={`Add a special term after ${term.label}`} title="Add a special term after this semester" onClick={() => p.onAddSpecial(term.id)} disabled={p.busy}>＋ Special term</button>
+          <button className="btn btn-sm" aria-label={`Delete ${term.label}`} title="Delete this semester" onClick={() => p.onRemoveTerm(term)} disabled={p.busy}>Delete</button>
         </div>
       </header>
 
@@ -301,6 +301,10 @@ export function TermCard(p: TermCardProps) {
           <button className="btn btn-sm" onClick={() => p.onAddExchange(term.id)} disabled={p.busy}>＋ Add exchange module</button>
         </div>
       )}
+
+      <div className="term-add-top">
+        <button className="btn btn-sm btn-primary" onClick={() => p.onAdd(term.id)} disabled={p.busy}>＋ Add module</button>
+      </div>
 
       <ul className="mods" aria-label={`Modules in ${term.label}`}>
         {term.modules.length === 0 && <li className="mods-empty hint">{droppable ? 'Drop here' : 'No modules yet.'}</li>}

@@ -7,6 +7,7 @@ import { useAppData } from '../../AppData';
 import { programme, services } from '../../services';
 import { PrereqDialog } from '../../components/PrereqDialog';
 import { ExchangeDialog, type ExchangeTarget } from './ExchangeDialog';
+import { SpecialTermDialog } from './SpecialTermDialog';
 import { ModuleDialog, type DialogResult, type DialogTarget } from './ModuleDialog';
 import { TermCard } from './TermCard';
 import { useEditor } from './useEditor';
@@ -41,6 +42,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [specialDialog, setSpecialDialog] = useState<{ after?: string } | null>(null);
   const [exchangeDialog, setExchangeDialog] = useState<ExchangeTarget | null>(null);
   const [prereqFor, setPrereqFor] = useState<{ code: string; moduleId: string } | null>(null);
 
@@ -139,7 +141,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
 
   async function submitDialog(target: DialogTarget, r: DialogResult): Promise<string | null> {
     if (target.mode === 'add') {
-      return run((cur) => services.planner.addModule(cur as NonNullable<typeof cur>, target.termId, r.input, r.manual), { silent: true });
+      return run((cur) => services.planner.addModule(cur as NonNullable<typeof cur>, r.toTermId || target.termId, r.input, r.manual), { silent: true });
     }
     const err = await run((cur) => services.planner.updateModule(cur as NonNullable<typeof cur>, target.module.id, r.input, r.manual), { silent: true });
     if (err) return err;
@@ -181,11 +183,20 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         <div>
           <h2 style={{ marginBottom: 2 }}>Semester planner</h2>
           <p className="hint">
-            {terms.length} semester{terms.length === 1 ? '' : 's'} · {all} AU placed of {programme.totalAU} · {done} AU completed. Drag a module onto another semester to move it, or use ✎ to
+            {terms.length} semester{terms.length === 1 ? '' : 's'} · {all} AU placed of {programme.totalAU} · {done} AU completed. Use "Add a module" or a semester's own button to add one. Drag a module onto another semester to move it, or use ✎ to
             choose a semester.
           </p>
         </div>
         <div className="row">
+          <button
+            className="btn btn-primary"
+            disabled={busy || terms.length === 0}
+            title={terms.length === 0 ? 'Add a semester first' : 'Add a module to any semester'}
+            onClick={() => setDialog({ mode: 'add', termId: (orderedTerms.find((t) => t.slot) ?? orderedTerms[0])?.id ?? '' })}
+          >
+            ＋ Add a module
+          </button>
+          <button className="btn btn-primary" disabled={busy} onClick={() => setSpecialDialog({})} title="Add a special term between two semesters">＋ Add a special term</button>
           <button className="btn" disabled={busy} onClick={() => void fillTemplate()} title="Adds the recommended modules as planned modules to semesters that are still empty">
             Fill empty semesters from the recommended schedule
           </button>
@@ -259,13 +270,21 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
               onExpectedGrade={(id, g: Grade | '') => void run((cur) => services.planner.setExpectedGrade(cur as NonNullable<typeof cur>, id, g))}
               onOverload={(id, approved, cap) => void run((cur) => services.planner.setOverload(cur as NonNullable<typeof cur>, id, approved, cap))}
               onRename={(id, label) => void run((cur) => services.planner.renameTerm(cur as NonNullable<typeof cur>, id, label))}
-              onAddSpecial={(id) => void run((cur) => services.planner.addSpecialTerm(cur as NonNullable<typeof cur>, id))}
+              onAddSpecial={(id) => setSpecialDialog({ after: id })}
               onRemoveTerm={removeTerm}
             />
           );
         })}
       </div>
 
+      {specialDialog && (
+        <SpecialTermDialog
+          terms={orderedTerms}
+          {...(specialDialog.after ? { initialAfter: specialDialog.after } : {})}
+          onSubmit={(afterId, label) => run((cur) => services.planner.addSpecialTerm(cur as NonNullable<typeof cur>, afterId, label), { silent: true })}
+          onClose={() => setSpecialDialog(null)}
+        />
+      )}
       {exchangeDialog && (
         <ExchangeDialog
           key={exchangeDialog.mode === 'edit' ? exchangeDialog.mapping.id : `add-${exchangeDialog.termId}`}

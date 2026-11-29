@@ -149,3 +149,6 @@ table.compare th[scope='row'] { text-transform: none; letter-spacing: 0; font-si
   table { min-width: 0 !important; width: 100%; }
   a { color: #000; text-decoration: none; }
 }
+
+.term-tools { flex-wrap: wrap; }
+.term-add-top { display: flex; }

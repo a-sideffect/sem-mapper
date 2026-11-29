@@ -184,7 +184,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
               </select>
             </label>
           )}
-          {editing && (
+          {(editing || terms.length > 1) && (
             <label className="field wide">
               <span>Semester</span>
               <select value={toTermId} onChange={(e) => setToTermId(e.target.value)}>
