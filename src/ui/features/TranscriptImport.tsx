@@ -33,6 +33,16 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
     [stage, saved, entries, targets.length, groups.length],
   );
 
+  // What each row would do: be new, replace a module the semester already has, or repeat another row of the upload.
+  const checks = useMemo(
+    () => (stage === 'review' && targets.length === groups.length ? services.imports.checkTranscript(saved, entries) : []),
+    [stage, saved, entries, targets.length, groups.length],
+  );
+  const flat = checks.flat();
+  const replaceCount = flat.filter((c) => c.state === 'replace').length;
+  const repeatCount = flat.filter((c) => c.state === 'repeated').length;
+  const retakeCount = flat.filter((c) => c.elsewhere).length;
+
   async function onPdf(file: File | undefined) {
     if (!file) return;
     setError(null);
@@ -71,6 +81,7 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
       const skipped = result.skipped.length;
       onDone(
         `Imported ${result.imported} module${result.imported === 1 ? '' : 's'}` +
+          (result.replaced ? `, replacing ${result.replaced} already in your plan (nothing is counted twice)` : '') +
           (result.createdTerms ? ` into ${result.createdTerms} new term${result.createdTerms === 1 ? '' : 's'}` : '') +
           (skipped ? `. Skipped ${skipped} row${skipped === 1 ? '' : 's'}: ${result.skipped.map((s) => `${s.code || '(no code)'} (${s.reason})`).join('; ')}` : '.'),
       );
@@ -159,11 +170,12 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
             <div className="table-wrap">
               <table className="editable">
                 <thead>
-                  <tr><th></th><th>Code</th><th>Name</th><th>AU</th><th>Type</th><th>Grade</th><th></th></tr>
+                  <tr><th></th><th>Code</th><th>Name</th><th>AU</th><th>Type</th><th>Grade</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                   {g.rows.map((r, ri) => {
                     const problems = rowProblems(r);
+                    const check = checks[gi]?.[ri];
                     return (
                       <tr key={r.id}>
                         <td className="check"><input type="checkbox" aria-label={`Include ${r.code}`} checked={r.include} onChange={(e) => updateRow(gi, ri, { include: e.target.checked })} /></td>
@@ -181,7 +193,12 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
                             {ALL_GRADES.map((x) => <option key={x} value={x}>{x}</option>)}
                           </select>
                         </td>
-                        <td>{r.include && problems.length > 0 && <span className="tag-warn" title={problems.join(', ')}>⚠ check</span>}</td>
+                        <td>
+                          {r.include && problems.length > 0 && <span className="tag-warn" title={problems.join(', ')}>⚠ check</span>}
+                          {r.include && check?.state === 'replace' && <span className="pill" title="This semester already has this module. It is replaced, not added again.">replaces {check.replacesStatus === 'planned' ? 'planned' : 'existing'}</span>}
+                          {r.include && check?.state === 'repeated' && <span className="tag-warn" title="Another row in this block has the same code. Only the last one is imported.">repeated: skipped</span>}
+                          {r.include && check?.elsewhere && <span className="pill" title="The plan already has this module completed in another semester, so this one counts as a retake.">retake (also in {check.elsewhere})</span>}
+                        </td>
                       </tr>
                     );
                   })}
@@ -191,6 +208,14 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
           </div>
         );
       })}
+      {(replaceCount > 0 || repeatCount > 0 || retakeCount > 0) && (
+        <div className="alert alert-info" role="status" style={{ marginTop: 10 }}>
+          Duplicate check:
+          {replaceCount > 0 && <> <b>{replaceCount}</b> row{replaceCount === 1 ? '' : 's'} match a module your plan already has in that semester and will replace it (nothing is counted twice).</>}
+          {repeatCount > 0 && <> <b>{repeatCount}</b> repeated row{repeatCount === 1 ? ' is' : 's are'} ignored (the last one is used).</>}
+          {retakeCount > 0 && <> <b>{retakeCount}</b> row{retakeCount === 1 ? '' : 's'} also appear{retakeCount === 1 ? 's' : ''} in another semester and will count as a retake.</>}
+        </div>
+      )}
       {preview && preview.skipped.length > 0 && (
         <div className="alert alert-warn">
           {preview.skipped.length} selected row{preview.skipped.length === 1 ? '' : 's'} cannot be imported yet:{' '}

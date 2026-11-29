@@ -26,6 +26,38 @@ const NUMBER_TOKEN_RE = /^\d+(?:\.\d+)?$/;
 // A line announcing a new semester / academic year block.
 const SEMESTER_HEADER_RE = /semester|academic year|\bAY\s*\d{2,4}|^year\s+\d/i;
 
+// Page furniture an NTU transcript prints around the module table: the per-semester summary, the end-of-results notice, the page
+// footer and the header repeated on every page. None of it belongs to a module, so everything from the first such phrase on a line
+// is cut off, and the lines that follow are skipped until the next module row or semester heading.
+const BOILERPLATE_RES: readonly RegExp[] = [
+  /no\.?\s*of\s+academic\s+units/i,
+  /cumulative\s+grade\s+point/i,
+  /total\s+academic\s+units/i,
+  /end\s+of\s+results/i,
+  /complete\s+transcript/i,
+  /conferment\s+of\s+degree/i,
+  /print\s+date/i,
+  /computer[\s-]generated/i,
+  /\bpage\s+\d+\s+of\s+\d+/i,
+  /nanyang\s+technological/i,
+  /examination\s+results/i,
+  /name\s+of\s+student/i,
+  /matric\s+no/i,
+  /\bprogramme\s*:/i,
+];
+// A heading that really starts a semester block (used to leave the skipped page furniture).
+const STRONG_SEMESTER_RE = /\bsemester\b|^academic\s+year\s*\d|^ay\s*\d|special\s+term/i;
+
+/** Index where page furniture starts on this line, or -1 when the line has none. */
+function boilerplateStart(line: string): number {
+  let at = -1;
+  for (const re of BOILERPLATE_RES) {
+    const m = re.exec(line);
+    if (m && (at === -1 || m.index < at)) at = m.index;
+  }
+  return at;
+}
+
 export interface TranscriptRow {
   id: string;
   code: string;
@@ -113,22 +145,37 @@ export function parseTranscriptText(text: string): TranscriptGroup[] {
     pending = null;
   };
 
-  for (const line of lines) {
-    if (isHeaderLine(line)) continue;
+  const handle = (line: string): void => {
+    if (isHeaderLine(line)) return;
     const tokens = line.split(/\s+/).filter(Boolean);
     const codeIdx = tokens.findIndex((t) => CODE_TOKEN_RE.test(t));
     if (SEMESTER_HEADER_RE.test(line) && codeIdx === -1) {
       flush();
       currentLabel = line;
-      continue;
+      return;
     }
     if (codeIdx === -1) {
       if (pending) pending.tokens.push(...tokens);
-      continue; // stray line before any module code / header: ignore
+      return; // stray line before any module code / header: ignore
     }
     if (codeIdx > 0 && pending) pending.tokens.push(...tokens.slice(0, codeIdx));
     flush();
     pending = { code: (tokens[codeIdx] as string).toUpperCase(), tokens: tokens.slice(codeIdx + 1), label: currentLabel };
+  };
+
+  let skipping = false; // inside page furniture: ignore lines until the next module row or semester heading
+  for (const raw of lines) {
+    const cut = boilerplateStart(raw);
+    if (skipping) {
+      const startsData = cut < 0 && (raw.split(/\s+/).some((t) => CODE_TOKEN_RE.test(t)) || STRONG_SEMESTER_RE.test(raw));
+      if (!startsData) continue;
+      skipping = false;
+    }
+    handle(cut >= 0 ? raw.slice(0, cut).trim() : raw);
+    if (cut >= 0) {
+      flush(); // the module before the furniture is complete; nothing after it belongs to it
+      skipping = true;
+    }
   }
   flush();
 

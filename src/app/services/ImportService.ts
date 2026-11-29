@@ -6,7 +6,9 @@ import { migrateGpaMapperText, type MigrationResult } from '../import/gpaMapperM
 import type { SlotChoice } from '../import/slotSuggestion';
 import {
   applyTranscript,
+  checkRows,
   defaultTargets,
+  type RowCheck,
   type TranscriptApplyResult,
   type TranscriptEntry,
   type TranscriptTarget,
@@ -89,6 +91,11 @@ export class ImportService {
 
   defaultTranscriptTargets(current: LoadedPlan | null, groups: readonly TranscriptGroup[]): TranscriptTarget[] {
     return defaultTargets(current?.plan ?? null, groups);
+  }
+
+  /** For each row of each entry: new, replacing a module already in that semester, or repeated within the upload. Nothing is written. */
+  checkTranscript(current: LoadedPlan | null, entries: readonly TranscriptEntry[]): RowCheck[][] {
+    return checkRows(current?.plan ?? null, entries);
   }
 
   /** What would change if these entries were imported. Nothing is written. */

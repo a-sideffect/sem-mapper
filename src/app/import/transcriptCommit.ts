@@ -22,7 +22,12 @@ export interface SkippedRow {
 
 export interface TranscriptApplyResult {
   plan: Plan;
+  /** Rows applied: new modules plus replaced ones. */
   imported: number;
+  /** Rows that replaced a module the plan already had in that semester (same code), so nothing is counted twice. */
+  replaced: number;
+  /** Extra rows with the same code in the same block of the upload; only the last is kept. */
+  repeatedInUpload: number;
   skipped: SkippedRow[];
   createdTerms: number;
 }
@@ -45,7 +50,23 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  */
 export function defaultTargets(plan: Plan | null, groups: readonly TranscriptGroup[]): TranscriptTarget[] {
   const terms = plan?.terms ?? [];
-  const matches = groups.map((g) => terms.find((t) => same(t.label, g.label)) ?? null);
+  // A block belongs to an existing term when the labels match, or (labels differ: renamed term, plan built from the schedule) when
+  // most of its modules are already in that term. This is what stops a re-upload from adding a semester a second time.
+  const overlapTerm = (g: TranscriptGroup): Term | null => {
+    const codes = new Set(g.rows.map((r) => r.code.trim().toUpperCase()).filter(Boolean));
+    if (codes.size === 0) return null;
+    let best: Term | null = null;
+    let bestN = 0;
+    for (const t of terms) {
+      const n = t.modules.filter((m) => codes.has(m.code.trim().toUpperCase())).length;
+      if (n > bestN) {
+        best = t;
+        bestN = n;
+      }
+    }
+    return best && bestN * 2 >= codes.size ? best : null;
+  };
+  const matches = groups.map((g) => terms.find((t) => same(t.label, g.label)) ?? overlapTerm(g));
   // Blocks that match an existing term anchor the others (so "Sem 2" after a matched Y1S1 lands in Y1S2, and
   // academic years line up); slots of terms nothing matches stay reserved.
   const matchedSlots = new Set(matches.flatMap((t) => (t?.slot ? [t.slot] : [])));
@@ -71,7 +92,10 @@ export function applyTranscript(plan: Plan, entries: readonly TranscriptEntry[],
   let terms: Term[] = plan.terms.map((t) => ({ ...t, modules: [...t.modules] }));
   const skipped: SkippedRow[] = [];
   let imported = 0;
+  let replaced = 0;
+  let repeatedInUpload = 0;
   let createdTerms = 0;
+  const originalIds = new Set(plan.terms.flatMap((t) => t.modules.map((m) => m.id)));
 
   const resolveTerm = (target: TranscriptTarget): Term | null => {
     if (target.kind === 'term') return terms.find((t) => t.id === target.termId) ?? null;
@@ -122,10 +146,67 @@ export function applyTranscript(plan: Plan, entries: readonly TranscriptEntry[],
         grade: r.grade,
       };
       if (!typeKnown) mod.typeAssumed = true;
-      term.modules.push(mod);
+      // A module can be in a semester only once. The same code already there is REPLACED by the transcript row (same id, so choices
+      // made on it, such as a bucket or specialisation pin, stay). A planned module becomes a completed one this way.
+      const key = mod.code.toUpperCase();
+      const at = term.modules.findIndex((m) => m.code.trim().toUpperCase() === key);
+      if (at >= 0) {
+        const prev = term.modules[at] as PlanModule;
+        term.modules[at] = { ...mod, id: prev.id, ...(prev.part !== undefined ? { part: prev.part } : {}) };
+        if (originalIds.has(prev.id)) replaced++;
+        else repeatedInUpload++;
+      } else {
+        term.modules.push(mod);
+      }
       imported++;
     }
   }
 
-  return { plan: { ...plan, terms: orderTerms(terms) }, imported, skipped, createdTerms };
+  return { plan: { ...plan, terms: orderTerms(terms) }, imported, replaced, repeatedInUpload, skipped, createdTerms };
+}
+
+// ---- the checker -------------------------------------------------------------------------------------------------------
+
+/**
+ * What importing one row would do, so the review screen can say so before anything is saved.
+ *  new        nothing like it in that semester
+ *  replace    the semester already has this code: the row replaces it (nothing is counted twice)
+ *  repeated   another row of the same block has this code too: only the last one is used
+ * `elsewhere` names another semester that already holds the code, in which case this row will count as a retake.
+ */
+export interface RowCheck {
+  state: 'new' | 'replace' | 'repeated';
+  /** Label of the existing module's state when it is replaced ("planned" or "completed"), else undefined. */
+  replacesStatus?: 'planned' | 'completed';
+  elsewhere?: string;
+}
+
+function existingTerm(plan: Plan | null, target: TranscriptTarget): Term | null {
+  if (!plan) return null;
+  if (target.kind === 'term') return plan.terms.find((t) => t.id === target.termId) ?? null;
+  if (target.kind === 'slot') return plan.terms.find((t) => t.slot === target.slot) ?? null;
+  return null;
+}
+
+/** For every entry and row, what an import would do. Same shape as `entries[i].rows`. Included rows only matter; others say "new". */
+export function checkRows(plan: Plan | null, entries: readonly TranscriptEntry[]): RowCheck[][] {
+  return entries.map((entry) => {
+    const term = existingTerm(plan, entry.target);
+    const seen = new Map<string, number>();
+    entry.rows.forEach((r, i) => {
+      if (r.include && r.code.trim()) seen.set(r.code.trim().toUpperCase(), i); // the last row with a code wins
+    });
+    return entry.rows.map((r, i): RowCheck => {
+      const code = r.code.trim().toUpperCase();
+      if (!r.include || !code) return { state: 'new' };
+      if (seen.get(code) !== i) return { state: 'repeated' };
+      const inTerm = term?.modules.find((m) => m.code.trim().toUpperCase() === code);
+      const other = plan?.terms.find((t) => t.id !== term?.id && t.modules.some((m) => m.status === 'completed' && m.code.trim().toUpperCase() === code));
+      return {
+        state: inTerm ? 'replace' : 'new',
+        ...(inTerm ? { replacesStatus: inTerm.status } : {}),
+        ...(other ? { elsewhere: other.label } : {}),
+      };
+    });
+  });
 }
