@@ -63,7 +63,7 @@ export interface Programme {
   defaults: Settings;
 }
 
-/** Shape of catalogue/*.catalogue.json. */
+/** Shape of programmes/<id>/catalogue.json. */
 export interface CatalogueFile {
   schemaVersion: number;
   id: string;

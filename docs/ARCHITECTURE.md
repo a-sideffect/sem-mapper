@@ -42,20 +42,21 @@ domain  ←  app  ←  ui
 ## 2. Folder layout
 
 ```
-sem mapper/
-├─ ARCHITECTURE.md
+sem-mapper/
+├─ README.md  LICENSE
 ├─ package.json  tsconfig.json  vite.config.ts  index.html
 ├─ programmes/
-│   └─ ce-ay2025.json             Programme definition (DATA): buckets, template, rule parameters
-├─ catalogue/
-│   └─ ce-ay2025.catalogue.json   Built-in module catalogue (core, MPE lists, offerings, prereqs)
+│   └─ ce-ay2025/                 everything about one cohort (a new cohort is a new folder)
+│       ├─ programme.json         Programme definition (DATA): buckets, template, rule parameters
+│       ├─ catalogue.json         Built-in module catalogue (core, MPE lists, offerings, prereqs)
+│       └─ extracted-modules.md   generated table of every extracted module, for checking against the sheets
 ├─ data/                          USER DATA, git-ignored (see §6)
 │   ├─ plan.json
 │   ├─ settings.json
 │   ├─ scenarios/<id>.json
 │   └─ backups/<collection>/<id>/r000012.json   (previous version, named by its revision)
 ├─ docs/
-│   └─ phase1-extracted-modules.md   generated table of every extracted module, for checking against the sheets
+│   └─ ARCHITECTURE.md            this file
 ├─ scripts/
 │   ├─ extract-xlsx.py            stdlib extractor that produces the two JSON data files and asserts the sheets' own totals
 │   └─ gen-golden.mjs             runs the OLD gpa mapper code (read-only) to produce golden fixtures
@@ -74,7 +75,7 @@ sem mapper/
 │   │   ├─ json-file/             JsonFileRepository (server only)
 │   │   ├─ http/                  HttpRepository (browser only)
 │   │   ├─ memory/                MemoryRepository (tests)
-│   │   └─ builtin/               ce2025.ts: loads programmes/ + catalogue/ JSON as typed data
+│   │   └─ builtin/               ce2025.ts: loads programmes/ce-ay2025/ JSON as typed data
 │   ├─ server/                    index.ts (node:http, Vite middleware in dev, static dist in prod), api.ts (/api/docs routes + guards)
 │   └─ ui/                        main.tsx, App.tsx, features/, components/, theme/
 └─ tests/                         *.test.ts (Vitest); helpers/, fixtures/, golden fixtures in tests/golden/ (Phase 2)
@@ -164,9 +165,9 @@ interface CatalogueSource {
 }
 ```
 
-`CompositeCatalogueSource` merges sources in priority order: the FIRST source wins on a duplicate code, so list manual entries before built-in. Today: a `StaticCatalogueSource` over `catalogue/*.json` (via `infra/builtin`) and `ManualCatalogueSource` (reads `plan.manualModules` on every load). Later: `XlsxCatalogueSource`. See §7.
+`CompositeCatalogueSource` merges sources in priority order: the FIRST source wins on a duplicate code, so list manual entries before built-in. Today: a `StaticCatalogueSource` over `programmes/<id>/catalogue.json` (via `infra/builtin`) and `ManualCatalogueSource` (reads `plan.manualModules` on every load). Later: `XlsxCatalogueSource`. See §7.
 
-### 3.4 Programme schema (`programmes/*.json`, type in `domain/model`)
+### 3.4 Programme schema (`programmes/<id>/programme.json`, type in `domain/model`)
 
 A programme is data. A new cohort or programme is a new file.
 
@@ -314,7 +315,7 @@ Graduation Check: `GraduationCheckService` → builds `RuleContext` → `registr
 ## 10. Interpretations I'm making (please confirm or correct)
 
 1. **Thin server, logic in the browser** (§1). The prompt says the UI calls application services; I'm placing those services client-side.
-2. `programmes/` and `catalogue/` live at the repo root rather than under `src/`.
+2. `programmes/` (one folder per cohort: programme, catalogue and the extracted-module table) lives at the repo root rather than under `src/`, because it is content a new cohort replaces, not compiled code.
 3. `data/` is git-ignored because it holds personal grades.
 4. Backup depth N = 10 per document.
 5. A scenario is a full copy of a `Plan` in `data/scenarios/`, not a diff.

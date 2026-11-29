@@ -1,5 +1,5 @@
-import programmeJson from '../../../programmes/ce-ay2025.json';
-import catalogueJson from '../../../catalogue/ce-ay2025.catalogue.json';
+import programmeJson from '../../../programmes/ce-ay2025/programme.json';
+import catalogueJson from '../../../programmes/ce-ay2025/catalogue.json';
 import type { CatalogueFile, Programme } from '../../domain/model';
 import { StaticCatalogueSource } from '../../app/ports/CatalogueSource';
 

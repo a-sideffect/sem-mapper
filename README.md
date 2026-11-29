@@ -55,26 +55,57 @@ Two optional settings, as environment variables: `PORT` (default `5180`) and `SE
 - Use the **Export** button for a backup file you can keep elsewhere, and **Import** to restore it.
 - The server only listens on `127.0.0.1` and rejects requests from other sites.
 
+## Project map
+
+```
+sem-mapper/
+├─ src/                          all the code
+│   ├─ domain/                   pure TypeScript: no React, Node or storage imports
+│   │   ├─ model/                the types: plan, term, module, programme, settings
+│   │   ├─ gpa/                  grades, CGPA, retakes, FGO, optimizer, estimator
+│   │   ├─ plan/                 editing a plan, AU load, offering, the recommended schedule
+│   │   ├─ prereq/               prerequisite parser and evaluator
+│   │   ├─ audit/                buckets, the MPE rule, specialisations
+│   │   ├─ exchange/             exchange modules
+│   │   ├─ honours/              classes, projected CGPA, what it takes
+│   │   ├─ suggest/  scenario/   suggestions, graduation semester
+│   │   └─ rules/                the rule engine and every rule, registered in one place
+│   ├─ app/                      what the screens call: services, plus the storage and catalogue interfaces
+│   │   ├─ services/  import/  ports/
+│   ├─ infra/                    implementations: JSON files, HTTP, in-memory (tests), pdf.js, built-in data
+│   ├─ server/                   the small local API that reads and writes the JSON files
+│   └─ ui/                       the React app: one file per tab in features/, shared pieces in components/
+├─ programmes/
+│   └─ ce-ay2025/                everything about one cohort (a new cohort is a new folder)
+│       ├─ programme.json        buckets, recommended schedule, rule parameters, default settings
+│       ├─ catalogue.json        every module with its offering and prerequisites
+│       └─ extracted-modules.md  the same modules as a table, for checking against the sheets
+├─ tests/                        the test suite, including golden tests against the old gpa mapper
+├─ scripts/                      helper tools (spreadsheet extractor, golden-fixture generator, demo plan seeder)
+├─ docs/
+│   └─ ARCHITECTURE.md           the full design and the decisions behind the rules
+├─ data/                         YOUR saved plan, scenarios, settings and backups (git-ignored, never uploaded)
+└─ package.json, tsconfig.json, vite.config.ts, index.html, LICENSE
+```
+
+Why the data files are not under `src/`: `src/` is only code that gets compiled. `programmes/` is content that a new cohort replaces,
+and `data/` is your own saved work, which must never be mixed in with the code.
+
 ## How it is built
 
 TypeScript throughout: a React 19 + Vite front end, and a small Node server (no framework) that stores the JSON files.
 
-- `src/domain/` is pure TypeScript with no React, Node or storage imports: grades and CGPA, the rule engine and every rule, the prerequisite parser, the degree audit, honours and suggestions.
-- `src/app/` holds the services the screens call, and the storage and catalogue interfaces.
-- `src/infra/` has the implementations (JSON files, HTTP, in-memory for tests, pdf.js).
-- `src/ui/` is the React app. `src/server/` is the local API.
-- `programmes/` and `catalogue/` are data files: a new cohort or programme is a new data file, not new code.
-
-Rules are small objects registered in one place, so adding a rule means a new file and one line. The GPA, FGO and optimizer code is checked against
-the old gpa mapper app with "golden" tests. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design and the decisions behind the rules.
+Rules are small objects registered in one place, so adding a rule means a new file and one line. The screens only call services, never the
+rules or storage directly. The GPA, FGO and optimizer code is checked against the old gpa mapper app with "golden" tests. See
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 
 The programme and catalogue data were extracted from the two NTU spreadsheets with `scripts/extract-xlsx.py` (Python standard library only; you do not need
-Python to run the app).
+Python to run the app). Running it again regenerates `programmes/ce-ay2025/`.
 
 ## Not built yet
 
 Importing the full BDE catalogue and class schedule from spreadsheets, minors and second majors, timetable clash checks, workload ratings, and reminders for
-exchange and internship deadlines. ARCHITECTURE.md says where each one plugs in.
+exchange and internship deadlines. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says where each one plugs in.
 
 ## License
 
