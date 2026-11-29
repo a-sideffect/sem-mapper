@@ -1,0 +1,253 @@
+import { useEffect, useState } from 'react';
+import { ALL_GRADES, type Grade, type ModuleDef, type PlanModule, type Term } from '../../../domain/model';
+import { choiceOfOffering, describeOffering, offeredIn, semesterOfSlot } from '../../../domain/plan/offering';
+import type { TermLoad } from '../../../domain/plan/load';
+import type { PaceComparison, PlannedGpa } from '../../../domain/gpa';
+import type { RuleResult } from '../../../domain/rules/Rule';
+
+export interface TermCardProps {
+  term: Term;
+  load: TermLoad | undefined;
+  /** Rule findings (warn / fail) that mention this term. */
+  issues: RuleResult[];
+  pace: { planned: PlannedGpa; pace: PaceComparison } | undefined;
+  catalogue: ReadonlyMap<string, ModuleDef>;
+  busy: boolean;
+  dragging: string | null;
+  onDragModule(moduleId: string | null): void;
+  onDropModule(termId: string, transferredId: string): void;
+  onAdd(termId: string): void;
+  onEdit(term: Term, module: PlanModule): void;
+  onRemoveModule(term: Term, module: PlanModule): void;
+  onExpectedGrade(moduleId: string, grade: Grade | ''): void;
+  onOverload(termId: string, approved: boolean, cap: number | null): void;
+  onRename(termId: string, label: string): void;
+  onAddSpecial(termId: string): void;
+  onRemoveTerm(term: Term): void;
+}
+
+const fmt = (n: number) => n.toFixed(2);
+
+function paceText(p: PaceComparison): { kind: 'ok' | 'bad' | 'hint'; text: string } {
+  switch (p.kind) {
+    case 'no-target':
+      return { kind: 'hint', text: 'Set a target CGPA and remaining AU in the Tracker to compare this term with the pace you need.' };
+    case 'no-grades':
+      return { kind: 'hint', text: 'Pick expected grades for the planned modules to see how this term compares with the pace you need.' };
+    case 'no-points':
+      return { kind: 'hint', text: 'The planned modules do not add graded AU to your CGPA (S/U, pass/fail, exempted).' };
+    case 'no-planned':
+      return { kind: 'hint', text: '' };
+    case 'on-track':
+      return { kind: 'ok', text: `Planned GPA ${fmt(p.plannedGpa)} against the pace you need, ${fmt(p.required)}: on track (+${fmt(p.margin)}).` };
+    case 'behind':
+      return { kind: 'bad', text: `Planned GPA ${fmt(p.plannedGpa)} against the pace you need, ${fmt(p.required)}: behind by ${fmt(p.margin)}. Consider stronger grades or fewer S/U here.` };
+  }
+}
+
+function loadText(load: TermLoad): string {
+  const cap = load.effectiveCap === null ? 'no limit set' : `limit ${load.effectiveCap}`;
+  return `${load.totalAU} AU · ${cap}`;
+}
+
+function ModuleRow(props: {
+  term: Term;
+  m: PlanModule;
+  flagged: RuleResult | undefined;
+  def: ModuleDef | undefined;
+  busy: boolean;
+  dragging: string | null;
+  onDragModule(id: string | null): void;
+  onEdit(): void;
+  onRemove(): void;
+  onExpectedGrade(grade: Grade | ''): void;
+}) {
+  const { term, m, flagged, def, busy } = props;
+  const planned = m.status === 'planned';
+  const expected = m.expectedGrade ?? '';
+  const gradeOptions = ALL_GRADES.filter((g) => (m.gradingType === 'pass-fail' ? g === 'Pass' || g === 'Fail' || g === 'LOA' || g === 'MC' || g === 'Exempted' : g !== 'Pass' && g !== 'Fail'));
+  const sem = term.kind === 'regular' && term.slot ? semesterOfSlot(term.slot) : null;
+  const offerFlag = def && sem ? offeredIn(def.offering, sem) : null;
+  return (
+    <li
+      className={`mod ${planned ? 'mod-planned' : 'mod-done'} ${props.dragging === m.id ? 'mod-dragging' : ''} ${flagged ? (flagged.severity === 'fail' ? 'mod-fail' : 'mod-warn') : ''}`}
+      draggable={!busy}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/plain', m.id);
+        e.dataTransfer.effectAllowed = 'move';
+        // Changing the page synchronously inside dragstart can cancel the drag in Chrome, so update state a moment later.
+        window.setTimeout(() => props.onDragModule(m.id), 0);
+      }}
+      onDragEnd={() => props.onDragModule(null)}
+      data-module-id={m.id}
+    >
+      <span className="grip" aria-hidden="true" title="Drag to another semester">⋮⋮</span>
+      <div className="mod-main">
+        <div className="mod-top">
+          <b className="mod-code">{m.code || '—'}</b>
+          <span className="mod-title">{m.title || (m.code ? '' : 'Empty slot')}</span>
+        </div>
+        <div className="mod-meta">
+          <span className="pill">{m.au} AU</span>
+          <span className="pill">{m.type}</span>
+          {m.part !== undefined && <span className="pill">part {m.part}</span>}
+          {m.gradingType === 'pass-fail' && <span className="pill">pass/fail</span>}
+          {planned && def && choiceOfOffering(def.offering) !== 'unknown' && <span className={`pill ${offerFlag === 'no' ? 'pill-bad' : offerFlag === 'tbc' ? 'pill-warn' : ''}`} title="Offering according to the catalogue (indicative)">{describeOffering(def.offering)}</span>}
+          {m.typeAssumed && <span className="tag-warn" title="The type was not recognised on import. Edit the module to choose one.">⚠ type assumed</span>}
+          {!planned && <span className="pill pill-done">{m.grade ?? '—'}</span>}
+        </div>
+        {flagged && <div className={`mod-flag ${flagged.severity === 'fail' ? 'text-bad' : 'text-warn'}`}>{flagged.message}</div>}
+      </div>
+      <div className="mod-actions">
+        {planned && (
+          <select aria-label={`Expected grade for ${m.code || m.title}`} className="grade-select" value={expected} disabled={busy} onChange={(e) => props.onExpectedGrade(e.target.value as Grade | '')}>
+            <option value="">Grade?</option>
+            {gradeOptions.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        )}
+        <button className="icon-btn" aria-label={`Edit ${m.code || m.title}`} title="Edit" onClick={props.onEdit} disabled={busy}>✎</button>
+        <button className="icon-btn" aria-label={`Remove ${m.code || m.title}`} title="Remove" onClick={props.onRemove} disabled={busy}>✕</button>
+      </div>
+    </li>
+  );
+}
+
+export function TermCard(p: TermCardProps) {
+  const { term, load } = p;
+  const [over, setOver] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [label, setLabel] = useState(term.label);
+  const [capText, setCapText] = useState(term.overloadCap === null ? '' : String(term.overloadCap));
+  useEffect(() => setCapText(term.overloadCap === null ? '' : String(term.overloadCap)), [term.overloadCap]);
+  useEffect(() => setLabel(term.label), [term.label]);
+
+  const flaggedByModule = new Map<string, RuleResult>();
+  for (const r of p.issues) for (const id of r.moduleIds) if (!flaggedByModule.has(id)) flaggedByModule.set(id, r);
+  const termLevel = p.issues.filter((r) => r.moduleIds.length === 0);
+  const pace = p.pace ? paceText(p.pace.pace) : null;
+
+  const pct = load && load.effectiveCap ? Math.min(100, (load.totalAU / load.effectiveCap) * 100) : 0;
+  const droppable = p.dragging !== null;
+
+  function commitCap() {
+    const n = capText.trim() === '' ? null : Number(capText);
+    if (n !== null && (!Number.isFinite(n) || n <= 0)) {
+      setCapText(term.overloadCap === null ? '' : String(term.overloadCap));
+      return;
+    }
+    if (n !== term.overloadCap) p.onOverload(term.id, term.overloadApproved, n);
+  }
+
+  return (
+    <section
+      className={`term-card ${over && droppable ? 'term-over' : ''} ${term.kind === 'special' ? 'term-special' : ''} ${load?.warn ? 'term-warn' : ''}`}
+      aria-label={term.label}
+      data-term-id={term.id}
+      onDragOver={(e) => {
+        if (!droppable && !e.dataTransfer.types.includes('text/plain')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!over) setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        p.onDropModule(term.id, e.dataTransfer.getData('text/plain'));
+      }}
+    >
+      <header className="term-head">
+        <div className="term-name">
+          {renaming ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                p.onRename(term.id, label);
+                setRenaming(false);
+              }}
+              className="rename"
+            >
+              <input aria-label="Term name" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setRenaming(false)} />
+              <button className="btn btn-primary btn-sm" type="submit">Save</button>
+            </form>
+          ) : (
+            <h3>{term.label}</h3>
+          )}
+          <span className="pill">{term.slot ?? 'Special term'}</span>
+        </div>
+        <div className="term-tools">
+          <button className="icon-btn" aria-label={`Rename ${term.label}`} title="Rename" onClick={() => setRenaming((r) => !r)} disabled={p.busy}>Aa</button>
+          <button className="icon-btn" aria-label={`Add a special term after ${term.label}`} title="Add a special term after this one" onClick={() => p.onAddSpecial(term.id)} disabled={p.busy}>＋ST</button>
+          <button className="icon-btn" aria-label={`Delete ${term.label}`} title="Delete this term" onClick={() => p.onRemoveTerm(term)} disabled={p.busy}>🗑</button>
+        </div>
+      </header>
+
+      {load && (
+        <div className="load">
+          <div className="load-line">
+            <b className={load.warn ? 'text-bad' : ''}>{loadText(load)}</b>
+            <span className="hint">{load.completedAU} completed · {load.plannedAU} planned</span>
+          </div>
+          {load.effectiveCap !== null && (
+            <div className="progress" aria-hidden="true">
+              <div className={`progress-fill ${load.warn ? 'bad' : ''}`} style={{ width: `${pct}%` }} />
+            </div>
+          )}
+          <div className="overload">
+            <label className="check">
+              <input type="checkbox" checked={term.overloadApproved} disabled={p.busy} onChange={(e) => p.onOverload(term.id, e.target.checked, term.overloadCap)} />
+              Overload approved
+            </label>
+            {term.overloadApproved && (
+              <label className="cap">
+                <span>Approved cap (AU)</span>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={capText}
+                  placeholder="not set"
+                  disabled={p.busy}
+                  onChange={(e) => setCapText(e.target.value)}
+                  onBlur={commitCap}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget.blur())}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
+
+      {termLevel.map((r, i) => (
+        <div key={i} className="alert alert-warn small" role="status">{r.message}{r.fixHint ? ` ${r.fixHint}` : ''}</div>
+      ))}
+
+      <ul className="mods" aria-label={`Modules in ${term.label}`}>
+        {term.modules.length === 0 && <li className="mods-empty hint">{droppable ? 'Drop here' : 'No modules yet.'}</li>}
+        {term.modules.map((m) => (
+          <ModuleRow
+            key={m.id}
+            term={term}
+            m={m}
+            flagged={flaggedByModule.get(m.id)}
+            def={m.code ? p.catalogue.get(m.code.toUpperCase()) : undefined}
+            busy={p.busy}
+            dragging={p.dragging}
+            onDragModule={p.onDragModule}
+            onEdit={() => p.onEdit(term, m)}
+            onRemove={() => p.onRemoveModule(term, m)}
+            onExpectedGrade={(g) => p.onExpectedGrade(m.id, g)}
+          />
+        ))}
+      </ul>
+
+      {pace && pace.text && <div className={`pace ${pace.kind === 'ok' ? 'alert alert-ok small' : pace.kind === 'bad' ? 'alert alert-bad small' : 'hint'}`}>{pace.text}</div>}
+
+      <footer className="term-foot">
+        <button className="btn btn-sm" onClick={() => p.onAdd(term.id)} disabled={p.busy}>＋ Add module</button>
+      </footer>
+    </section>
+  );
+}

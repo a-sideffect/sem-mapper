@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BucketDef, ModuleDef, Offering } from '../../domain/model';
+import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 
 function offeringLabel(o: Offering): string {
@@ -14,6 +15,7 @@ function offeringLabel(o: Offering): string {
 }
 
 function listLabel(m: ModuleDef): string {
+  if (m.source === 'manual') return 'Typed in by you';
   if (m.source === 'ce-curriculum') return m.sheetType ?? 'Curriculum';
   if (m.specialisations.length === 0) return 'Other MPE';
   return 'MPE: ' + m.specialisations.map((id) => programme.specialisations.find((s) => s.id === id)?.name ?? id).join(', ');
@@ -46,20 +48,33 @@ export function CataloguePage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('all');
+  const { plan, refresh } = useAppData();
+  const revision = plan?.revision ?? null;
+
+  async function removeManual(code: string) {
+    if (!plan || !window.confirm(`Remove ${code} from your catalogue? Modules already in your plan stay where they are.`)) return;
+    try {
+      await services.planner.removeManualModule(plan, code);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    await refresh();
+  }
 
   useEffect(() => {
     services.catalogue
       .load()
       .then(setModules)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [revision]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (modules ?? []).filter((m) => {
+      if (group === 'manual' && m.source !== 'manual') return false;
       if (group === 'curriculum' && m.source !== 'ce-curriculum') return false;
       if (group === 'mpe' && !m.mpeList) return false;
-      if (group !== 'all' && group !== 'curriculum' && group !== 'mpe') {
+      if (group !== 'all' && group !== 'curriculum' && group !== 'mpe' && group !== 'manual') {
         if (group === 'other') {
           if (!(m.mpeList && m.specialisations.length === 0)) return false;
         } else if (!m.specialisations.includes(group)) return false;
@@ -102,6 +117,7 @@ export function CataloguePage() {
               </option>
             ))}
             <option value="other">Other MPEs</option>
+            <option value="manual">Typed in by you</option>
           </select>
           <span className="hint">
             {modules ? `${shown.length} of ${modules.length} modules` : 'Loading…'}
@@ -127,7 +143,15 @@ export function CataloguePage() {
                   <td className="num">{m.au}</td>
                   <td>{listLabel(m)}</td>
                   <td>{offeringLabel(m.offering)}</td>
-                  <td>{m.prereq.raw || 'Nil'}</td>
+                  <td>
+                    {m.prereq.raw || 'Nil'}
+                    {m.source === 'manual' && (
+                      <>
+                        {' '}
+                        <button className="link-btn" onClick={() => void removeManual(m.code)}>Remove</button>
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

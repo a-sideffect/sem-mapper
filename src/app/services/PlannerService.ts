@@ -1,0 +1,184 @@
+import type { Grade, ModuleDef, Plan, Programme, RegularSlot, Settings } from '../../domain/model';
+import { emptyPlan } from '../../domain/plan/edit';
+import { termLoad, type TermLoad } from '../../domain/plan/load';
+import { manualDefFrom, type ManualDefInput, type ModuleInput } from '../../domain/plan/moduleInput';
+import {
+  PlanEditError,
+  addModule,
+  addRegularTerm,
+  addSpecialTerm,
+  moveModule,
+  removeManualModule,
+  removeModule,
+  removeTerm,
+  renameTerm,
+  setExpectedGrade,
+  setOverload,
+  updateModule,
+  upsertManualModule,
+} from '../../domain/plan/planEdit';
+import { fillFromTemplate, type TemplateFill } from '../../domain/plan/template';
+import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
+import { createDefaultRegistry } from '../../domain/rules/registrations';
+import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
+import type { CatalogueSource } from '../ports/CatalogueSource';
+import type { IdGenerator } from '../ports/IdGenerator';
+import type { LoadedPlan, PlanService } from './PlanService';
+import type { SettingsService } from './SettingsService';
+
+export interface PlanReport {
+  /** Every registered rule's findings, worst first. */
+  results: RuleResult[];
+  /** AU load per term, by term id. */
+  loads: Record<string, TermLoad>;
+}
+
+export interface PlannerDeps {
+  plans: PlanService;
+  settings: SettingsService;
+  programme: Programme;
+  /** Built-in data only; used to refuse a manual entry that would shadow a real module. */
+  builtIn: CatalogueSource;
+  /** Built-in plus the plan's manual entries. */
+  catalogue: CatalogueSource;
+  ids: IdGenerator;
+  registry?: RuleRegistry;
+}
+
+/** Normalises text for searching: lower-case, single spaces. */
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Modules whose code or title contains every word of the query, code matches first. Pure. */
+export function searchModules(modules: readonly ModuleDef[], query: string, limit = 30): ModuleDef[] {
+  const words = norm(query).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  const scored: { m: ModuleDef; score: number }[] = [];
+  for (const m of modules) {
+    const code = m.code.toLowerCase();
+    const hay = `${code} ${m.title.toLowerCase()}`;
+    if (!words.every((w) => hay.includes(w))) continue;
+    scored.push({ m, score: words.every((w) => code.startsWith(w)) ? 0 : words.some((w) => code.includes(w)) ? 1 : 2 });
+  }
+  return scored
+    .sort((a, b) => a.score - b.score || a.m.code.localeCompare(b.m.code))
+    .slice(0, limit)
+    .map((x) => x.m);
+}
+
+/**
+ * Everything the semester planner does: build the plan, add / edit / move modules and terms, and check the plan against
+ * the rules. Each edit loads nothing itself: the caller passes the plan it is looking at and its revision, so a stale tab
+ * cannot overwrite newer data (the save fails with a revision conflict instead).
+ */
+export class PlannerService {
+  private readonly registry: RuleRegistry;
+
+  constructor(private readonly deps: PlannerDeps) {
+    this.registry = deps.registry ?? createDefaultRegistry();
+  }
+
+  // ---- reading --------------------------------------------------------------------------------------------
+
+  /** Runs every registered rule over the plan. Never blocks anything; the results are advice. */
+  async report(plan: Plan, settings: Settings): Promise<PlanReport> {
+    const catalogue = await this.deps.catalogue.load();
+    const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue });
+    const loads: Record<string, TermLoad> = {};
+    for (const t of plan.terms) loads[t.id] = termLoad(t, settings);
+    return { results: this.registry.run(ctx), loads };
+  }
+
+  // ---- saving ---------------------------------------------------------------------------------------------
+
+  private async commit(current: LoadedPlan | null, change: (plan: Plan) => Plan | Promise<Plan>): Promise<LoadedPlan> {
+    const base = current?.plan ?? emptyPlan('main', this.deps.programme.id);
+    const next = await change(base);
+    return this.deps.plans.save(next, current ? current.revision : null);
+  }
+
+  private next = (prefix: string) => this.deps.ids.next(prefix);
+
+  // ---- plan and terms -------------------------------------------------------------------------------------
+
+  /** Creates the plan (empty) if there is none yet. */
+  startBlank(current: LoadedPlan | null): Promise<LoadedPlan> {
+    return this.commit(current, (p) => p);
+  }
+
+  /** Adds the recommended schedule as planned modules to empty semesters; see fillFromTemplate. */
+  async applyTemplate(current: LoadedPlan | null): Promise<{ saved: LoadedPlan; fill: TemplateFill }> {
+    const { effective } = await this.deps.settings.load();
+    const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
+    let fill: TemplateFill | null = null;
+    const saved = await this.commit(current, (p) => {
+      fill = fillFromTemplate(p, this.deps.programme, catalogue, effective.typeOverrides, this.next);
+      return fill.plan;
+    });
+    return { saved, fill: fill as unknown as TemplateFill };
+  }
+
+  addTerm(current: LoadedPlan | null, slot: RegularSlot): Promise<LoadedPlan> {
+    return this.commit(current, (p) => addRegularTerm(p, slot, this.next));
+  }
+
+  addSpecialTerm(current: LoadedPlan, afterTermId: string, label = ''): Promise<LoadedPlan> {
+    return this.commit(current, (p) => addSpecialTerm(p, afterTermId, label, this.next));
+  }
+
+  removeTerm(current: LoadedPlan, termId: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => removeTerm(p, termId));
+  }
+
+  renameTerm(current: LoadedPlan, termId: string, label: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => renameTerm(p, termId, label));
+  }
+
+  setOverload(current: LoadedPlan, termId: string, approved: boolean, cap: number | null): Promise<LoadedPlan> {
+    return this.commit(current, (p) => setOverload(p, termId, approved, cap));
+  }
+
+  // ---- modules --------------------------------------------------------------------------------------------
+
+  /**
+   * Adds a module to a term. With `manual`, it is also saved as a hand-typed catalogue entry (offering and prerequisite
+   * text), unless the code already belongs to the built-in catalogue.
+   */
+  addModule(current: LoadedPlan, termId: string, input: ModuleInput, manual?: ManualDefInput): Promise<LoadedPlan> {
+    return this.commit(current, async (p) => {
+      let plan = addModule(p, termId, input, this.next);
+      if (manual) plan = await this.withManual(plan, input, manual);
+      return plan;
+    });
+  }
+
+  updateModule(current: LoadedPlan, moduleId: string, input: ModuleInput, manual?: ManualDefInput): Promise<LoadedPlan> {
+    return this.commit(current, async (p) => {
+      let plan = updateModule(p, moduleId, input);
+      if (manual) plan = await this.withManual(plan, input, manual);
+      return plan;
+    });
+  }
+
+  removeModule(current: LoadedPlan, moduleId: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => removeModule(p, moduleId));
+  }
+
+  moveModule(current: LoadedPlan, moduleId: string, toTermId: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => moveModule(p, moduleId, toTermId));
+  }
+
+  setExpectedGrade(current: LoadedPlan, moduleId: string, grade: Grade | ''): Promise<LoadedPlan> {
+    return this.commit(current, (p) => setExpectedGrade(p, moduleId, grade));
+  }
+
+  removeManualModule(current: LoadedPlan, code: string): Promise<LoadedPlan> {
+    return this.commit(current, (p) => removeManualModule(p, code));
+  }
+
+  private async withManual(plan: Plan, input: ModuleInput, manual: ManualDefInput): Promise<Plan> {
+    const code = input.code.trim().toUpperCase();
+    const builtIn = (await this.deps.builtIn.load()).find((m) => m.code.toUpperCase() === code);
+    if (builtIn) throw new PlanEditError(`${code} is already in the catalogue (${builtIn.title}). Pick it from the catalogue instead of typing it in.`);
+    return upsertManualModule(plan, manualDefFrom(input, manual));
+  }
+}

@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 2 complete (awaiting approval).** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status: **Phase 3 complete (awaiting approval).** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -373,3 +373,27 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 **Chart.** Hand-drawn SVG, no chart library (user's choice). **Theme:** stored as `settings.theme`; `null` follows the system preference.
 
 **Default type of imported modules (post-Phase-2 decision).** Order: the student's `Settings.typeOverrides` (code to type; ships with `SC1003: Core`, because the sheet files SC1003 under Professional Series but this student counts it as Core), then the catalogue's type, then the prefixes CC, ML and HW (ICC), then Core. The sheet data and its 65/16 AU bucket totals are not changed by an override. The transcript parser itself keeps the old app's simpler rule so the golden tests still hold; `app/import/rowTypes.ts` refines it.
+
+---
+
+## 15. Decisions made in Phase 3 (semester planner)
+
+**Rules framework now exists.** `domain/rules/` has `Rule`, `RuleContext` (plan, programme, resolved catalogue, effective settings, memoised `derived` analysers), `RuleRegistry` (duplicate ids refused; results ordered fail, warn, pass) and `registrations.ts`. Two rules are registered: `term-au-load` and `offering-mismatch`. The UI never touches them: `PlannerService.report()` builds the context and returns `{ results, loads }`.
+
+**AU load.** `domain/plan/load.ts`. A term's AU is the sum of all its modules, completed and planned, whatever the grade. The cap is `Settings.auCapPerTerm` (24) for regular terms and the new `Settings.auCapPerSpecialTerm` for special terms, which ships blank (`null`) because no figure was given; a blank cap means no warning. Overload: when a term is approved, its own `overloadCap` replaces the normal cap. Above the normal cap but within the approved cap is fine; above the approved cap warns; approved with no cap entered warns only if the total is above the normal cap ("enter the cap"). Everything is a warning; nothing blocks.
+
+**Offering mismatch.** A planned module in a regular term is checked against its catalogue offering for that semester: not offered is a `fail`, TBC is a `warn`, unknown is ignored. Completed modules and special terms are not checked. Offerings are indicative, so the result never blocks.
+
+**Editing.** `domain/plan/planEdit.ts` (pure: add/remove regular and special terms, rename, overload, add/update/remove/move modules, expected grade, manual catalogue entries), `moduleInput.ts` (form validation: code and AU above 0 as in the gpa mapper; a completed module needs a grade; Pass/Fail only for pass/fail modules; 0 AU only for a later part such as CSL part 2) and `template.ts` (the recommended schedule). Codes are stored upper-case. Moving a module is never refused on academic grounds. Removing a term re-anchors special terms that followed it; removing a module or term cleans its overrides.
+
+**Manual entry.** A typed-in module is added to the term and also saved in `plan.manualModules` with its offering and prerequisite text (as written; parsed in Phase 4). The composed catalogue is `Composite[Manual, built-in]`, so typed-in entries appear in search, in the Catalogue tab and in the offering rule. A code that already exists in the built-in catalogue is refused; pick it from the catalogue instead.
+
+**Recommended schedule.** "Fill empty semesters" adds the template as planned modules to semesters that have no modules, skips any module (same code and part) the plan already has, and turns elective places and CSL into empty placeholder slots (blank code) the student fills by editing. `Settings.typeOverrides` is applied (SC1003 is Core).
+
+**What-if.** `domain/gpa/planned.ts`: a term's planned GPA from expected grades (same arithmetic as the gpa mapper sandbox) compared with the pace from the target-CGPA estimator (on track when planned is at least required). Shown per term in the planner.
+
+**Saving.** Every edit saves immediately through `PlannerService` with the revision the screen was loaded at, so a stale tab gets a conflict instead of overwriting. The UI runs edits one at a time.
+
+**Drag and drop** uses native HTML5 drag events (mouse). Touch and keyboard users move a module with the Semester selector in the edit dialog.
+
+**Settings screen** exists now (semester load, FGO limits, read-only type overrides); other sections arrive with the features that use them.

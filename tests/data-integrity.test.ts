@@ -235,6 +235,7 @@ describe('programme: default settings', () => {
   const d = prog.defaults;
   it('carries the rule thresholds from the brief and the sheets', () => {
     expect(d.auCapPerTerm).toBe(24);
+    expect(d.auCapPerSpecialTerm).toBeNull(); // blank on purpose: the student fills it in
     expect(d.mpe).toEqual({ count: 6, minLevel4000: 4 });
     expect(d.specialisation).toEqual({
       minCourses: 5,

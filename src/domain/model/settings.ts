@@ -21,6 +21,8 @@ export interface HonoursBand {
 export interface Settings {
   /** Soft AU cap per regular semester; going above is a warning. */
   auCapPerTerm: number;
+  /** Soft AU cap for a Special Term. null until the student fills it in (no value is assumed). */
+  auCapPerSpecialTerm: number | null;
   fgo: { allowances: FgoAllowance[] };
   mpe: {
     /** Number of MPE courses required. */

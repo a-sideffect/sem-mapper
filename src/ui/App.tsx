@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { AppDataProvider, useAppData } from './AppData';
 import { CataloguePage } from './features/CataloguePage';
 import { ImportPage } from './features/ImportPage';
+import { PlannerPage } from './features/planner/PlannerPage';
+import { SettingsPage } from './features/SettingsPage';
 import { TrackerPage } from './features/TrackerPage';
 import { services } from './services';
 import './styles.css';
+import './planner.css';
 
-type Tab = 'tracker' | 'import' | 'catalogue';
+type Tab = 'planner' | 'tracker' | 'import' | 'catalogue' | 'settings';
 
 function download(filename: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -20,7 +23,7 @@ function download(filename: string, text: string): void {
 }
 
 function Shell() {
-  const [tab, setTab] = useState<Tab>('tracker');
+  const [tab, setTab] = useState<Tab>('planner');
   const [exportError, setExportError] = useState<string | null>(null);
   const { plan, theme, toggleTheme } = useAppData();
 
@@ -46,9 +49,11 @@ function Shell() {
             <nav className="tabs" role="tablist" aria-label="Sections">
               {(
                 [
+                  ['planner', 'Planner'],
                   ['tracker', 'Tracker'],
                   ['import', 'Import'],
                   ['catalogue', 'Catalogue'],
+                  ['settings', 'Settings'],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
@@ -67,9 +72,11 @@ function Shell() {
       </header>
       <main className="container">
         {exportError && <div className="alert alert-bad">{exportError}</div>}
-        {tab === 'tracker' && <TrackerPage goImport={() => setTab('import')} />}
+        {tab === 'planner' && <PlannerPage goImport={() => setTab('import')} />}
+        {tab === 'tracker' && <TrackerPage goImport={() => setTab('import')} goPlanner={() => setTab('planner')} />}
         {tab === 'import' && <ImportPage />}
         {tab === 'catalogue' && <CataloguePage />}
+        {tab === 'settings' && <SettingsPage />}
       </main>
     </>
   );

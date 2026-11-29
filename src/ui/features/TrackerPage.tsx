@@ -263,7 +263,7 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
   );
 }
 
-export function TrackerPage({ goImport }: { goImport(): void }) {
+export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlanner(): void }) {
   const { ready, plan, settings, error } = useAppData();
   const [optimizing, setOptimizing] = useState(false);
 
@@ -275,9 +275,10 @@ export function TrackerPage({ goImport }: { goImport(): void }) {
     return (
       <section className="card">
         <h2>No plan yet</h2>
-        <p className="hint">Import your transcript, a gpa mapper export, or a Sem Mapper backup to see your CGPA, FGO usage and progress.</p>
+        <p className="hint">Import your transcript, a gpa mapper export or a Sem Mapper backup, or build a plan in the Planner, to see your CGPA, FGO usage and progress.</p>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="btn btn-primary" onClick={goImport}>Go to Import</button>
+          <button className="btn" onClick={goPlanner}>Go to Planner</button>
         </div>
       </section>
     );
@@ -310,7 +311,7 @@ export function TrackerPage({ goImport }: { goImport(): void }) {
         <h2>Terms</h2>
         <p className="hint">
           {plan.plan.terms.length} term{plan.plan.terms.length === 1 ? '' : 's'}. Open a term to see its modules and how retakes were counted.
-          Editing modules arrives with the semester planner.
+          Add, edit and move modules in the <button className="link-btn" onClick={goPlanner}>Planner</button>.
         </p>
         <div className="terms">
           {plan.plan.terms.map((t, i) => (

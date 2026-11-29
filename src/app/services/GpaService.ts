@@ -6,6 +6,10 @@ import {
   gpaSeries,
   optimizeFgo,
   overallStats,
+  compareToPace,
+  plannedGpa,
+  type PaceComparison,
+  type PlannedGpa,
   requiredAverage,
   termSummaries,
   type EstimateOutcome,
@@ -46,6 +50,20 @@ export class GpaService {
       retakes: analyseRetakes(plan.terms),
       estimate: { required, outcome: classifyEstimate(required) },
     };
+  }
+
+  /**
+   * What-if per term: the GPA the term's planned modules would earn at their expected grades, against the pace the
+   * target-CGPA estimator says is needed. Keyed by term id; terms without planned modules are left out.
+   */
+  paceByTerm(plan: Plan): Map<string, { planned: PlannedGpa; pace: PaceComparison }> {
+    const required = requiredAverage(overallStats(plan.terms), plan.gpa.targetCGPA, plan.gpa.remainingAU);
+    const out = new Map<string, { planned: PlannedGpa; pace: PaceComparison }>();
+    for (const t of plan.terms) {
+      const planned = plannedGpa(t);
+      if (planned.count > 0) out.set(t.id, { planned, pace: compareToPace(planned, required) });
+    }
+    return out;
   }
 
   /** The estimator verdict for target/remaining values typed in (not yet saved). */
