@@ -1,0 +1,8 @@
+# Keep line endings the same on every computer (the repository already stores LF).
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

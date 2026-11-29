@@ -1,5 +1,34 @@
+# Dependencies and build output
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Your own data: plan, scenarios, settings and backups live here and never go to git
 data/*
 !data/.gitkeep
+
+# Things that hold personal information if they end up in the project folder by accident
+*.pdf
+*.xlsx
+*.xls
+/sem-mapper-*.json
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Logs
 *.log
+npm-debug.log*
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
