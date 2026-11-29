@@ -1,4 +1,4 @@
-import { projectCGPA } from '../honours';
+import { projectCGPA, roundCgpa } from '../honours';
 import { orderTerms } from '../plan/termOrder';
 import { makeResult, type Rule } from './Rule';
 
@@ -23,7 +23,7 @@ export const honoursStandingRule: Rule = {
     if (scenario.cgpa === null) return [makeResult(ID, 'pass', 'No graded modules yet, so there is no CGPA to classify.')];
     const lowest = [...bands].sort((a, b) => a.minCGPA - b.minCGPA)[0]!;
     const cgpa = scenario.cgpa.toFixed(2);
-    if (scenario.cgpa < lowest.minCGPA) {
+    if (roundCgpa(scenario.cgpa) < lowest.minCGPA) {
       return [makeResult(ID, 'warn', `Projected CGPA ${cgpa} is below the lowest class (${lowest.label}, ${lowest.minCGPA.toFixed(2)}).`, { fixHint: 'See "what it takes" for the average you need on the remaining modules.' })];
     }
     const cls = scenario.classification;

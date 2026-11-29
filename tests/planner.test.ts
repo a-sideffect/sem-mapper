@@ -521,15 +521,15 @@ describe('rules', () => {
     expect(still[0]?.message).toMatch(/above the 26 AU approved/);
   });
 
-  it('offering-mismatch: flags not-offered as a fail and TBC as a warning, ignores unknown offerings', () => {
+  it('offering-mismatch: flags not offered and TBC, both as warnings, ignores unknown offerings', () => {
     const wrongSem = createDefaultRegistry().run(ctxFor(planWith('Y1S1', ['AA2000']))).filter((x) => x.ruleId === 'offering-mismatch');
-    expect(wrongSem).toEqual([expect.objectContaining({ severity: 'fail', moduleIds: ['m-2'], termIds: ['term-1'] })]);
+    expect(wrongSem).toEqual([expect.objectContaining({ severity: 'warn', moduleIds: ['m-2'], termIds: ['term-1'] })]);
     expect(wrongSem[0]?.message).toBe('AA2000 is not offered in semester 1 (planned in Year 1 Semester 1).');
     expect(wrongSem[0]?.fixHint).toBe('Move it to a semester 2 term.');
     const tbc = createDefaultRegistry().run(ctxFor(planWith('Y1S1', ['AA3000']))).filter((x) => x.ruleId === 'offering-mismatch');
     expect(tbc.map((x) => x.severity)).toEqual(['warn']);
     const never = createDefaultRegistry().run(ctxFor(planWith('Y1S2', ['AA5000']))).filter((x) => x.ruleId === 'offering-mismatch');
-    expect(never.map((x) => x.severity)).toEqual(['fail']);
+    expect(never.map((x) => x.severity)).toEqual(['warn']);
     const unknown = createDefaultRegistry().run(ctxFor(planWith('Y1S1', ['AA4000', 'AA1000', 'NOTINCAT']))).filter((x) => x.ruleId === 'offering-mismatch');
     expect(unknown.map((x) => x.severity)).toEqual(['pass']);
   });
@@ -588,7 +588,7 @@ describe('PlannerService', () => {
     expect(found?.title).toBe('Special topic');
     // and the offering rule now knows about it: planned in S1 although it is S2 only
     const r = await services.planner.report(b.plan, builtInProgramme.defaults);
-    expect(r.results.find((x) => x.ruleId === 'offering-mismatch')?.severity).toBe('fail');
+    expect(r.results.find((x) => x.ruleId === 'offering-mismatch')?.severity).toBe('warn');
   });
 
   it('refuses a manual entry whose code is already in the built-in catalogue', async () => {

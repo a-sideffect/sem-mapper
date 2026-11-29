@@ -4,8 +4,9 @@ import { makeResult, type Rule, type RuleResult } from './Rule';
 const ID = 'offering-mismatch';
 
 /**
- * Flags a planned module whose catalogue entry says it is not offered in that semester (fail), or whose offering is
- * TBC (warn). Completed modules are history and are not checked. Offerings in the sheet are indicative, so this never blocks.
+ * Flags a planned module whose catalogue entry says it is not offered in that semester, or whose offering is TBC. Both are
+ * warnings: offerings in the sheet are indicative, and a warning never stops the student planning or graduating. Completed modules
+ * are history and are not checked.
  */
 export const offeringMismatchRule: Rule = {
   id: ID,
@@ -23,7 +24,7 @@ export const offeringMismatchRule: Rule = {
         const flag = offeredIn(def.offering, sem);
         if (flag === 'no') {
           results.push(
-            makeResult(ID, 'fail', `${m.code} is not offered in semester ${sem} (planned in ${term.label}).`, {
+            makeResult(ID, 'warn', `${m.code} is not offered in semester ${sem} (planned in ${term.label}).`, {
               moduleIds: [m.id],
               termIds: [term.id],
               fixHint: `Move it to a semester ${sem === 1 ? 2 : 1} term.`,

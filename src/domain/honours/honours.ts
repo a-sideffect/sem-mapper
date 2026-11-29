@@ -1,5 +1,5 @@
 import { selectCountable } from '../audit/courses';
-import { GRADE_POINTS, analyseRetakes, attemptsOf, cgpaOf, computeModuleStats, droppedIds, isCgpaGrade, requiredAverage, type ModuleStats } from '../gpa';
+import { GRADE_POINTS, analyseRetakes, attemptsOf, cgpaOf, computeModuleStats, droppedIds, fgoUsage, isCgpaGrade, requiredAverage, type ModuleStats } from '../gpa';
 import type { Grade, HonoursBand, LetterGrade, Programme, Settings, Term } from '../model';
 
 /** Grades from lowest to highest, to name the grade a required average corresponds to. */
@@ -55,6 +55,9 @@ export function fypGrade(terms: readonly Term[], programme: Programme, assume?: 
   return { partsExpected, partsGraded: parts.length, average, complete: parts.length >= partsExpected, parts };
 }
 
+/** A CGPA as shown on a transcript: 2 decimals. */
+export const roundCgpa = (cgpa: number): number => Number(cgpa.toFixed(2));
+
 // ---- classification --------------------------------------------------------------------------------------------
 
 export type HighestDistinction = 'yes' | 'no' | 'unknown';
@@ -69,9 +72,10 @@ export interface Classification {
 /**
  * The class for a CGPA: the highest band whose minimum it reaches. The Highest Distinction tier (a band at or above the Highest
  * Distinction CGPA) additionally needs the FYP grade to reach the configured minimum; without it the student falls to the next
- * band. The CGPA is compared exactly as given (not rounded).
+ * band. The CGPA is first rounded to 2 decimals, as an official transcript shows it (so 4.496 counts as 4.50).
  */
-export function classify(cgpa: number | null, bands: readonly HonoursBand[], settings: Settings['honours'], fyp: FypGrade | null): Classification {
+export function classify(rawCgpa: number | null, bands: readonly HonoursBand[], settings: Settings['honours'], fyp: FypGrade | null): Classification {
+  const cgpa = rawCgpa === null ? null : roundCgpa(rawCgpa);
   const hd = settings.highestDistinction;
   const fypPoints = isCgpaGrade(hd.minFypGrade) ? GRADE_POINTS[hd.minFypGrade] : null;
   let highestDistinction: HighestDistinction = 'unknown';
@@ -91,6 +95,8 @@ export interface Scenario {
   au: number;
   classification: Classification;
   fypAverage: number | null;
+  /** Worst case only: AU of failed planned modules that the remaining FGO allowance takes over (they then count nowhere). */
+  fgoAbsorbedAU?: number;
 }
 
 export interface Projection {
@@ -100,7 +106,10 @@ export interface Projection {
   projected: Scenario;
   /** Planned modules without an expected grade all get the best grade (A, 5.00). */
   best: Scenario;
-  /** Planned modules without an expected grade all get the lowest passing grade (D, 1.00). */
+  /**
+   * Planned modules without an expected grade all fail (F). The FGO allowance that is still free is used up first: it takes over as
+   * many of those failed modules as fit (an F then counts nowhere), and whatever it cannot take stays as an F.
+   */
   worst: Scenario;
   /** Planned letter-graded modules (AU) and how many of those have an expected grade. */
   plannedGradedAU: number;
@@ -109,11 +118,29 @@ export interface Projection {
 }
 
 const BEST: LetterGrade = 'A';
-const WORST: LetterGrade = 'D';
+const WORST: LetterGrade = 'F';
 
 /** Planned modules that will be letter-graded (so they will count toward CGPA). Each code counts once. */
 function plannedLetterGraded(terms: readonly Term[]) {
   return selectCountable(terms).counted.filter((c) => c.state === 'planned' && c.module.gradingType === 'letter' && c.module.au > 0);
+}
+
+/** Largest total AU (in half-AU steps) of the items that fits within `capacity` AU, and which items make it up. */
+function bestSubset(items: { id: string; au: number }[], capacity: number): Set<string> {
+  const cap = Math.max(0, Math.floor(capacity * 2 + 1e-9));
+  const size = (au: number) => Math.round(au * 2);
+  // reach[w] = the item list that makes exactly w half-AU, built one item at a time
+  let reach = new Map<number, string[]>([[0, []]]);
+  for (const it of items) {
+    const next = new Map(reach);
+    for (const [w, ids] of reach) {
+      const nw = w + size(it.au);
+      if (nw <= cap && !next.has(nw)) next.set(nw, [...ids, it.id]);
+    }
+    reach = next;
+  }
+  const best = Math.max(...reach.keys());
+  return new Set(reach.get(best) ?? []);
 }
 
 /** Stats of the completed modules, with the retake rule applied (the same figure the Tracker shows). */
@@ -131,10 +158,24 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
   const planned = plannedLetterGraded(terms);
   const bands = settings.honours.bands;
 
+  // Worst case: the free FGO allowance takes over as many failed planned modules as fit. The FYP is never given to FGO.
+  const fypCode = programme.special.fyp.code.toUpperCase();
+  const absorbed = new Set<string>();
+  const usage = fgoUsage(terms, settings.fgo.allowances);
+  const failing = planned.filter((c) => c.module.expectedGrade === undefined && c.module.code.trim().toUpperCase() !== fypCode);
+  for (const u of usage) {
+    const mine = failing
+      .filter((c) => (u.allowance.types as readonly string[]).includes(c.module.type))
+      .map((c) => ({ id: c.module.id, au: c.module.au }));
+    for (const id of bestSubset(mine, u.allowance.capAU - u.usedAU)) absorbed.add(id);
+  }
+  const absorbedAU = planned.filter((c) => absorbed.has(c.module.id)).reduce((a, c) => a + c.module.au, 0);
+
   const build = (label: string, fill: LetterGrade | null): Scenario => {
     let points = base.points;
     let au = base.au;
     for (const c of planned) {
+      if (fill === WORST && absorbed.has(c.module.id)) continue; // taken over by FGO: counts nowhere
       const grade = c.module.expectedGrade ?? fill ?? undefined;
       if (grade && isCgpaGrade(grade)) {
         points += GRADE_POINTS[grade] * c.module.au;
@@ -143,7 +184,7 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
     }
     const cgpa = cgpaOf({ points, au, completedAU: 0 });
     const fyp = fypGrade(terms, programme, fill ?? undefined);
-    return { label, cgpa, au, classification: classify(cgpa, bands, settings.honours, fyp), fypAverage: fyp.average };
+    return { label, cgpa, au, classification: classify(cgpa, bands, settings.honours, fyp), fypAverage: fyp.average, ...(fill === WORST ? { fgoAbsorbedAU: absorbedAU } : {}) };
   };
 
   const buildCurrent = (): Scenario => {
@@ -158,7 +199,7 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
     current: buildCurrent(),
     projected: build('With your expected grades', null),
     best: build('Best case (A for the rest)', BEST),
-    worst: build('Worst case (D for the rest)', WORST),
+    worst: build('Worst case (F for the rest, FGO takes what it can)', WORST),
     plannedGradedAU: planned.reduce((a, c) => a + c.module.au, 0),
     plannedWithExpectedAU: withExpected.reduce((a, c) => a + c.module.au, 0),
     plannedWithoutExpectedAU: planned.filter((c) => c.module.expectedGrade === undefined).reduce((a, c) => a + c.module.au, 0),
@@ -185,7 +226,8 @@ export interface BandRequirement {
 
 /**
  * For each band, the average grade point needed on the remaining (planned, letter-graded) AU to reach it or keep it. The same
- * formula as the target-CGPA estimator: required = (target x (done + remaining) - points) / remaining.
+ * formula as the target-CGPA estimator: required = (target x (done + remaining) - points) / remaining, where the target is the
+ * lowest CGPA that still rounds to the class minimum at 2 decimals (minimum - 0.005), because classes use the rounded CGPA.
  */
 export function whatItTakes(terms: readonly Term[], settings: Settings): { remainingAU: number; current: number | null; rows: BandRequirement[] } {
   const base = currentStats(terms);
@@ -194,11 +236,12 @@ export function whatItTakes(terms: readonly Term[], settings: Settings): { remai
   const rows = [...settings.honours.bands]
     .sort((a, b) => b.minCGPA - a.minCGPA)
     .map((band): BandRequirement => {
-      const mode = current !== null && current >= band.minCGPA ? 'keep' : 'reach';
-      const required = requiredAverage(base, band.minCGPA, remainingAU);
+      const now = current === null ? null : roundCgpa(current);
+      const mode = now !== null && now >= band.minCGPA ? 'keep' : 'reach';
+      const required = requiredAverage(base, band.minCGPA - 0.005, remainingAU);
       if (required === null) {
         // nothing left to grade: the CGPA is what it is
-        return { band, mode, outcome: current !== null && current >= band.minCGPA ? 'secured' : 'impossible', required: null, grade: null };
+        return { band, mode, outcome: now !== null && now >= band.minCGPA ? 'secured' : 'impossible', required: null, grade: null };
       }
       if (required > 5 + 1e-9) return { band, mode, outcome: 'impossible', required, grade: null };
       if (required <= 0) return { band, mode, outcome: 'secured', required, grade: null };

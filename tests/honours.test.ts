@@ -3,7 +3,7 @@ import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/c
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
-import { classify, fypGrade, gradeFor, projectCGPA, whatItTakes } from '../src/domain/honours';
+import { classify, fypGrade, gradeFor, projectCGPA, roundCgpa, whatItTakes } from '../src/domain/honours';
 import { emptyPlan } from '../src/domain/plan/edit';
 import { orderTerms } from '../src/domain/plan/termOrder';
 import { createRuleContext } from '../src/domain/rules/Rule';
@@ -74,14 +74,22 @@ describe('classification', () => {
 
   it('puts a CGPA in the highest band it reaches, at the boundaries', () => {
     expect(cls(4.5)?.band?.label).toBe('Highest Distinction');
-    expect(cls(4.4999)?.band?.label).toBe('Distinction');
+    expect(cls(4.4949)?.band?.label).toBe('Distinction');
     expect(cls(4.0)?.band?.label).toBe('Distinction');
-    expect(cls(3.9999)?.band?.label).toBe('Merit');
+    expect(cls(3.9949)?.band?.label).toBe('Merit');
     expect(cls(3.5)?.band?.label).toBe('Merit');
     expect(cls(3.0)?.band?.label).toBe('Honours');
     expect(cls(2.0)?.band?.label).toBe('Pass');
-    expect(cls(1.99)?.band).toBeNull();
+    expect(cls(1.9949)?.band).toBeNull();
     expect(cls(null)).toEqual({ band: null, highestDistinction: 'unknown' });
+  });
+
+  it('rounds the CGPA to 2 decimals first, as a transcript shows it', () => {
+    expect(cls(4.496)?.band?.label).toBe('Highest Distinction'); // 4.496 shows as 4.50
+    expect(cls(4.4949)?.band?.label).toBe('Distinction'); // 4.4949 shows as 4.49
+    expect(cls(1.996)?.band?.label).toBe('Pass'); // 1.996 shows as 2.00
+    expect(roundCgpa(3.994)).toBe(3.99);
+    expect(roundCgpa(3.995)).toBe(4);
   });
 
   it('Highest Distinction needs the CGPA AND an FYP of B+ or better; otherwise the next class', () => {
@@ -126,14 +134,58 @@ describe('projected CGPA with best and worst case', () => {
     expect([p.plannedGradedAU, p.plannedWithExpectedAU, p.plannedWithoutExpectedAU]).toEqual([10, 6, 4]);
   });
 
-  it('best gives the rest an A and worst a D, so the two bracket the projection', () => {
-    const p = projectCGPA(terms(), builtInProgramme, settings);
+  const noFgo: Settings = { ...settings, fgo: { allowances: settings.fgo.allowances.map((a) => ({ ...a, capAU: 0 })) } };
+
+  it('best gives the rest an A, and worst fails them (F) when no FGO allowance is left', () => {
+    const p = projectCGPA(terms(), builtInProgramme, noFgo);
     expect(p.best.cgpa).toBe(76 / 17); // + A x 4 = 20
-    expect(p.worst.cgpa).toBe(60 / 17); // + D x 4 = 4
+    expect(p.worst.cgpa).toBe(56 / 17); // + F x 4 = 0, the 4 AU still count
+    expect(p.worst.fgoAbsorbedAU).toBe(0);
     expect(p.worst.cgpa as number).toBeLessThan(p.projected.cgpa as number);
     expect(p.best.cgpa as number).toBeGreaterThan(p.projected.cgpa as number);
     expect(p.best.classification.band?.label).toBe('Distinction'); // 4.47 is just under 4.50
-    expect(p.worst.classification.band?.label).toBe('Merit'); // 3.53
+    expect(p.worst.classification.band?.label).toBe('Honours'); // 3.29
+  });
+
+  it('the free FGO allowance takes over the failed modules first, so a failure that fits does not count', () => {
+    const p = projectCGPA(terms(), builtInProgramme, settings); // 12 AU free in the Core/MPE/ICC allowance
+    expect(p.worst.fgoAbsorbedAU).toBe(4);
+    expect(p.worst.cgpa).toBe(56 / 13); // the F is turned into a U: no points, no AU
+    expect(p.worst.au).toBe(13);
+  });
+
+  it('only what fits is absorbed; the rest stays as an F, choosing the combination that covers the most AU', () => {
+    const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3)), plan('Y4S2', mod('BB1', { au: 3 }), mod('BB2', { au: 3 }), mod('BB3', { au: 4 }))];
+    const tight = (cap: number): Settings => ({ ...settings, fgo: { allowances: settings.fgo.allowances.map((a, i) => (i === 0 ? { ...a, capAU: cap } : a)) } });
+    // capacity 6: take 3 + 3 (6 AU), leave the 4 AU module failed
+    const six = projectCGPA(t, builtInProgramme, tight(6));
+    expect(six.worst.fgoAbsorbedAU).toBe(6);
+    expect(six.worst.cgpa).toBe(15 / 7); // AA1000 (15 points, 3 AU) + the failed 4 AU module (0 points)
+    // capacity 4: the single 4 AU module fits exactly (4 > 3 + nothing better than 4)
+    expect(projectCGPA(t, builtInProgramme, tight(4)).worst.fgoAbsorbedAU).toBe(4);
+    // capacity 7: 3 + 4 = 7 beats 3 + 3
+    expect(projectCGPA(t, builtInProgramme, tight(7)).worst.fgoAbsorbedAU).toBe(7);
+    // capacity 2: nothing fits
+    expect(projectCGPA(t, builtInProgramme, tight(2)).worst.fgoAbsorbedAU).toBe(0);
+  });
+
+  it('allowance already used by S/U grades is not available, and BDE modules draw from their own allowance', () => {
+    const t: Term[] = [
+      plan('Y1S1', done('AA1000', 'S', 10), done('AA1001', 'A', 3)), // 10 AU of the Core allowance already used
+      plan('Y4S2', mod('BB1', { au: 3 }), mod('BB2', { au: 3, type: 'BDE' })),
+    ];
+    const w = projectCGPA(t, builtInProgramme, settings).worst;
+    // Core allowance has 2 AU left: the 3 AU Core module cannot be absorbed. The BDE allowance is free: the BDE module is.
+    expect(w.fgoAbsorbedAU).toBe(3);
+    expect(w.cgpa).toBe(15 / 6); // A x 3 (15) + F x 3 (0) over 6 AU
+  });
+
+  it('the FYP is never given to FGO: a failed FYP part stays an F', () => {
+    const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3)), plan('Y4S1', fyp(1)), plan('Y4S2', fyp(2))];
+    const w = projectCGPA(t, builtInProgramme, settings).worst;
+    expect(w.fgoAbsorbedAU).toBe(0);
+    expect(w.fypAverage).toBe(0);
+    expect(w.cgpa).toBe(15 / 11);
   });
 
   it('pass/fail, S/U expected grades and completed-code duplicates never enter the projection', () => {
@@ -160,8 +212,8 @@ describe('projected CGPA with best and worst case', () => {
     const p = projectCGPA(t, builtInProgramme, settings);
     expect(p.projected.classification.highestDistinction).toBe('unknown'); // FYP part 2 has no expected grade yet
     expect(p.best.classification).toEqual({ band: bands[0], highestDistinction: 'yes' });
-    expect(p.worst.classification.highestDistinction).toBe('no'); // (5 + 1) / 2 = 3 < 4
-    expect(p.worst.fypAverage).toBe(3);
+    expect(p.worst.classification.highestDistinction).toBe('no'); // (5 + 0) / 2 = 2.5 < 4
+    expect(p.worst.fypAverage).toBe(2.5);
   });
 
   it('an empty plan has no CGPA and no error', () => {
@@ -184,28 +236,40 @@ describe('what it takes', () => {
     expect(r.current).toBe(29 / 7);
     const by = Object.fromEntries(r.rows.map((x) => [x.band.label, x]));
     expect(by['Highest Distinction']).toMatchObject({ mode: 'reach', outcome: 'needed', grade: 'A' });
-    expect(by['Highest Distinction']?.required).toBe((4.5 * 17 - 29) / 10); // 4.75
+    expect(by['Highest Distinction']?.required).toBeCloseTo((4.495 * 17 - 29) / 10, 10); // 4.7415: 4.495 still shows as 4.50
     expect(by['Distinction']).toMatchObject({ mode: 'keep', outcome: 'needed', grade: 'B+' }); // 4.14 >= 4.0 now: the average needed to KEEP it
-    expect(by['Distinction']?.required).toBeCloseTo(3.9, 10);
-    expect(by['Merit']?.required).toBeCloseTo(3.05, 10);
+    expect(by['Distinction']?.required).toBeCloseTo((3.995 * 17 - 29) / 10, 10); // 3.8915
+    expect(by['Merit']?.required).toBeCloseTo((3.495 * 17 - 29) / 10, 10); // 3.0415
     expect(by['Merit']?.grade).toBe('B');
-    expect(by['Pass']?.required).toBeCloseTo(0.5, 10);
+    expect(by['Pass']?.required).toBeCloseTo((1.995 * 17 - 29) / 10, 10);
     expect(by['Pass']?.grade).toBe('D');
   });
 
   it('is the same arithmetic as the target-CGPA estimator', () => {
     const s = services();
     const p: Plan = { ...emptyPlan('main', 'x'), terms: terms() };
-    const target = 4.0;
-    const est = s.gpa.estimate(p, target, 10);
-    expect(est.required).toBe(rows().rows.find((x) => x.band.minCGPA === target)?.required);
+    // the class minimum is aimed at as the lowest CGPA that still rounds to it
+    const est = s.gpa.estimate(p, 3.995, 10);
+    expect(est.required).toBe(rows().rows.find((x) => x.band.minCGPA === 4.0)?.required);
+  });
+
+  it('"keep" and "reach" follow the rounded CGPA', () => {
+    // 29 / 7 = 4.1428: shows as 4.14, so Distinction (4.00) is "keep" and Highest Distinction (4.50) is "reach"
+    const by = Object.fromEntries(rows().rows.map((x) => [x.band.label, x.mode]));
+    expect(by).toMatchObject({ 'Highest Distinction': 'reach', Distinction: 'keep' });
+    // 15.5 / 4 = 3.875 shows as 3.88: a class at 3.88 is already reached ("keep"); one at 3.89 is not ("reach")
+    const near: Term[] = [plan('Y1S1', done('AA1000', 'A', 1), done('AA1001', 'B', 1), done('AA1002', 'B', 1), done('AA1003', 'B', 1)), plan('Y4S2', mod('BB1'))];
+    const modes = (min: number) => whatItTakes(near, withS({ bands: [{ label: 'X', minCGPA: min }] })).rows[0]?.mode;
+    expect(whatItTakes(near, settings).current).toBe(3.875);
+    expect(modes(3.88)).toBe('keep');
+    expect(modes(3.89)).toBe('reach');
   });
 
   it('says "secured" when any passing average keeps the class, and "impossible" above 5.00', () => {
     const low = rows(withS({ bands: [{ label: 'Floor', minCGPA: 1 }, { label: 'Dream', minCGPA: 5 }] }));
     expect(low.rows.find((x) => x.band.label === 'Floor')).toMatchObject({ outcome: 'secured', mode: 'keep', grade: null });
     expect(low.rows.find((x) => x.band.label === 'Dream')).toMatchObject({ outcome: 'impossible', mode: 'reach' });
-    expect(low.rows.find((x) => x.band.label === 'Dream')?.required).toBe((85 - 29) / 10);
+    expect(low.rows.find((x) => x.band.label === 'Dream')?.required).toBeCloseTo((4.995 * 17 - 29) / 10, 10);
   });
 
   it('with nothing left to grade the CGPA is what it is', () => {

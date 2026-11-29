@@ -37,7 +37,7 @@ function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
         <h2>Projected CGPA</h2>
         <p className="hint">
           {fmt(p.current.cgpa)} now from completed modules. {p.plannedGradedAU} AU of planned, letter-graded modules are still to come: {p.plannedWithExpectedAU} AU have an expected grade,
-          and the best and worst cases cover the other {p.plannedWithoutExpectedAU} AU (an A, or the lowest passing grade D). Pass/fail and exchange modules never count.
+          and the best and worst cases cover the other {p.plannedWithoutExpectedAU} AU (an A for all of them, or an F for all of them with the free FGO allowance taking over as many failed modules as it can{p.worst.fgoAbsorbedAU ? `: ${p.worst.fgoAbsorbedAU} AU in this plan` : ''}). Pass/fail and exchange modules never count. Classes use the CGPA rounded to 2 decimals.
         </p>
         <div className="table-wrap">
           <table>
