@@ -19,7 +19,9 @@ data/*
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
+
+# Claude Code / desktop app files (local preview settings, personal permissions)
+.claude/
 
 # Logs
 *.log

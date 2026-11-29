@@ -45,7 +45,6 @@ domain  ←  app  ←  ui
 sem mapper/
 ├─ ARCHITECTURE.md
 ├─ package.json  tsconfig.json  vite.config.ts  index.html
-├─ .claude/launch.json            dev-server entry
 ├─ programmes/
 │   └─ ce-ay2025.json             Programme definition (DATA): buckets, template, rule parameters
 ├─ catalogue/
@@ -304,7 +303,7 @@ Graduation Check: `GraduationCheckService` → builds `RuleContext` → `registr
 
 ## 9. Runtime and scripts
 
-- `npm run dev`: one Node process. The server runs Vite in middleware mode, so UI and API share one port and one `.claude/launch.json` entry.
+- `npm run dev`: one Node process. The server runs Vite in middleware mode, so UI and API share one port.
 - `npm run build`: type check, then Vite production build to `dist/`.
 - `npm start`: serves `dist/` and the API from the same Node server (builds first if `dist/` is missing).
 - `npm test`: Vitest. `npm run typecheck`: `tsc --noEmit`.
