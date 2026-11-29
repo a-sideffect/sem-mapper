@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { LoadedPlan } from '../app/services/PlanService';
+import type { LoadedSettings } from '../app/services/SettingsService';
+import { programme, services } from './services';
+
+interface AppData {
+  /** null until the first load finishes. */
+  ready: boolean;
+  plan: LoadedPlan | null;
+  settings: LoadedSettings;
+  /** The theme actually shown ('light' or 'dark'), after applying the system preference when none is saved. */
+  theme: 'light' | 'dark';
+  error: string | null;
+  refresh(): Promise<void>;
+  toggleTheme(): Promise<void>;
+}
+
+const defaults: LoadedSettings = { overrides: {}, effective: programme.defaults, revision: null };
+const Ctx = createContext<AppData | null>(null);
+
+export function useAppData(): AppData {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAppData must be used inside <AppDataProvider>');
+  return v;
+}
+
+const systemTheme = (): 'light' | 'dark' =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+export function AppDataProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [plan, setPlan] = useState<LoadedPlan | null>(null);
+  const [settings, setSettings] = useState<LoadedSettings>(defaults);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [p, s] = await Promise.all([services.plans.load(), services.settings.load()]);
+      setPlan(p);
+      setSettings(s);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const theme = settings.effective.theme ?? systemTheme();
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(async () => {
+    try {
+      setSettings(await services.settings.setTheme(theme === 'dark' ? 'light' : 'dark'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      await refresh();
+    }
+  }, [theme, refresh]);
+
+  const value = useMemo<AppData>(
+    () => ({ ready, plan, settings, theme, error, refresh, toggleTheme }),
+    [ready, plan, settings, theme, error, refresh, toggleTheme],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

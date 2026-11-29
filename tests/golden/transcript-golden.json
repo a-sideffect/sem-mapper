@@ -1,0 +1,267 @@
+{
+ "source": "gpa mapper/index.html",
+ "cases": [
+  {
+   "name": "tidy table",
+   "text": "Code Course AU Grade Grade Point\nAcademic Year 2024-25 Semester 1\nCC0903 MODULE CC0903 2.0 B 3.50\nQA1003 MODULE QA1003 3.0 A 5.00\nQA1004 MODULE QA1004 4.0 A- 4.50\nAcademic Year 2024-25 Semester 2\nQA1007 MODULE QA1007 3.0 B+ 4.00\nCC0915 MODULE CC0915 2.0 CU\nQC1001 MODULE QC1001 2.0 EX",
+   "expected": [
+    {
+     "label": "Academic Year 2024-25 Semester 1",
+     "rows": [
+      {
+       "code": "CC0903",
+       "name": "MODULE CC0903",
+       "au": "2.0",
+       "grade": "B",
+       "type": "ICC",
+       "include": true
+      },
+      {
+       "code": "QA1003",
+       "name": "MODULE QA1003",
+       "au": "3.0",
+       "grade": "A",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1004",
+       "name": "MODULE QA1004",
+       "au": "4.0",
+       "grade": "A-",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    },
+    {
+     "label": "Academic Year 2024-25 Semester 2",
+     "rows": [
+      {
+       "code": "QA1007",
+       "name": "MODULE QA1007",
+       "au": "3.0",
+       "grade": "B+",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "CC0915",
+       "name": "MODULE CC0915",
+       "au": "2.0",
+       "grade": "Pass",
+       "type": "ICC",
+       "include": true
+      },
+      {
+       "code": "QC1001",
+       "name": "MODULE QC1001",
+       "au": "2.0",
+       "grade": "Exempted",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wrapped titles, data before and after the continuation",
+   "text": "Year 1 Semester 1\nQA1003 INTRODUCTION TO COMPUTATIONAL THINKING\n& PROGRAMMING 3.0 A 5.00\nQA1005 DIGITAL 3.0 B 3.50\nLOGIC\nCC0901 INQUIRY & COMMUNICATION IN AN\nINTERDISCIPLINARY WORLD\n2.0 A- 4.50",
+   "expected": [
+    {
+     "label": "Year 1 Semester 1",
+     "rows": [
+      {
+       "code": "QA1003",
+       "name": "MODULE QA1003",
+       "au": "3.0",
+       "grade": "A",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1005",
+       "name": "MODULE QA1005",
+       "au": "3.0",
+       "grade": "B",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "CC0901",
+       "name": "MODULE CC0901",
+       "au": "2.0",
+       "grade": "A-",
+       "type": "ICC",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no semester header, code not at line start",
+   "text": "1 QA1003 Intro to Programming 3 A 5.00\n2 QA1004 Linear Algebra 4 B+ 4.00\n- CC0903 Ethics 2 S\nN.A. QB1812 Module QB1812 3 C",
+   "expected": [
+    {
+     "label": "Imported Modules",
+     "rows": [
+      {
+       "code": "QA1003",
+       "name": "Intro to Programming 2",
+       "au": "3",
+       "grade": "A",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1004",
+       "name": "Linear Algebra",
+       "au": "4",
+       "grade": "B+",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "CC0903",
+       "name": "Ethics",
+       "au": "2",
+       "grade": "S",
+       "type": "ICC",
+       "include": true
+      },
+      {
+       "code": "QB1812",
+       "name": "Module QB1812",
+       "au": "3",
+       "grade": "C",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "missing grade and missing AU",
+   "text": "Semester 1\nQA1003 Something without data\nQA1004 4.0\nQA1005 Module QA1005 3.0 F 0.00\nCC0903 Ethics 2.0 U",
+   "expected": [
+    {
+     "label": "Semester 1",
+     "rows": [
+      {
+       "code": "QA1003",
+       "name": "Something without data",
+       "au": "",
+       "grade": "",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1004",
+       "name": "4.0",
+       "au": "",
+       "grade": "",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1005",
+       "name": "Module QA1005",
+       "au": "3.0",
+       "grade": "F",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "CC0903",
+       "name": "Ethics",
+       "au": "2.0",
+       "grade": "U",
+       "type": "ICC",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "header words only and a title that looks numeric",
+   "text": "Code Course AU Grade Point\nGrade Point\nQA1003 Programming 101 3.0 B 3.50\nPoint\nQA1004 Algebra 2 4.0 A 5.00",
+   "expected": [
+    {
+     "label": "Imported Modules",
+     "rows": [
+      {
+       "code": "QA1003",
+       "name": "Programming 101",
+       "au": "3.0",
+       "grade": "B",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1004",
+       "name": "Algebra 2",
+       "au": "4.0",
+       "grade": "A",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two semesters with the same header and lowercase codes",
+   "text": "Semester 1\nqa1003 Programming 3.0 a 5.00\nSemester 2\nqa1004 Algebra 4.0 B+ 4.00\nSemester 1\nqa1005 Logic 3.0 C 2.00\nLOA\nMC",
+   "expected": [
+    {
+     "label": "Semester 1",
+     "rows": [
+      {
+       "code": "QA1003",
+       "name": "Programming",
+       "au": "3.0",
+       "grade": "A",
+       "type": "Core",
+       "include": true
+      },
+      {
+       "code": "QA1005",
+       "name": "Logic 3.0 C MC",
+       "au": "2.00",
+       "grade": "LOA",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    },
+    {
+     "label": "Semester 2",
+     "rows": [
+      {
+       "code": "QA1004",
+       "name": "Algebra",
+       "au": "4.0",
+       "grade": "B+",
+       "type": "Core",
+       "include": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "empty",
+   "text": "",
+   "expected": []
+  },
+  {
+   "name": "garbage",
+   "text": "hello world\nnothing to see here\n123 456",
+   "expected": []
+  }
+ ]
+}

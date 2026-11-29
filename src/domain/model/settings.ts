@@ -49,6 +49,12 @@ export interface Settings {
     minYearOfStudy: number | null;
     minAUCompleted: number | null;
   };
+  /**
+   * Module code -> the type this student treats it as, when that differs from the sheet (for example SC1003, which
+   * the CE sheet files under Professional Series but this student counts as Core). Used for the default type of
+   * imported and newly added modules. Does not change the sheet's bucket totals.
+   */
+  typeOverrides: Record<string, ModuleType>;
   backups: { keep: number };
   theme: 'light' | 'dark' | null;
 }

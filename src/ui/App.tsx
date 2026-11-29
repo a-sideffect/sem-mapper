@@ -1,31 +1,84 @@
 import { useState } from 'react';
+import { AppDataProvider, useAppData } from './AppData';
 import { CataloguePage } from './features/CataloguePage';
 import { ImportPage } from './features/ImportPage';
+import { TrackerPage } from './features/TrackerPage';
+import { services } from './services';
 import './styles.css';
 
-type Tab = 'catalogue' | 'import';
+type Tab = 'tracker' | 'import' | 'catalogue';
 
-export function App() {
-  const [tab, setTab] = useState<Tab>('catalogue');
+function download(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function Shell() {
+  const [tab, setTab] = useState<Tab>('tracker');
+  const [exportError, setExportError] = useState<string | null>(null);
+  const { plan, theme, toggleTheme } = useAppData();
+
+  async function onExport() {
+    try {
+      const { filename, text } = await services.imports.buildExport();
+      download(filename, text);
+      setExportError(null);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   return (
     <>
       <header className="app-header">
         <div className="header-inner">
           <div className="brand">
             <h1>Sem Mapper</h1>
-            <p className="subtitle">NTU Computer Engineering semester planner · Phase 1: data and storage</p>
+            <p className="subtitle">NTU Computer Engineering semester planner</p>
           </div>
-          <div className="tabs" role="tablist">
-            <button className="tab" role="tab" aria-selected={tab === 'catalogue'} onClick={() => setTab('catalogue')}>
-              Catalogue
+          <div className="header-actions">
+            <nav className="tabs" role="tablist" aria-label="Sections">
+              {(
+                [
+                  ['tracker', 'Tracker'],
+                  ['import', 'Import'],
+                  ['catalogue', 'Catalogue'],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <button className="btn" onClick={() => void onExport()} disabled={!plan} title={plan ? 'Download your plan as a JSON file' : 'Nothing to export yet'}>
+              ⬇ Export
             </button>
-            <button className="tab" role="tab" aria-selected={tab === 'import'} onClick={() => setTab('import')}>
-              Plan &amp; import
+            <button className="btn btn-icon" onClick={() => void toggleTheme()} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+              {theme === 'dark' ? '☀️' : '🌙'}
             </button>
           </div>
         </div>
       </header>
-      <main className="container">{tab === 'catalogue' ? <CataloguePage /> : <ImportPage />}</main>
+      <main className="container">
+        {exportError && <div className="alert alert-bad">{exportError}</div>}
+        {tab === 'tracker' && <TrackerPage goImport={() => setTab('import')} />}
+        {tab === 'import' && <ImportPage />}
+        {tab === 'catalogue' && <CataloguePage />}
+      </main>
     </>
+  );
+}
+
+export function App() {
+  return (
+    <AppDataProvider>
+      <Shell />
+    </AppDataProvider>
   );
 }

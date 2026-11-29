@@ -113,6 +113,17 @@ describe('suggestSlots', () => {
     expect(r.get('s1')?.choice).not.toBe('Y1S1');
   });
 
+  it('drops the academic-year mapping when it would collide with a slot that is already in use', () => {
+    const r = [...suggestSlots(sems('AY24/25 Sem 1', 'AY24/25 Sem 2'), {}, ['Y1S1']).values()];
+    expect(r.map((s) => s.choice)).toEqual(['Y2S1', 'Y2S2']);
+    expect(r.map((s) => s.how)).toEqual(['sequence', 'sequence']);
+  });
+
+  it('never suggests a reserved slot', () => {
+    const r = [...suggestSlots(sems('Fall', 'Spring', 'Autumn'), {}, ['Y1S1', 'Y1S2']).values()];
+    expect(r.map((s) => s.choice)).toEqual(['Y2S1', 'Y2S2', 'Y3S1']);
+  });
+
   it('handles an empty list', () => {
     expect(suggestSlots([]).size).toBe(0);
   });

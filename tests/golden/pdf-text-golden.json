@@ -1,0 +1,170 @@
+{
+ "source": "gpa mapper/index.html",
+ "cases": [
+  {
+   "name": "three pages",
+   "pages": [
+    [
+     {
+      "str": "3.0",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       400,
+       700.4
+      ]
+     },
+     {
+      "str": "QA1003",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       700
+      ]
+     },
+     {
+      "str": "PROGRAMMING",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       120,
+       699.2
+      ]
+     },
+     {
+      "str": "A",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       450,
+       700.1
+      ]
+     },
+     {
+      "str": "Code",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       760
+      ]
+     },
+     {
+      "str": "Course",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       120,
+       760
+      ]
+     },
+     {
+      "str": " ",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       500
+      ]
+     },
+     {
+      "str": "",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       400
+      ]
+     },
+     {
+      "str": "QA1004",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       650
+      ]
+     },
+     {
+      "str": "ALGEBRA",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       120,
+       650
+      ]
+     },
+     {
+      "str": "4.0   B+",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       400,
+       650
+      ]
+     }
+    ],
+    [
+     {
+      "str": "Semester 2",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       800
+      ]
+     },
+     {
+      "str": "QA1007",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       750
+      ]
+     },
+     {
+      "str": "DSA 3.0 A",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       120,
+       750
+      ]
+     }
+    ],
+    []
+   ],
+   "expected": "Code Course\nQA1003 PROGRAMMING 3.0 A\nQA1004 ALGEBRA 4.0 B+\n\nSemester 2\nQA1007 DSA 3.0 A\n\n\n"
+  }
+ ]
+}

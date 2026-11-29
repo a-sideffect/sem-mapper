@@ -79,10 +79,12 @@ const slotName = (s: RegularSlot) => `Year ${slotYear(s)} Semester ${slotSem(s)}
 export function suggestSlots(
   semesters: readonly SemesterLabel[],
   assigned: Readonly<Record<string, SlotChoice>> = {},
+  /** Slots that are already in use elsewhere (for example by terms already in the plan). Never suggested. */
+  reserved: readonly RegularSlot[] = [],
 ): Map<string, SlotSuggestion> {
   const hints = new Map(semesters.map((s) => [s.id, readHints(s.name)]));
   const result = new Map<string, SlotSuggestion>();
-  const taken = new Set<RegularSlot>();
+  const taken = new Set<RegularSlot>(reserved);
   const conflicts = new Map<string, string>();
 
   const claim = (id: string, slot: RegularSlot, how: SlotHow, reason: string, certain: boolean) => {
@@ -124,17 +126,24 @@ export function suggestSlots(
   // 3. Academic-year label + semester number: count years from the earliest AY in the file.
   const ayValues = [...hints.values()].map((h) => h.ay).filter((v): v is number => v !== null);
   const firstAY = ayValues.length ? Math.min(...ayValues) : null;
+  // If ANY of these would land on a slot that is already taken, the academic-year mapping disagrees with what is
+  // known elsewhere, so it is not used for any of them (they fall through to the sequence rules instead).
+  const ayCandidates: { s: SemesterLabel; slot: RegularSlot; ay: number; sem: number; year: number }[] = [];
   for (const s of semesters) {
     if (result.has(s.id)) continue;
     const h = hints.get(s.id) as Hints;
     if (h.ay === null || h.sem === null || firstAY === null) continue;
     const slot = `Y${h.ay - firstAY + 1}S${h.sem}`;
-    if (isRegularSlot(slot) && !taken.has(slot)) {
+    if (isRegularSlot(slot)) ayCandidates.push({ s, slot, ay: h.ay, sem: h.sem, year: h.ay - firstAY + 1 });
+  }
+  const ayConsistent = ayCandidates.every((c) => !taken.has(c.slot)) && new Set(ayCandidates.map((c) => c.slot)).size === ayCandidates.length;
+  if (ayConsistent) {
+    for (const c of ayCandidates) {
       claim(
-        s.id,
-        slot,
+        c.s.id,
+        c.slot,
         'ay',
-        `Academic year ${h.ay}/${String(h.ay + 1).slice(2)} is year ${h.ay - firstAY + 1} counting from the earliest year in the file, semester ${h.sem}.`,
+        `Academic year ${c.ay}/${String(c.ay + 1).slice(2)} is year ${c.year} counting from the earliest year in the file, semester ${c.sem}.`,
         false,
       );
     }
@@ -168,8 +177,8 @@ export function suggestSlots(
 
     const matches = (slot: RegularSlot) =>
       (h.sem === null || slotSem(slot) === h.sem) && (h.year === null || slotYear(slot) === h.year);
-    const firstFree = (from: number, to: number, ok: (s: RegularSlot) => boolean): RegularSlot | null => {
-      if (backwards) {
+    const firstFree = (from: number, to: number, ok: (s: RegularSlot) => boolean, descending = backwards): RegularSlot | null => {
+      if (descending) {
         for (let k = to - 1; k >= from; k--) {
           const slot = REGULAR_SLOTS[k] as RegularSlot;
           if (!taken.has(slot) && ok(slot)) return slot;
@@ -193,7 +202,7 @@ export function suggestSlots(
         return;
       }
     }
-    const slot = firstFree(lower, upper, () => true) ?? firstFree(0, REGULAR_SLOTS.length, () => true);
+    const slot = firstFree(lower, upper, () => true) ?? firstFree(0, REGULAR_SLOTS.length, () => true, false);
     if (slot) {
       claim(
         s.id,

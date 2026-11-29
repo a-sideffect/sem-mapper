@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { composeServices } from '../src/app/services/compose';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
-import { builtInCatalogueSource } from '../src/infra/builtin/ce2025';
+import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { CounterIdGenerator } from '../src/infra/system/system';
 import { CompositeCatalogueSource, ManualCatalogueSource, StaticCatalogueSource } from '../src/app/ports/CatalogueSource';
 import { RevisionConflictError } from '../src/app/ports/Repository';
 import type { ModuleDef } from '../src/domain/model';
@@ -13,13 +14,20 @@ const clock = { now: () => '2026-01-01T00:00:00.000Z' };
 
 function setup() {
   const repo = new MemoryRepository(clock);
-  return { repo, services: composeServices(repo, builtInCatalogueSource()) };
+  const services = composeServices({
+    repo,
+    catalogue: builtInCatalogueSource(),
+    programme: builtInProgramme,
+    clock,
+    ids: new CounterIdGenerator(),
+  });
+  return { repo, services };
 }
 
 describe('ImportService + PlanService', () => {
   it('previewing does not write anything', async () => {
     const { repo, services } = setup();
-    const preview = services.imports.previewGpaMapperImport(fixture, { programmeId: 'ce-ay2025' });
+    const preview = services.imports.previewGpaMapperImport(fixture);
     expect(preview.stats.modules).toBe(10);
     expect(await repo.read({ collection: 'plan', id: 'main' })).toBeNull();
     expect(await services.plans.load()).toBeNull();
@@ -27,7 +35,7 @@ describe('ImportService + PlanService', () => {
 
   it('commits the plan as revision 1 and the theme into settings', async () => {
     const { repo, services } = setup();
-    const preview = services.imports.previewGpaMapperImport(fixture, { programmeId: 'ce-ay2025' });
+    const preview = services.imports.previewGpaMapperImport(fixture);
     const saved = await services.imports.commitGpaMapperImport(preview, null);
     expect(saved.revision).toBe(1);
     expect((await services.plans.load())?.plan.terms).toHaveLength(3);
@@ -36,7 +44,7 @@ describe('ImportService + PlanService', () => {
 
   it('replaces an existing plan only when the caller knows its revision', async () => {
     const { services } = setup();
-    const preview = services.imports.previewGpaMapperImport(fixture, { programmeId: 'ce-ay2025' });
+    const preview = services.imports.previewGpaMapperImport(fixture);
     await services.imports.commitGpaMapperImport(preview, null);
     await expect(services.imports.commitGpaMapperImport(preview, null)).rejects.toBeInstanceOf(RevisionConflictError);
     const again = await services.imports.commitGpaMapperImport(preview, 1);
@@ -46,7 +54,7 @@ describe('ImportService + PlanService', () => {
   it('merges the theme into existing settings without losing other settings', async () => {
     const { repo, services } = setup();
     await repo.write({ collection: 'settings', id: 'main' }, { auCapPerTerm: 26 }, { expectedRevision: null, schemaVersion: 1 });
-    const preview = services.imports.previewGpaMapperImport(fixture, { programmeId: 'ce-ay2025' });
+    const preview = services.imports.previewGpaMapperImport(fixture);
     await services.imports.commitGpaMapperImport(preview, null);
     const settings = await repo.read({ collection: 'settings', id: 'main' });
     expect(settings?.data).toEqual({ auCapPerTerm: 26, theme: 'dark' });

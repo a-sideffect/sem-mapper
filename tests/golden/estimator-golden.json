@@ -1,0 +1,4581 @@
+{
+ "source": "gpa mapper/index.html",
+ "cases": [
+  {
+   "name": "empty / 4.5 / 60",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.5,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 3.0 / 10",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 3,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 5 / 90",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 0 / 30",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": 0,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 4.2 / 0.5",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 4.2,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 4.2 / 0",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / - / 30",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "empty / 4.0 / -",
+   "input": {
+    "semesters": [],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.5,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 3,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": 0,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 4.2,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "one empty semester / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s1",
+      "name": "Year 1 Semester 1",
+      "modules": []
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 0,
+    "au": 0,
+    "completedAU": 0
+   }
+  },
+  {
+   "name": "all A grades / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.441666666666666,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 1.3,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.011111111111111,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -1.4666666666666666,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": -8.200000000000003,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "all A grades / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s5",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m2",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m3",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A+",
+        "isPlanned": false
+       },
+       {
+        "id": "m4",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "A-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 44,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.55,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 2.85,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.05,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -0.35,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 8.400000000000002,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "S/U and Pass/Fail mix / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s12",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m6",
+        "code": "QA1003",
+        "name": "QA1003 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m7",
+        "code": "QA1004",
+        "name": "QA1004 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m8",
+        "code": "CC0903",
+        "name": "CC0903 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "U",
+        "isPlanned": false
+       },
+       {
+        "id": "m9",
+        "code": "UE1000",
+        "name": "UE1000 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Pass",
+        "isPlanned": false
+       },
+       {
+        "id": "m10",
+        "code": "UE1001",
+        "name": "UE1001 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "Fail",
+        "isPlanned": false
+       },
+       {
+        "id": "m11",
+        "code": "GE1000",
+        "name": "GE1000 name",
+        "au": 2,
+        "type": "General",
+        "grade": "S",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 12
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.55,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 2.85,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.05,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -0.35,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 8.400000000000002,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "FGO bucket 1 over cap / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s18",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m13",
+        "code": "A1",
+        "name": "A1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m14",
+        "code": "A2",
+        "name": "A2 name",
+        "au": 4,
+        "type": "MPE",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m15",
+        "code": "A3",
+        "name": "A3 name",
+        "au": 4,
+        "type": "ICC",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m16",
+        "code": "A4",
+        "name": "A4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "S",
+        "isPlanned": false
+       },
+       {
+        "id": "m17",
+        "code": "A5",
+        "name": "A5 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 10.5,
+    "au": 3,
+    "completedAU": 18
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.6,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 3.15,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.083333333333333,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -0.25,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 14.400000000000002,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "LOA MC Exempted / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s23",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m19",
+        "code": "X1",
+        "name": "X1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "LOA",
+        "isPlanned": false
+       },
+       {
+        "id": "m20",
+        "code": "X2",
+        "name": "X2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "MC",
+        "isPlanned": false
+       },
+       {
+        "id": "m21",
+        "code": "X3",
+        "name": "X3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "Exempted",
+        "isPlanned": false
+       },
+       {
+        "id": "m22",
+        "code": "X4",
+        "name": "X4 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C+",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 7.5,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "half AU and zero AU / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.620833333333334,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 3.05,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.105555555555555,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -0.43333333333333335,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 16,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "half AU and zero AU / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s28",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m24",
+        "code": "H1",
+        "name": "H1 name",
+        "au": 0.5,
+        "type": "BDE",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m25",
+        "code": "H2",
+        "name": "H2 name",
+        "au": 1.5,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m26",
+        "code": "H3",
+        "name": "H3 name",
+        "au": 0,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": false
+       },
+       {
+        "id": "m27",
+        "code": "H4",
+        "name": "H4 name",
+        "au": 2.5,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 13,
+    "au": 4.5,
+    "completedAU": 4.5
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 5.483333333333333,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 4.25,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.8277777777777775,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -2.683333333333333,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 103.60000000000002,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "optimizer with mixed AU sizes in both buckets / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s34",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m29",
+        "code": "B1",
+        "name": "B1 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m30",
+        "code": "B2",
+        "name": "B2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "D+",
+        "isPlanned": false
+       },
+       {
+        "id": "m31",
+        "code": "B3",
+        "name": "B3 name",
+        "au": 3,
+        "type": "MPE",
+        "grade": "B-",
+        "isPlanned": false
+       },
+       {
+        "id": "m32",
+        "code": "B4",
+        "name": "B4 name",
+        "au": 2,
+        "type": "ICC",
+        "grade": "C+",
+        "isPlanned": false
+       },
+       {
+        "id": "m33",
+        "code": "B5",
+        "name": "B5 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s40",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m35",
+        "code": "B6",
+        "name": "B6 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "D",
+        "isPlanned": false
+       },
+       {
+        "id": "m36",
+        "code": "B7",
+        "name": "B7 name",
+        "au": 3,
+        "type": "BDE",
+        "grade": "C",
+        "isPlanned": false
+       },
+       {
+        "id": "m37",
+        "code": "B8",
+        "name": "B8 name",
+        "au": 2,
+        "type": "General",
+        "grade": "B",
+        "isPlanned": false
+       },
+       {
+        "id": "m38",
+        "code": "B9",
+        "name": "B9 name",
+        "au": 4,
+        "type": "Core",
+        "grade": "A-",
+        "isPlanned": false
+       },
+       {
+        "id": "m39",
+        "code": "B10",
+        "name": "B10 name",
+        "au": 3,
+        "type": "ICC",
+        "grade": "F",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 80.5,
+    "au": 31,
+    "completedAU": 31
+   }
+  },
+  {
+   "name": "planned modules are ignored / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.475,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 2.4,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -0.5,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": -0.5999999999999979,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "planned modules are ignored / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s43",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m41",
+        "code": "P1",
+        "name": "P1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       },
+       {
+        "id": "m42",
+        "code": "P2",
+        "name": "P2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     },
+     {
+      "id": "s45",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m44",
+        "code": "P3",
+        "name": "P3 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "F",
+        "isPlanned": true
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 15,
+    "au": 3,
+    "completedAU": 3
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 4.5 / 60",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.5",
+    "remainingAU": "60",
+    "darkMode": false
+   },
+   "required": 4.625,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 3.0 / 10",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "3.0",
+    "remainingAU": "10",
+    "darkMode": false
+   },
+   "required": 2.4,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 5 / 90",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "5",
+    "remainingAU": "90",
+    "darkMode": false
+   },
+   "required": 5.133333333333334,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 0 / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "0",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": -1.1,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 4.2 / 0.5",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0.5",
+    "darkMode": false
+   },
+   "required": 13.799999999999997,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 4.2 / 0",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.2",
+    "remainingAU": "0",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / - / 30",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "",
+    "remainingAU": "30",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  },
+  {
+   "name": "retake of a passed module (counts as a separate attempt) / 4.0 / -",
+   "input": {
+    "semesters": [
+     {
+      "id": "s47",
+      "name": "Year 1 Semester 1",
+      "modules": [
+       {
+        "id": "m46",
+        "code": "R1",
+        "name": "R1 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "C",
+        "isPlanned": false
+       }
+      ]
+     },
+     {
+      "id": "s50",
+      "name": "Year 1 Semester 2",
+      "modules": [
+       {
+        "id": "m48",
+        "code": "r1 ",
+        "name": "r1  name",
+        "au": 3,
+        "type": "Core",
+        "grade": "B+",
+        "isPlanned": false
+       },
+       {
+        "id": "m49",
+        "code": "R2",
+        "name": "R2 name",
+        "au": 3,
+        "type": "Core",
+        "grade": "A",
+        "isPlanned": false
+       }
+      ]
+     }
+    ],
+    "targetCGPA": "4.0",
+    "remainingAU": "",
+    "darkMode": false
+   },
+   "required": null,
+   "overall": {
+    "points": 33,
+    "au": 9,
+    "completedAU": 9
+   }
+  }
+ ]
+}

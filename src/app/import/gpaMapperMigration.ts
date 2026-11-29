@@ -1,5 +1,4 @@
 import {
-  REGULAR_SLOTS,
   isGrade,
   isModuleType,
   type Grade,
@@ -10,6 +9,7 @@ import {
   type SettingsOverrides,
   type Term,
 } from '../../domain/model';
+import { orderTerms } from '../../domain/plan/termOrder';
 import { suggestSlots, type SlotChoice, type SlotHow } from './slotSuggestion';
 
 /**
@@ -94,31 +94,6 @@ export function migrateGpaMapperText(text: string, opts: MigrationOptions): Migr
     throw new MigrationError('The file is not valid JSON.');
   }
   return migrateGpaMapperExport(parsed, opts);
-}
-
-/**
- * Regular terms in schedule order (Y1S1 first). Each special term stays directly after the term it was
- * anchored to, wherever that term ends up.
- */
-function orderTerms(terms: Term[]): Term[] {
-  const regular = terms
-    .filter((t) => t.kind === 'regular')
-    .sort((a, b) => REGULAR_SLOTS.indexOf(a.slot as RegularSlot) - REGULAR_SLOTS.indexOf(b.slot as RegularSlot));
-  const anchored = new Map<string, Term[]>();
-  const loose: Term[] = [];
-  for (const t of terms) {
-    if (t.kind !== 'special') continue;
-    if (t.afterTermId) anchored.set(t.afterTermId, [...(anchored.get(t.afterTermId) ?? []), t]);
-    else loose.push(t);
-  }
-  const out: Term[] = [];
-  const emit = (t: Term) => {
-    out.push(t);
-    for (const sp of anchored.get(t.id) ?? []) emit(sp);
-  };
-  loose.forEach(emit);
-  regular.forEach(emit);
-  return out;
 }
 
 export function migrateGpaMapperExport(input: unknown, opts: MigrationOptions): MigrationResult {
