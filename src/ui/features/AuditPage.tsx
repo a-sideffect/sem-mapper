@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AuditReport } from '../../app/services/AuditService';
 import type { BucketProgress, SpecAudit } from '../../domain/audit';
+import { patternLabel } from '../../domain/requirements';
 import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 import { SuggestPanel } from './SuggestPanel';
@@ -105,7 +106,10 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
   const { audit } = report;
   const hard = audit.unmet.filter((u) => u.hard);
   const soft = audit.unmet.filter((u) => !u.hard);
-  const spec = settings.effective.specialisation;
+  const slotRule = audit.rules.slotRule;
+  const levelRule = slotRule?.levels[0];
+  const levelLabel = (l: number) => (levelRule ? patternLabel(levelRule.pattern.replace(/\d/, String(l))) : `level ${l}`);
+  const spec = { minCourses: audit.specRules.minCourses, minAU: audit.specRules.minAU, maxAwarded: audit.specRules.maxAwarded };
   const above = audit.totalPlanned > audit.totalRequired;
   const names = (ids: string[]) => ids.map((id) => audit.specs.find((x) => x.id === id)?.name ?? id).join(' + ');
   const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -144,7 +148,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
 
       <section className="card">
         <h2>MPEs</h2>
-        <p className="hint">To graduate you need six MPE courses with at least four of them SC4xxx. The slot labels below are only a guide (the first two may be SC3xxx), and they fill up on their own as you work toward a specialisation. Extra MPEs count as BDE once all six are filled.</p>
+        <p className="hint">{slotRule ? `To graduate you need ${slotRule.count} MPE courses${levelRule ? ` with at least ${levelRule.n} of them ${patternLabel(levelRule.pattern)}` : ''}.` : ''} The slot labels below are only a guide, and they fill up on their own as you work toward a specialisation. Extra MPEs count as BDE once all the slots are filled.</p>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Guide</th><th>Usually</th><th>Course</th><th>Status</th></tr></thead>
@@ -152,7 +156,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
               {audit.assignment.mpeSlots.map((s) => (
                 <tr key={s.slotId}>
                   <td className="code">{s.slotId}</td>
-                  <td>{s.allowedLevels.map((l) => `SC${l}xxx`).join(' or ')}</td>
+                  <td>{s.allowedLevels.map(levelLabel).join(' or ')}</td>
                   <td>{s.occupant ? (s.occupant.placeholder ? <i>empty placeholder</i> : <><b>{s.occupant.code}</b> {s.occupant.title}</>) : <i>nothing yet</i>}</td>
                   <td>{s.occupant === null ? <span className="text-bad">Needs a course</span> : s.occupant.placeholder ? <span className="text-warn">To fill</span> : s.occupant.state === 'earned' ? <span className="text-ok">Earned</span> : 'Planned'}</td>
                 </tr>

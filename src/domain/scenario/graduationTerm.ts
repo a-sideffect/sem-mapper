@@ -1,4 +1,4 @@
-import type { Plan, Term } from '../model';
+import { REGULAR_SLOTS, type Plan, type Term } from '../model';
 import { orderTerms } from '../plan/termOrder';
 
 export interface GraduationTerm {
@@ -23,5 +23,5 @@ export function graduationTerm(plan: Plan): GraduationTerm | null {
   const last = [...terms].reverse().find(hasContent);
   if (!last) return null;
   const exchange = last.mode === 'exchange' || plan.exchangeMappings.some((x) => x.termId === last.id);
-  return { termId: last.id, label: last.label, slot: last.slot ?? null, delayed: last.slot === 'Y4S2' && exchange };
+  return { termId: last.id, label: last.label, slot: last.slot ?? null, delayed: last.slot === REGULAR_SLOTS[REGULAR_SLOTS.length - 1] && exchange };
 }

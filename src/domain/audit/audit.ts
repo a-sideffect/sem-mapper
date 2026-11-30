@@ -1,7 +1,9 @@
 import { withExchangeModules, type ExcludedExchange } from '../exchange/effective';
 import type { BucketDef, ModuleDef, Plan, Programme, Settings, Term } from '../model';
-import { assignBuckets, type AssignedModule, type Assignment } from './assign';
-import { planSpecialisations, standingOf, type SpecCourse, type SpecPlan, type SpecStanding } from './specialisation';
+import { matchesPattern } from '../requirements/match';
+import { patternLabel, ruleParams, type RuleParams } from '../requirements/resolve';
+import { assignBuckets, shortLabel, type AssignedModule, type Assignment } from './assign';
+import { planSpecialisations, standingOf, type SpecCourse, type SpecPlan, type SpecRules, type SpecStanding } from './specialisation';
 
 export interface BucketProgress {
   id: string;
@@ -77,6 +79,10 @@ export interface DegreeAudit {
   invalidPins: { moduleId: string; code: string; specId: string }[];
   /** Exchange host modules that are not counted (pending, rejected, failed), with the reason. */
   exchangeExcluded: ExcludedExchange[];
+  /** The requirement parameters this audit was run with (the programme's, with the student's edits). */
+  rules: RuleParams;
+  /** The award limits in the form the specialisation search uses. */
+  specRules: SpecRules;
 }
 
 export interface AuditInput {
@@ -88,20 +94,26 @@ export interface AuditInput {
   settings: Settings;
 }
 
-function progressOf(b: BucketDef, sums: Map<string, { earned: number; planned: number }>, extraForParent: Map<string, { earned: number; planned: number }>): BucketProgress {
+function progressOf(b: BucketDef, sums: Map<string, { earned: number; planned: number }>, extraForParent: Map<string, { earned: number; planned: number }>, requiredOf: (id: string) => number): BucketProgress {
   if (b.children && b.children.length > 0) {
-    const kids = b.children.map((c) => progressOf(c, sums, extraForParent));
+    const kids = b.children.map((c) => progressOf(c, sums, extraForParent, requiredOf));
     const extra = extraForParent.get(b.id) ?? { earned: 0, planned: 0 };
     const earned = kids.reduce((a, k) => a + k.earned, 0) + extra.earned;
     const planned = kids.reduce((a, k) => a + k.planned, 0) + extra.planned;
-    return { id: b.id, label: b.label, required: b.requiredAU, earned, planned, shortfall: Math.max(0, b.requiredAU - planned), children: kids };
+    const required = requiredOf(b.id);
+    return { id: b.id, label: b.label, required, earned, planned, shortfall: Math.max(0, required - planned), children: kids };
   }
   const s = sums.get(b.id) ?? { earned: 0, planned: 0 };
-  return { id: b.id, label: b.label, required: b.requiredAU, earned: s.earned, planned: s.planned, shortfall: Math.max(0, b.requiredAU - s.planned) };
+  const required = requiredOf(b.id);
+  return { id: b.id, label: b.label, required, earned: s.earned, planned: s.planned, shortfall: Math.max(0, required - s.planned) };
 }
 
 const leavesOf = (b: BucketProgress): BucketProgress[] => (b.children ? b.children.flatMap(leavesOf) : [b]);
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n: number) => WORDS[n] ?? String(n);
+/** The same pattern at another level: SC4* at level 3 is SC3*. */
+const atLevel = (pattern: string, level: number) => pattern.replace(/\d/, String(level));
 
 /**
  * The degree audit: which bucket every module counts in, progress against each minimum, the MPE slot and level rule, extras
@@ -113,6 +125,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
  */
 export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   const { plan, terms, catalogue, programme, settings } = input;
+  const rp = ruleParams(programme, settings);
   const withEx = withExchangeModules(terms, plan, catalogue);
   const assignment = assignBuckets({ terms: withEx.terms, catalogue, programme, bucketOverrides: plan.bucketOverrides, exchange: withEx.info });
 
@@ -125,7 +138,7 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
     if (m.state === 'earned') s.earned += m.au;
     sums.set(m.bucketId, s);
   }
-  const buckets = programme.buckets.map((b) => progressOf(b, sums, sums)); // 'icc' (sub-bucket unknown) adds to the ICC total only
+  const buckets = programme.buckets.map((b) => progressOf(b, sums, sums, (id) => rp.minimumAU.get(id) ?? 0)); // 'icc' (sub-bucket unknown) adds to the ICC total only
   const totalEarned = buckets.reduce((a, b) => a + b.earned, 0);
   const totalPlanned = buckets.reduce((a, b) => a + b.planned, 0);
 
@@ -146,38 +159,49 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
       }
     }
   }
-  // MPE: the requirement is the number of MPE courses and how many are SC4xxx; the MPE-1..6 labels are only a guide
-  // (MPE-1 and MPE-2 may be level 3, and they fill up anyway as the student works toward a specialisation).
-  const mpeCount = settings.mpe.count;
-  const mpeMinLevel4 = settings.mpe.minLevel4000;
-  const emptySlots = assignment.mpeSlots.filter((s) => s.occupant === null);
-  const heldSlots = assignment.mpeSlots.filter((s) => s.occupant?.placeholder);
-  const filledSlots = assignment.mpeSlots.length - emptySlots.length;
-  const level4 = assignment.modules.filter((m) => m.mpeSlot !== null && !m.placeholder && m.level === 4).length;
-  if (emptySlots.length > 0) {
-    unmet.push({
-      kind: 'mpe-slot',
-      hard: true,
-      bucketId: 'mpe',
-      moduleIds: [],
-      message: `MPE: ${filledSlots} of ${mpeCount} MPE courses are planned, so ${emptySlots.length} more ${emptySlots.length === 1 ? 'is' : 'are'} needed. At least ${mpeMinLevel4} of the ${mpeCount} must be SC4xxx (${level4} so far).`,
-      hint: 'Add MPE courses, at least four of them SC4xxx. The first two may be SC3xxx.',
-    });
-  }
-  if (heldSlots.length > 0) {
-    unmet.push({
-      kind: 'open-slot',
-      hard: false,
-      bucketId: 'mpe',
-      moduleIds: heldSlots.map((s) => (s.occupant as { moduleId: string }).moduleId),
-      message: `${heldSlots.length} MPE place${heldSlots.length === 1 ? ' is' : 's are'} still empty placeholders: pick the courses (at least ${mpeMinLevel4} of the ${mpeCount} must be SC4xxx; the first two may be SC3xxx).`,
-    });
+  // Courses with their own slots (MPE): the requirement is the number of courses and how many match a level pattern; the slot
+  // labels (MPE-1..6) are only a guide, and the first slots may accept a lower level.
+  const sr = rp.slotRule;
+  if (sr) {
+    const label = shortLabel(programme.buckets.find((b) => b.id === sr.bucketId)?.label ?? sr.bucketId);
+    const count = sr.count;
+    const levelRule = sr.levels[0];
+    const emptySlots = assignment.mpeSlots.filter((s) => s.occupant === null);
+    const heldSlots = assignment.mpeSlots.filter((s) => s.occupant?.placeholder);
+    const filledSlots = assignment.mpeSlots.length - emptySlots.length;
+    const matching = levelRule ? assignment.modules.filter((m) => m.mpeSlot !== null && !m.placeholder && matchesPattern(m.code, levelRule.pattern)).length : 0;
+    const pat = levelRule ? patternLabel(levelRule.pattern) : '';
+    const levelOfPattern = levelRule ? Number(/\d/.exec(levelRule.pattern)?.[0]) : NaN;
+    const looser = levelRule ? assignment.mpeSlots.filter((s) => s.allowedLevels.some((l) => l !== levelOfPattern)) : [];
+    const looserLevels = levelRule ? [...new Set(assignment.mpeSlots.flatMap((s) => s.allowedLevels).filter((l) => l !== levelOfPattern))] : [];
+    const looserPat = levelRule && looserLevels.length > 0 ? patternLabel(atLevel(levelRule.pattern, looserLevels[0] as number)) : '';
+    const mustLine = levelRule ? ` At least ${levelRule.n} of the ${count} must be ${pat} (${matching} so far).` : '';
+    const mayLine = looser.length > 0 && looserPat ? ` The first ${word(looser.length)} may be ${looserPat}.` : '';
+    if (emptySlots.length > 0) {
+      unmet.push({
+        kind: 'mpe-slot',
+        hard: true,
+        bucketId: sr.bucketId,
+        moduleIds: [],
+        message: `${label}: ${filledSlots} of ${count} ${label} courses are planned, so ${emptySlots.length} more ${emptySlots.length === 1 ? 'is' : 'are'} needed.${mustLine}`,
+        hint: `Add ${label} courses${levelRule ? `, at least ${word(levelRule.n)} of them ${pat}` : ''}.${mayLine}`,
+      });
+    }
+    if (heldSlots.length > 0) {
+      unmet.push({
+        kind: 'open-slot',
+        hard: false,
+        bucketId: sr.bucketId,
+        moduleIds: heldSlots.map((s) => (s.occupant as { moduleId: string }).moduleId),
+        message: `${heldSlots.length} ${label} place${heldSlots.length === 1 ? ' is' : 's are'} still empty placeholders: pick the courses${levelRule ? ` (at least ${levelRule.n} of the ${count} must be ${pat}${looser.length > 0 && looserPat ? `; the first ${word(looser.length)} may be ${looserPat}` : ''})` : ''}.`,
+      });
+    }
   }
   for (const m of assignment.modules) {
     if (m.how === 'unplaced-mpe' && !m.placeholder) {
       unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} cannot count as an MPE yet. ${m.note}`, hint: 'Plan more level 4 MPEs, or choose BDE for it yourself.' });
     }
-    if (m.overridden && m.bucketId === 'bde' && m.type === 'MPE' && !assignment.mpeMet) {
+    if (m.overridden && m.bucketId !== null && m.bucketId === rp.slotRule?.spillTo && m.type === 'MPE' && !assignment.mpeMet) {
       unmet.push({ kind: 'advice', hard: false, moduleIds: [m.moduleId], message: `${m.code} is counted as BDE by your choice while the MPE slots are not all filled.` });
     }
     if (m.how === 'icc-unspecified') {
@@ -190,13 +214,23 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   unmet.sort((a, b) => Number(b.hard) - Number(a.hard));
 
   // ---- specialisations -------------------------------------------------------------------------------------
-  const sp = settings.specialisation;
-  const specRules = { minCourses: sp.minCourses, minAU: sp.minAU, maxAwarded: sp.maxAwarded, maxPassFailPerSpec: sp.maxPassFailMPEsPerSpecialisation, maxGenericPerSpec: sp.maxGenericMPEsPerSpecialisation, maxGenericTotal: sp.maxGenericMPEs };
-  const specIds = programme.specialisations.map((s) => s.id);
+  const award = rp.award;
+  const specRules = {
+    minCourses: award?.minCourses ?? 0,
+    minAU: award?.minAU ?? 0,
+    maxAwarded: award?.maxAwards ?? 0,
+    ...(award?.maxPassFailPerList !== undefined ? { maxPassFailPerSpec: award.maxPassFailPerList } : {}),
+    ...(award?.maxGenericPerList !== undefined ? { maxGenericPerSpec: award.maxGenericPerList } : {}),
+    ...(award?.maxGenericTotal !== undefined ? { maxGenericTotal: award.maxGenericTotal } : {}),
+  };
+  const lists = award?.lists ?? [];
+  const specIds = lists.map((s) => s.id);
+  // Only courses read in these buckets (MPE, BDE) can count toward an award.
+  const awardBuckets = new Set(award?.countedBuckets ?? []);
   const invalidPins: DegreeAudit['invalidPins'] = [];
   const toCourse = (m: AssignedModule): SpecCourse | null => {
     // Only courses read as MPE or BDE count.
-    if ((m.bucketId !== 'mpe' && m.bucketId !== 'bde') || m.placeholder) return null;
+    if (m.bucketId === null || !awardBuckets.has(m.bucketId) || m.placeholder) return null;
     // An exchange MPE with no NTU course is on no list: it counts only for the specialisation the student pins it to.
     const wildcard = m.exchange?.wildcard === true;
     if (!wildcard && m.specialisations.length === 0) return null;
@@ -226,7 +260,7 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   const all = assignment.modules.map(toCourse).filter((c): c is SpecCourse => c !== null);
   for (const [moduleId, specId] of Object.entries(plan.specialisationOverrides)) {
     const m = assignment.modules.find((x) => x.moduleId === moduleId);
-    if (m && !all.some((c) => c.moduleId === moduleId) && (m.bucketId === 'mpe' || m.bucketId === 'bde') && !m.exchange?.wildcard && !m.specialisations.includes(specId) && !invalidPins.some((p) => p.moduleId === moduleId)) {
+    if (m && !all.some((c) => c.moduleId === moduleId) && m.bucketId !== null && awardBuckets.has(m.bucketId) && !m.exchange?.wildcard && !m.specialisations.includes(specId) && !invalidPins.some((p) => p.moduleId === moduleId)) {
       invalidPins.push({ moduleId, code: m.code, specId });
     }
   }
@@ -237,7 +271,7 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   const considered = chosen.length > 0 ? chosen : specIds;
   const activePlan = chosen.length > 0 ? planSpecialisations(all, chosen, specRules) : suggestion;
   const nowPlan = planSpecialisations(earnedOnly, considered, specRules);
-  const specs: SpecAudit[] = programme.specialisations.map((s) => {
+  const specs: SpecAudit[] = lists.map((s) => {
     const standing = standingOf(all, s.id, specRules);
     const standingEarned = standingOf(earnedOnly, s.id, specRules);
     const inBest = activePlan.awarded.includes(s.id);
@@ -257,5 +291,5 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
     };
   });
 
-  return { totalRequired: programme.totalAU, totalEarned, totalPlanned, buckets, assignment, unmet, specs, chosen, suggestion, activePlan, nowPlan, exchangeExcluded: withEx.excluded, showingSuggestion: chosen.length === 0, chosenOverLimit: chosen.length > specRules.maxAwarded, invalidPins };
+  return { totalRequired: rp.minimumAU.get('*') ?? 0, totalEarned, totalPlanned, buckets, assignment, unmet, specs, chosen, suggestion, activePlan, nowPlan, exchangeExcluded: withEx.excluded, rules: rp, specRules, showingSuggestion: chosen.length === 0, chosenOverLimit: chosen.length > specRules.maxAwarded, invalidPins };
 }

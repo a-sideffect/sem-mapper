@@ -1,4 +1,4 @@
-import { projectCGPA, roundCgpa } from '../honours';
+import { honoursRules, projectCGPA, roundCgpa } from '../honours';
 import { orderTerms } from '../plan/termOrder';
 import { makeResult, type Rule } from './Rule';
 
@@ -14,7 +14,8 @@ export const honoursStandingRule: Rule = {
   scope: 'audit',
   description: 'The projected CGPA reaches a classification (bands are set in Settings).',
   evaluate(ctx) {
-    const bands = ctx.settings.honours.bands;
+    const hr = honoursRules(ctx.programme, ctx.settings);
+    const bands = hr.bands;
     if (bands.length === 0) {
       return [makeResult(ID, 'warn', 'No honours bands are set, so no classification can be shown.', { fixHint: 'Enter the bands in Settings.' })];
     }
@@ -27,7 +28,7 @@ export const honoursStandingRule: Rule = {
       return [makeResult(ID, 'warn', `Projected CGPA ${cgpa} is below the lowest class (${lowest.label}, ${lowest.minCGPA.toFixed(2)}).`, { fixHint: 'See "what it takes" for the average you need on the remaining modules.' })];
     }
     const cls = scenario.classification;
-    const hd = cls.highestDistinction === 'unknown' && scenario.cgpa >= ctx.settings.honours.highestDistinction.minCGPA ? ' Highest Distinction also needs the FYP grade, which is not decided yet.' : '';
+    const hd = cls.highestDistinction === 'unknown' && hr.highestDistinction !== null && scenario.cgpa >= hr.highestDistinction.minCGPA ? ' Highest Distinction also needs the FYP grade, which is not decided yet.' : '';
     return [makeResult(ID, 'pass', `Projected CGPA ${cgpa}: ${cls.band?.label ?? 'no class'}.${hd}`)];
   },
 };

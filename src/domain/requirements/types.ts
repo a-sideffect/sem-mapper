@@ -37,13 +37,43 @@ export interface CourseFact {
   /** Specialisation (award list) ids this course may count for. Optional: derived from the award lists when absent. */
   specs?: readonly string[];
   pinned?: string;
+  /** The bucket this course came from when the audit already moved it to another one (a spilled extra course). */
+  spilledFrom?: string;
   passFail?: boolean;
   generic?: boolean;
+}
+
+/** A semester as the requirements see it. */
+export interface TermFact {
+  id: string;
+  kind: TermKind;
+  mode: TermMode;
+  label: string;
+  slot?: RegularSlot;
+  /** 0-based position among the regular terms; null in a special term. */
+  regularIndex: number | null;
+  /** Codes of exchange host modules mapped to this term. */
+  hostCodes: string[];
+  /** Marked as an exchange semester, or holding host modules. */
+  isExchange: boolean;
+  /** Marked as an internship semester, or holding the internship module. */
+  isInternship: boolean;
+}
+
+/** One finding of a template that reports several things at once (a list in `detail.issues`). */
+export interface RequirementIssue {
+  severity: 'warn' | 'fail';
+  message: string;
+  fixHint?: string;
+  courseIds: string[];
+  termIds: string[];
 }
 
 /** Everything a template may read. Pure data, no plan or programme objects. */
 export interface RequirementContext {
   courses: readonly CourseFact[];
+  /** Semesters, in schedule order. Only the term constraints need them. */
+  terms?: readonly TermFact[];
   /** Leaf bucket ids at or under a bucket id ('*' means every bucket). */
   leavesOf(bucketId: string): readonly string[];
   /** CGPA used for honours, rounded by the caller. null when no graded module exists. */

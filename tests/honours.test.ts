@@ -3,7 +3,7 @@ import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/c
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
-import { classify, fypGrade, gradeFor, projectCGPA, roundCgpa, whatItTakes } from '../src/domain/honours';
+import { classify, fypGrade, gradeFor, honoursRules, projectCGPA, roundCgpa, whatItTakes } from '../src/domain/honours';
 import { emptyPlan } from '../src/domain/plan/edit';
 import { orderTerms } from '../src/domain/plan/termOrder';
 import { createRuleContext } from '../src/domain/rules/Rule';
@@ -11,18 +11,21 @@ import { createDefaultRegistry } from '../src/domain/rules/registrations';
 import type { Grade, HonoursBand, ModuleDef, Plan, PlanModule, Settings, Term } from '../src/domain/model';
 
 const settings = builtInProgramme.defaults;
-const bands = settings.honours.bands;
+const hr = honoursRules(builtInProgramme, settings);
+const bands = hr.bands;
+const bandsOf = (s: Settings) => honoursRules(builtInProgramme, s).bands;
 let uid = 0;
 const mod = (code: string, over: Partial<PlanModule> = {}): PlanModule => ({ id: `h${++uid}-${code}`, code, title: code, au: 3, type: 'Core', gradingType: 'letter', status: 'planned', ...over });
 const done = (code: string, grade: Grade, au = 3, over: Partial<PlanModule> = {}) => mod(code, { status: 'completed', grade, au, ...over });
 const plan = (slot: 'Y1S1' | 'Y4S1' | 'Y4S2', ...modules: PlanModule[]): Term => ({ id: `t-${slot}`, kind: 'regular', slot, label: slot, mode: 'normal', overloadApproved: false, overloadCap: null, modules });
 const fyp = (part: number, au = 4, over: Partial<PlanModule> = {}) => mod('QA4079', { part, au, ...over });
-const withS = (honours: Partial<Settings['honours']>): Settings => ({ ...settings, honours: { ...settings.honours, ...honours } });
+/** The student's edit to the honours bands, as the requirement override the Settings screen saves. */
+const withS = (honours: { bands: HonoursBand[] }): Settings => ({ ...settings, requirementOverrides: { 'honours-bands': { bands: honours.bands } } });
 
 describe('the confirmed honours bands', () => {
   it('ship as the student confirmed them', () => {
     expect(bands.map((b) => [b.label, b.minCGPA])).toEqual([['Highest Distinction', 4.5], ['Distinction', 4.0], ['Merit', 3.5], ['Honours', 3.0], ['Pass', 2.0]]);
-    expect(settings.honours.highestDistinction).toEqual({ minCGPA: 4.5, minFypGrade: 'B+' });
+    expect(hr.highestDistinction).toEqual({ minCGPA: 4.5, minFypGrade: 'B+' });
   });
 });
 
@@ -70,7 +73,7 @@ describe('classification', () => {
   const okFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'A-', 4, { part: 2 }))], builtInProgramme);
   const lowFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'C', 4, { part: 2 }))], builtInProgramme);
   const partFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }))], builtInProgramme);
-  const cls = (cgpa: number | null, f: ReturnType<typeof fypGrade> | null = okFyp) => classify(cgpa, bands, settings.honours, f);
+  const cls = (cgpa: number | null, f: ReturnType<typeof fypGrade> | null = okFyp) => classify(cgpa, bands, hr.highestDistinction, f);
 
   it('puts a CGPA in the highest band it reaches, at the boundaries', () => {
     expect(cls(4.5)?.band?.label).toBe('Highest Distinction');
@@ -106,10 +109,10 @@ describe('classification', () => {
   it('exactly B+ is enough (4.0), and the thresholds come from settings', () => {
     const exact = fypGrade([plan('Y4S1', done('QA4079', 'B+', 4, { part: 1 }), done('QA4079', 'B+', 4, { part: 2 }))], builtInProgramme);
     expect(cls(4.6, exact).highestDistinction).toBe('yes');
-    expect(classify(4.6, bands, { ...settings.honours, highestDistinction: { minCGPA: 4.5, minFypGrade: 'A-' } }, exact).highestDistinction).toBe('no');
+    expect(classify(4.6, bands, { minCGPA: 4.5, minFypGrade: 'A-' }, exact).highestDistinction).toBe('no');
     const custom: HonoursBand[] = [{ label: 'Gold', minCGPA: 3 }, { label: 'Silver', minCGPA: 2 }];
-    expect(classify(2.5, custom, { ...settings.honours, bands: custom }, null).band?.label).toBe('Silver');
-    expect(classify(2.5, [], settings.honours, null).band).toBeNull();
+    expect(classify(2.5, custom, hr.highestDistinction, null).band?.label).toBe('Silver');
+    expect(classify(2.5, [], hr.highestDistinction, null).band).toBeNull();
   });
 });
 
@@ -228,7 +231,7 @@ describe('what it takes', () => {
     plan('Y1S1', done('AA1000', 'A', 3), done('AA1001', 'B', 4)), // 29 points over 7 AU
     plan('Y4S2', mod('BB1000'), mod('BB1001'), mod('BB1002', { au: 4 })), // 10 AU still to be graded
   ];
-  const rows = (s: Settings = settings) => whatItTakes(terms(), s);
+  const rows = (s: Settings = settings) => whatItTakes(terms(), bandsOf(s));
 
   it('works out the average needed on the remaining graded AU for each class (hand-computed)', () => {
     const r = rows();
@@ -259,8 +262,8 @@ describe('what it takes', () => {
     expect(by).toMatchObject({ 'Highest Distinction': 'reach', Distinction: 'keep' });
     // 15.5 / 4 = 3.875 shows as 3.88: a class at 3.88 is already reached ("keep"); one at 3.89 is not ("reach")
     const near: Term[] = [plan('Y1S1', done('AA1000', 'A', 1), done('AA1001', 'B', 1), done('AA1002', 'B', 1), done('AA1003', 'B', 1)), plan('Y4S2', mod('BB1'))];
-    const modes = (min: number) => whatItTakes(near, withS({ bands: [{ label: 'X', minCGPA: min }] })).rows[0]?.mode;
-    expect(whatItTakes(near, settings).current).toBe(3.875);
+    const modes = (min: number) => whatItTakes(near, bandsOf(withS({ bands: [{ label: 'X', minCGPA: min }] }))).rows[0]?.mode;
+    expect(whatItTakes(near, bands).current).toBe(3.875);
     expect(modes(3.88)).toBe('keep');
     expect(modes(3.89)).toBe('reach');
   });
@@ -274,7 +277,7 @@ describe('what it takes', () => {
 
   it('with nothing left to grade the CGPA is what it is', () => {
     const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3), done('AA1001', 'B', 4))];
-    const r = whatItTakes(t, settings);
+    const r = whatItTakes(t, bands);
     expect(r.remainingAU).toBe(0);
     expect(r.rows.find((x) => x.band.label === 'Distinction')).toMatchObject({ outcome: 'secured', required: null });
     expect(r.rows.find((x) => x.band.label === 'Highest Distinction')).toMatchObject({ outcome: 'impossible', required: null });
@@ -282,7 +285,7 @@ describe('what it takes', () => {
 
   it('counts only planned letter-graded modules as remaining (pass/fail and exchange are not graded)', () => {
     const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3)), plan('Y4S2', mod('BB1000'), mod('CSL', { gradingType: 'pass-fail', au: 3 }))];
-    expect(whatItTakes(t, settings).remainingAU).toBe(3);
+    expect(whatItTakes(t, bands).remainingAU).toBe(3);
   });
 
   it('no bands, no rows', () => {

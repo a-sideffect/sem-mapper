@@ -156,7 +156,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
       <section className="card">
         <h2>Start your plan</h2>
         <p className="hint">
-          Lay out your degree semester by semester. Start from the recommended CE schedule, begin with empty semesters, or import what you have already
+          Lay out your degree semester by semester. Start from the recommended {programme.name} schedule, begin with empty semesters, or import what you have already
           taken.
         </p>
         <div className="row" style={{ marginTop: 12 }}>

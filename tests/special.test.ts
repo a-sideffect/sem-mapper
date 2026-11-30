@@ -7,6 +7,7 @@ import { buildDegreeAudit, planSpecialisations, type SpecCourse } from '../src/d
 import { addExchangeMapping, removeExchangeMapping, setTermMode, updateExchangeMapping, validateExchangeInput, type ExchangeInput } from '../src/domain/exchange/edit';
 import { withExchangeModules } from '../src/domain/exchange/effective';
 import { emptyPlan } from '../src/domain/plan/edit';
+import { fillFromTemplate } from '../src/domain/plan/template';
 import { PlanEditError, moveModule, removeTerm } from '../src/domain/plan/planEdit';
 import { orderTerms } from '../src/domain/plan/termOrder';
 import { validatePlan } from '../src/domain/plan/validate';
@@ -231,7 +232,7 @@ describe('specialisation limits on exchange courses', () => {
     const five = ['QA4000', 'QA4001', 'QA4002', 'QA4003', 'QA4061'];
     const p = withEx(p0, five.map((code) => ex(t, { hostCode: code, target: { kind: 'equivalent', code } })));
     await init();
-    const free = buildDegreeAudit({ plan: p, terms: orderTerms(p.terms), catalogue, programme: builtInProgramme, settings: { ...settings, specialisation: { ...settings.specialisation, maxPassFailMPEsPerSpecialisation: 99 } } });
+    const free = buildDegreeAudit({ plan: p, terms: orderTerms(p.terms), catalogue, programme: builtInProgramme, settings: { ...settings, requirementOverrides: { specialisations: { maxPassFailPerList: 99 } } } });
     expect(free.specs.find((s) => s.id === 'ai')?.achievable).toBe(true);
     const limited = await audit(p); // default: at most 2 pass/fail MPEs per specialisation
     expect(limited.specs.find((s) => s.id === 'ai')?.achievable).toBe(false);
@@ -283,8 +284,24 @@ describe('rule: internship term', () => {
 describe('rule: CSL', () => {
   const cslOf = (p: Plan) => p.terms.flatMap((t) => t.modules.filter((m) => m.type === 'ICC' && m.part !== undefined && m.code === '').map((m) => ({ m, t })));
 
-  it('the recommended schedule passes (part 1 in Y2S2 with 3 AU, part 2 in Y3S1 with 0 AU)', async () => {
-    expect(severities(await run(await tpl(), 'csl-parts'))).toEqual(['pass']);
+  it('the recommended schedule passes (part 1 in Y2S2 with 0 AU, part 2 in Y3S1 with all 3 AU)', async () => {
+    const p = await tpl();
+    expect(cslOf(p).map((c) => [c.t.slot, c.m.part, c.m.au])).toEqual([['Y2S2', 1, 0], ['Y3S1', 2, 3]]);
+    expect(severities(await run(p, 'csl-parts'))).toEqual(['pass']);
+  });
+
+  it('the counted part is a programme setting: Part 1 gives 3/0, and a plan built for one setting warns under the other', async () => {
+    const part1: Settings = { ...settings, requirementOverrides: { csl: { countedInPart: 1 } } };
+    const p = await tpl(); // built with the default (part 2)
+    const r = await run(p, 'csl-parts', part1);
+    expect(r.map((x) => x.message)).toEqual([
+      'CSL part 1 should be 3 AU (all 3 AU count in part 1 and part 2 is 0 AU), but it is 0.',
+      'CSL part 2 should be 0 AU (all 3 AU count in part 1 and part 2 is 0 AU), but it is 3.',
+    ]);
+    // a schedule filled in under the Part 1 setting puts the AU in part 1 and passes
+    const built = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, {}, ids(), part1).plan;
+    expect(cslOf(built).map((c) => [c.m.part, c.m.au])).toEqual([[1, 3], [2, 0]]);
+    expect(severities(await run(built, 'csl-parts', part1))).toEqual(['pass']);
   });
 
   it('part 2 must be in the very next regular semester; special terms in between are skipped', async () => {
@@ -314,9 +331,9 @@ describe('rule: CSL', () => {
 
   it('checks the AU split and that both parts exist', async () => {
     const p = await tpl();
-    const [p1] = cslOf(p);
-    const wrong = withTerm(p, 'Y2S2', (t) => ({ ...t, modules: t.modules.map((m) => (m.id === p1!.m.id ? { ...m, au: 2 } : m)) }));
-    expect((await run(wrong, 'csl-parts'))[0]?.message).toBe('CSL part 1 should be 3 AU (all 3 AU count in part 1 and part 2 is 0 AU), but it is 2.');
+    const [, p2] = cslOf(p);
+    const wrong = withTerm(p, 'Y3S1', (t) => ({ ...t, modules: t.modules.map((m) => (m.id === p2!.m.id ? { ...m, au: 2 } : m)) }));
+    expect((await run(wrong, 'csl-parts'))[0]?.message).toBe('CSL part 2 should be 3 AU (all 3 AU count in part 2 and part 1 is 0 AU), but it is 2.');
     const noPart2 = withTerm(p, 'Y3S1', (t) => ({ ...t, modules: t.modules.filter((m) => !(m.type === 'ICC' && m.part === 2)) }));
     expect((await run(noPart2, 'csl-parts'))[0]?.message).toBe('CSL part 2 is missing.');
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { builtInCatalogueFile as cat, builtInProgramme as prog } from '../src/infra/builtin/ce2025';
 import { MODULE_TYPES, REGULAR_SLOTS, type BucketDef, type ModuleDef, type TemplateItem } from '../src/domain/model';
+import { ruleParams } from '../src/domain/requirements';
 
 // Expected values below are typed in by hand FROM THE SPREADSHEETS (AY2025_CE.xlsx summary table and TOTAL rows,
 // AY25_CE_CSC_Specialisation.xlsx lists), independently of the extractor, so a wrong extraction fails here.
@@ -236,20 +237,15 @@ describe('programme: default settings', () => {
   it('carries the rule thresholds from the brief and the sheets', () => {
     expect(d.auCapPerTerm).toBe(24);
     expect(d.auCapPerSpecialTerm).toBeNull(); // blank on purpose: the student fills it in
-    expect(d.mpe).toEqual({ count: 6, minLevel4000: 4 });
-    expect(d.specialisation).toEqual({
-      minCourses: 5,
-      minAU: 15,
-      maxAwarded: 2,
-      maxGenericMPEs: 2,
-      maxGenericMPEsPerSpecialisation: 1,
-      maxPassFailMPEsPerSpecialisation: 2,
-    });
+    // MPE, specialisation and honours numbers are requirement parameters in v2, not settings
+    const rp = ruleParams(prog, {});
+    expect(rp.slotRule).toMatchObject({ bucketId: 'mpe', count: 6, levels: [{ pattern: 'QA4*', n: 4 }], spillTo: 'bde' });
+    expect(rp.award).toMatchObject({ minCourses: 5, minAU: 15, maxAwards: 2, noDoubleCount: true, maxGenericTotal: 2, maxGenericPerList: 1, maxPassFailPerList: 2 });
     expect(d.fgo.allowances.map((a) => [a.id, a.types, a.capAU])).toEqual([
       ['fgo1', ['Core', 'MPE', 'ICC'], 12],
       ['fgo2', ['BDE', 'General'], 12],
     ]);
-    expect(d.honours.highestDistinction).toEqual({ minCGPA: 4.5, minFypGrade: 'B+' });
+    expect(ruleParams(prog, {}).honours.distinction).toEqual({ minCGPA: 4.5, moduleCode: 'QA4079', minGrade: 'B+' });
     expect(d.backups.keep).toBe(10);
     expect(d.typeOverrides).toEqual({}); // the sheet (updated Oct 2026) is authoritative: QA1003 is Professional Series
   });
@@ -260,7 +256,7 @@ describe('programme: default settings', () => {
   });
 
   it('ships the honours bands the student confirmed, highest first', () => {
-    expect(d.honours.bands).toEqual([
+    expect(ruleParams(prog, {}).honours.bands).toEqual([
       { label: 'Highest Distinction', minCGPA: 4.5 },
       { label: 'Distinction', minCGPA: 4.0 },
       { label: 'Merit', minCGPA: 3.5 },

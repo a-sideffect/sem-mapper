@@ -1,15 +1,30 @@
-import type { BucketDef, CatalogueFile, ModuleDef, Programme, ProgrammeRecord, SlotDef } from '../model';
+import type { BucketDef, CatalogueFile, HonoursBand, ModuleDef, Programme, ProgrammeRecord, Settings, SlotDef } from '../model';
 import { PROGRAMME_SCHEMA_VERSION } from '../model';
 import type { RequirementInstance } from '../requirements/types';
 
-/** The v1 programme file: everything in Programme except the two v2 additions. */
-export type ProgrammeV1 = Omit<Programme, 'slots' | 'requirements' | 'schemaVersion'> & { schemaVersion: number };
+/** The v1 settings defaults: v2 Settings plus the three groups that became requirement parameters. */
+export type SettingsV1 = Omit<Settings, 'requirementOverrides'> & {
+  mpe: { count: number; minLevel4000: number };
+  specialisation: { minCourses: number; minAU: number; maxAwarded: number; maxGenericMPEs: number; maxGenericMPEsPerSpecialisation: number; maxPassFailMPEsPerSpecialisation: number };
+  honours: { bands: HonoursBand[]; highestDistinction: { minCGPA: number; minFypGrade: string } };
+};
+
+/** The v1 programme file: everything in Programme except the v2 additions, with v1 settings defaults. */
+export type ProgrammeV1 = Omit<Programme, 'slots' | 'requirements' | 'schemaVersion' | 'defaults'> & { schemaVersion: number; defaults: SettingsV1 };
 
 function walk(buckets: readonly BucketDef[], visit: (b: BucketDef) => void): void {
   for (const b of buckets) {
     visit(b);
     if (b.children) walk(b.children, visit);
   }
+}
+
+function findLabel(buckets: readonly BucketDef[], id: string): string {
+  let found = id;
+  walk(buckets, (b) => {
+    if (b.id === id) found = b.label;
+  });
+  return found;
 }
 
 /** The letters before the digits of the most common MPE-list code (SC for SC4015), used to write a level pattern like SC4*. */
@@ -74,14 +89,16 @@ export function requirementsFromV1(p: ProgrammeV1, modules: readonly ModuleDef[]
     },
   });
   const i = p.special.internship;
-  out.push({ id: 'internship', template: 'termConstraint', label: 'Professional internship', params: { kind: 'exclusive-term', code: i.code, requireLetterGrade: i.graded, allowedTermKinds: i.allowedTermKinds } });
+  out.push({ id: 'internship', template: 'termConstraint', label: 'Professional internship', params: { kind: 'exclusive-term', name: 'the internship', code: i.code, requireLetterGrade: i.graded, allowedTermKinds: i.allowedTermKinds } });
   const csl = p.special.csl;
-  // v1 counts all CSL AU in part 1. v2 makes this a programme setting (default part 2); that change comes with the rule engine move.
+  const cslBucketLabel = findLabel(p.buckets, p.typeMap['CSL']?.bucketId ?? 'icc.csl');
+  const cslName = /\(([^)]+)\)\s*$/.exec(cslBucketLabel)?.[1] ?? cslBucketLabel;
+  // v1 counted all CSL AU in part 1. v2 makes it a setting (requirement "csl", parameter countedInPart); the default is part 2.
   out.push({
     id: 'csl',
     template: 'termConstraint',
     label: 'Community Service Learning',
-    params: { kind: 'consecutive-parts', bucket: p.typeMap['CSL']?.bucketId ?? 'icc.csl', partCount: csl.parts.length, totalAU: csl.totalAU, countedInPart: 1, forbiddenModes: ['internship', 'exchange'], regularOnly: true },
+    params: { kind: 'consecutive-parts', name: cslName, bucket: p.typeMap['CSL']?.bucketId ?? 'icc.csl', partCount: csl.parts.length, totalAU: csl.totalAU, countedInPart: 2, forbiddenModes: ['internship', 'exchange'], regularOnly: true },
   });
   out.push({ id: 'fyp', template: 'termConstraint', label: 'Final year project', params: { kind: 'fixed-slots', code: p.special.fyp.code, parts: p.special.fyp.parts.map((x) => ({ slot: x.slot, au: x.au })) } });
   out.push({ id: 'honours-bands', template: 'honoursBand', label: 'Honours', params: { bands: d.honours.bands.map((b) => ({ label: b.label, minCGPA: b.minCGPA })) } });
@@ -99,8 +116,10 @@ export function requirementsFromV1(p: ProgrammeV1, modules: readonly ModuleDef[]
  * can produce the programme from the user's files, this is only needed to read older data.
  */
 export function programmeFromV1(v1: ProgrammeV1, catalogue: Pick<CatalogueFile, 'modules'>): ProgrammeRecord {
+  const { mpe: _mpe, specialisation: _spec, honours: _honours, ...defaults } = v1.defaults;
   const programme: Programme = {
     ...v1,
+    defaults: { ...defaults, requirementOverrides: {} },
     schemaVersion: PROGRAMME_SCHEMA_VERSION,
     slots: slotsFromTemplate(v1),
     requirements: requirementsFromV1(v1, catalogue.modules),

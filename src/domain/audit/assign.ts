@@ -1,6 +1,7 @@
 import type { ExchangeInfo } from '../exchange/effective';
 import type { BucketDef, ModuleDef, Programme, Term } from '../model';
 import { levelOfCode } from '../plan/moduleInput';
+import { patternLabel, ruleParams } from '../requirements/resolve';
 import { selectCountable, type CountState, type IgnoredModule } from './courses';
 
 /** How a module came to be in its bucket. */
@@ -73,6 +74,63 @@ export function leafBucketIds(buckets: readonly BucketDef[]): string[] {
 
 const levelOf = (code: string, def: ModuleDef | undefined): number | null => def?.level ?? levelOfCode(code);
 
+/** A bucket label without its trailing abbreviation: "Care, Serve, Learn (CSL)" becomes "Care, Serve, Learn". */
+export const plainLabel = (label: string): string => label.replace(/\s*\([^)]*\)\s*$/, '');
+/** The abbreviation in a bucket label when it has one: "Major Prescribed Electives (MPE)" becomes "MPE"; otherwise the label. */
+export const shortLabel = (label: string): string => /\(([^)]+)\)\s*$/.exec(label)?.[1] ?? label;
+
+function findBucket(buckets: readonly BucketDef[], id: string): BucketDef | undefined {
+  for (const b of buckets) {
+    if (b.id === id) return b;
+    const hit = b.children ? findBucket(b.children, id) : undefined;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+function parentOf(buckets: readonly BucketDef[], id: string): BucketDef | undefined {
+  for (const b of buckets) {
+    if (b.children?.some((c) => c.id === id)) return b;
+    const hit = b.children ? parentOf(b.children, id) : undefined;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/** Which bucket each kind of module counts in, read from the programme's type table (never hardcoded). */
+function typeBuckets(programme: Programme): { core: string | null; bde: string | null; mpe: string | null } {
+  const of = (type: string) => Object.values(programme.typeMap).find((t) => t.type === type)?.bucketId ?? null;
+  return { core: of('Core'), bde: of('BDE'), mpe: of('MPE') };
+}
+
+const ANY_LEVEL = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** The buckets that play a part in the rules, found from the programme's own data (type table, requirements, bucket tree). */
+export interface BucketRoles {
+  core: string | null;
+  bde: string | null;
+  /** The bucket with its own course slots (MPE). */
+  slotted: string | null;
+  /** Where the multi-part community service module counts (CSL). */
+  csl: string | null;
+  /** The ICC sub-buckets that hold catalogue modules (Common Core, Professional Series), without the CSL one. */
+  iccParts: string[];
+}
+
+export function bucketRoles(programme: Programme): BucketRoles {
+  const tb = typeBuckets(programme);
+  const csl = ruleParams(programme, {}).csl?.bucket ?? null;
+  const iccLeaf = csl ?? Object.values(programme.typeMap).find((t) => t.type === 'ICC')?.bucketId ?? null;
+  const parent = iccLeaf ? parentOf(programme.buckets, iccLeaf) : undefined;
+  return {
+    core: tb.core,
+    bde: tb.bde,
+    slotted: programme.slots.find((s) => s.kind === 'mpe')?.bucketId ?? tb.mpe,
+    csl,
+    iccParts: parent ? leafBucketIds([parent]).filter((id) => id !== csl) : [],
+  };
+}
+
 /**
  * Puts every counted module in a bucket.
  *  1. A bucket the student chose for a module always wins.
@@ -86,7 +144,17 @@ export function assignBuckets(input: AssignInput): Assignment {
   const { terms, catalogue, programme } = input;
   const leaves = new Set(leafBucketIds(programme.buckets));
   const { counted, ignored } = selectCountable(terms);
-  const slots: MpeSlotState[] = programme.mpe.slots.map((s) => ({ slotId: s.id, allowedLevels: s.allowedLevels, occupant: null }));
+  const slots: MpeSlotState[] = programme.slots.filter((s) => s.kind === 'mpe').map((s) => ({ slotId: s.id, allowedLevels: s.allowedLevels ?? ANY_LEVEL, occupant: null }));
+  const rp = ruleParams(programme, {});
+  const tb = typeBuckets(programme);
+  const slotBucket = programme.slots.find((s) => s.kind === 'mpe')?.bucketId ?? tb.mpe;
+  const spillBucket = rp.slotRule?.spillTo ?? tb.bde;
+  const cslBucket = rp.csl?.bucket ?? null;
+  // ICC modules whose sub-bucket is unknown count toward the parent of the ICC sub-buckets.
+  const iccType = Object.values(programme.typeMap).find((t) => t.type === 'ICC');
+  const iccParent = (cslBucket ?? iccType?.bucketId) ? parentOf(programme.buckets, (cslBucket ?? iccType?.bucketId) as string)?.id ?? null : null;
+  const levelPattern = patternLabel(rp.slotRule?.levels[0]?.pattern ?? 'level 4');
+  const labelOf = (id: string) => plainLabel(findBucket(programme.buckets, id)?.label ?? id);
 
   const out: AssignedModule[] = [];
   const mpePool: { a: AssignedModule; level: number | null }[] = [];
@@ -119,7 +187,7 @@ export function assignBuckets(input: AssignInput): Assignment {
     if (forced !== undefined && leaves.has(forced)) {
       base.overridden = true;
       base.how = 'override';
-      if (forced === 'mpe') {
+      if (forced === slotBucket) {
         base.note = 'You chose MPE for this module.';
         mpePool.push({ a: base, level: base.level });
       } else {
@@ -131,11 +199,11 @@ export function assignBuckets(input: AssignInput): Assignment {
     }
     switch (m.type) {
       case 'Core':
-        base.bucketId = 'core';
+        base.bucketId = tb.core;
         base.note = 'Core module.';
         break;
       case 'BDE':
-        base.bucketId = 'bde';
+        base.bucketId = tb.bde;
         base.note = 'Broadening and deepening elective.';
         break;
       case 'MPE':
@@ -143,15 +211,15 @@ export function assignBuckets(input: AssignInput): Assignment {
         break;
       case 'ICC': {
         const b = def?.bucketId;
-        if (b && b.startsWith('icc.') && leaves.has(b)) {
+        if (b && leaves.has(b) && iccParent !== null && parentOf(programme.buckets, b)?.id === iccParent) {
           base.bucketId = b;
           base.how = 'catalogue';
-          base.note = `Interdisciplinary Collaborative Core, ${b === 'icc.common' ? 'Common Core' : b === 'icc.professional' ? 'Professional Series' : 'Care, Serve, Learn'}.`;
-        } else if (m.part !== undefined && !def) {
-          base.bucketId = 'icc.csl';
-          base.note = 'Care, Serve, Learn (a multi-part ICC module that is not in the catalogue).';
+          base.note = `${labelOf(iccParent)}, ${labelOf(b)}.`;
+        } else if (m.part !== undefined && !def && cslBucket !== null) {
+          base.bucketId = cslBucket;
+          base.note = `${labelOf(cslBucket)} (a multi-part ICC module that is not in the catalogue).`;
         } else {
-          base.bucketId = 'icc';
+          base.bucketId = iccParent;
           base.how = 'icc-unspecified';
           base.note = 'ICC, but it is not known whether it is Common Core, Professional Series or CSL. Choose one to count it there.';
         }
@@ -159,7 +227,7 @@ export function assignBuckets(input: AssignInput): Assignment {
       }
       default:
         // General modules are unrestricted electives, which are BDE.
-        base.bucketId = 'bde';
+        base.bucketId = tb.bde;
         base.how = 'general';
         base.note = 'General (an unrestricted elective): counts as BDE.';
     }
@@ -173,7 +241,7 @@ export function assignBuckets(input: AssignInput): Assignment {
   const holders = ordered.filter((p) => p.a.placeholder);
   const fill = (p: { a: AssignedModule }, slot: MpeSlotState, placeholder: boolean) => {
     slot.occupant = { moduleId: p.a.moduleId, code: p.a.code, title: p.a.title, au: p.a.au, state: p.a.state, placeholder };
-    p.a.bucketId = 'mpe';
+    p.a.bucketId = slotBucket;
     p.a.how = 'mpe-slot';
     p.a.mpeSlot = slot.slotId;
     p.a.note = placeholder ? `Empty slot, held for ${slot.slotId}.` : p.a.exchange ? `Exchange module: fills ${slot.slotId}.` : `Fills ${slot.slotId}.`;
@@ -210,7 +278,7 @@ export function assignBuckets(input: AssignInput): Assignment {
   for (const p of ordered) {
     if (placed.has(p.a.moduleId)) continue;
     if (mpeMet) {
-      p.a.bucketId = 'bde';
+      p.a.bucketId = spillBucket;
       p.a.how = 'mpe-spill';
       p.a.note = 'An extra MPE: all MPE slots are filled, so it counts as BDE.';
     } else {
@@ -219,7 +287,7 @@ export function assignBuckets(input: AssignInput): Assignment {
       p.a.note = p.a.placeholder
         ? 'An empty MPE slot with no place to go yet.'
         : p.level === 3
-          ? 'Level 3: the level 3 MPE slots are taken, and the rest need level 4 (SC4xxx). Extras count as BDE only once every MPE slot is filled.'
+          ? `Level 3: the level 3 MPE slots are taken, and the rest need level 4 (${levelPattern}). Extras count as BDE only once every MPE slot is filled.`
           : p.level === 4
             ? 'Cannot fill a slot yet.'
             : 'Its level does not fit any MPE slot (they take level 3 or 4).';

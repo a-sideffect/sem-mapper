@@ -307,9 +307,9 @@ describe('term order, grade edits and settings', () => {
   it('resolveSettings overlays nested overrides on the programme defaults without changing either', () => {
     const d = builtInProgramme.defaults;
     const before = JSON.stringify(d);
-    const s = resolveSettings(d, { auCapPerTerm: 26, specialisation: { minAU: 12 }, theme: 'dark' });
+    const s = resolveSettings(d, { auCapPerTerm: 26, requirementOverrides: { specialisations: { minAU: 12 } }, theme: 'dark' });
     expect(s.auCapPerTerm).toBe(26);
-    expect(s.specialisation).toEqual({ ...d.specialisation, minAU: 12 });
+    expect(s.requirementOverrides).toEqual({ specialisations: { minAU: 12 } });
     expect(s.fgo).toEqual(d.fgo);
     expect(s.theme).toBe('dark');
     expect(JSON.stringify(d)).toBe(before);
@@ -317,8 +317,8 @@ describe('term order, grade edits and settings', () => {
   });
 
   it('mergeOverrides merges nested objects and replaces lists', () => {
-    expect(mergeOverrides({ specialisation: { minAU: 12 }, theme: 'dark' }, { specialisation: { minCourses: 4 }, theme: null })).toEqual({
-      specialisation: { minAU: 12, minCourses: 4 },
+    expect(mergeOverrides({ requirementOverrides: { specialisations: { minAU: 12 } }, theme: 'dark' }, { requirementOverrides: { specialisations: { minCourses: 4 } }, theme: null })).toEqual({
+      requirementOverrides: { specialisations: { minAU: 12, minCourses: 4 } },
       theme: null,
     });
   });
@@ -333,7 +333,7 @@ describe('term order, grade edits and settings', () => {
     expect(after.overrides).toEqual({ theme: 'dark', auCapPerTerm: 27 });
     expect(after.revision).toBe(2);
     expect(after.effective.auCapPerTerm).toBe(27);
-    expect(after.effective.mpe).toEqual(builtInProgramme.defaults.mpe);
+    expect(after.effective.requirementOverrides).toEqual({});
   });
 });
 

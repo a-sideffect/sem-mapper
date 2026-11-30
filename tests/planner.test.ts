@@ -26,6 +26,7 @@ import {
   upsertManualModule,
 } from '../src/domain/plan/planEdit';
 import { fillFromTemplate } from '../src/domain/plan/template';
+import { ruleParams } from '../src/domain/requirements';
 import { orderTerms } from '../src/domain/plan/termOrder';
 import { validatePlan } from '../src/domain/plan/validate';
 import { createRuleContext, makeResult, type Rule } from '../src/domain/rules/Rule';
@@ -369,7 +370,8 @@ describe('recommended schedule', () => {
     const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
     const slots = fill.plan.terms.flatMap((t) => t.modules.filter((m) => m.code === ''));
     const csl = slots.filter((m) => m.title.startsWith('Care, Serve, Learn'));
-    expect(csl.map((m) => [m.part, m.au, m.gradingType])).toEqual([[1, 3, 'pass-fail'], [2, 0, 'pass-fail']]);
+    // v2: all 3 CSL AU count in part 2 by default (a programme setting), where v1 counted them in part 1.
+    expect(csl.map((m) => [m.part, m.au, m.gradingType])).toEqual([[1, 0, 'pass-fail'], [2, 3, 'pass-fail']]);
     expect(slots.filter((m) => m.type === 'MPE' || m.type === 'BDE').every((m) => m.gradingType === 'letter')).toBe(true);
   });
 
@@ -383,7 +385,7 @@ describe('recommended schedule', () => {
   it('makes empty placeholder slots for electives and CSL, and splits the FYP into two parts', () => {
     const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
     const y3s1 = fill.plan.terms.find((t) => t.slot === 'Y3S1')?.modules ?? [];
-    expect(y3s1.filter((m) => m.code === '').map((m) => [m.type, m.au, m.part ?? null])).toEqual([['MPE', 3, null], ['MPE', 3, null], ['BDE', 3, null], ['BDE', 3, null], ['ICC', 0, 2]]);
+    expect(y3s1.filter((m) => m.code === '').map((m) => [m.type, m.au, m.part ?? null])).toEqual([['MPE', 3, null], ['MPE', 3, null], ['BDE', 3, null], ['BDE', 3, null], ['ICC', 3, 2]]);
     const fyp = fill.plan.terms.flatMap((t) => t.modules.filter((m) => m.code === 'QA4079').map((m) => [t.slot, m.part, m.au]));
     expect(fyp).toEqual([['Y4S1', 1, 4], ['Y4S2', 2, 4]]);
   });
@@ -479,7 +481,7 @@ describe('rules', () => {
   }
 
   it('registers both rules, in order, with unique ids', () => {
-    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness', 'bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'internship-term', 'csl-parts', 'fyp-parts', 'exchange-last-semester', 'exchange-eligibility', 'exchange-limits', 'honours-standing']);
+    expect(createDefaultRegistry().all().map((r) => r.id)).toEqual(['term-au-load', 'offering-mismatch', 'prereq-readiness', 'bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'internship-term', 'csl-parts', 'fyp-parts', 'exchange-last-semester', 'exchange-eligibility', 'exchange-limits', 'honours-standing', 'requirement-checks']);
   });
 
   it('refuses to register the same rule id twice', () => {
@@ -693,9 +695,10 @@ describe('type overrides are edited as a whole table', () => {
   it('other settings still merge as before', async () => {
     const clock = { now: () => '2026-03-04T05:06:07.000Z' };
     const services = composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
-    await services.settings.update({ specialisation: { minAU: 12 } });
-    const s = await services.settings.update({ specialisation: { minCourses: 4 } });
-    expect(s.effective.specialisation).toMatchObject({ minAU: 12, minCourses: 4, maxAwarded: 2 });
+    await services.settings.update({ requirementOverrides: { specialisations: { minAU: 12 } } });
+    const s = await services.settings.update({ requirementOverrides: { specialisations: { minCourses: 4 } } });
+    expect(s.effective.requirementOverrides).toEqual({ specialisations: { minAU: 12, minCourses: 4 } });
+    expect(ruleParams(builtInProgramme, s.effective).award).toMatchObject({ minAU: 12, minCourses: 4, maxAwards: 2 });
   });
 });
 

@@ -8,3 +8,4 @@ export * from './templates/choice';
 export * from './templates/award';
 export * from './templates/termConstraint';
 export * from './templates/honours';
+export * from './resolve';

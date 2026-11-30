@@ -1,6 +1,7 @@
 import { selectCountable } from '../audit/courses';
 import { GRADE_POINTS, analyseRetakes, attemptsOf, cgpaOf, computeModuleStats, droppedIds, fgoUsage, isCgpaGrade, requiredAverage, type ModuleStats } from '../gpa';
 import type { Grade, HonoursBand, LetterGrade, Programme, Settings, Term } from '../model';
+import { ruleParams } from '../requirements/resolve';
 
 /** Grades from lowest to highest, to name the grade a required average corresponds to. */
 const GRADE_LADDER: readonly LetterGrade[] = ['D', 'D+', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'];
@@ -8,6 +9,37 @@ const GRADE_LADDER: readonly LetterGrade[] = ['D', 'D+', 'C', 'C+', 'B-', 'B', '
 /** The lowest letter grade whose grade point reaches `average` ("about B+"), or null above 5.00. */
 export function gradeFor(average: number): LetterGrade | null {
   return GRADE_LADDER.find((g) => GRADE_POINTS[g] >= average - 1e-9) ?? null;
+}
+
+// ---- the programme's honours requirements -----------------------------------------------------------------------
+
+export interface HighestDistinctionRule {
+  minCGPA: number;
+  /** Letter grade the distinction module (the final year project) must reach. */
+  minFypGrade: string;
+}
+
+/** What the honours maths needs from the programme: bands, the distinction rule and the module it is about. */
+export interface HonoursRules {
+  /** Classes, highest first. */
+  bands: HonoursBand[];
+  highestDistinction: HighestDistinctionRule | null;
+  /** Code of the module whose grade the distinction needs, or null when there is none. */
+  fypCode: string | null;
+  /** Parts that module has. */
+  fypParts: number;
+}
+
+/** Read from the programme's requirement instances with the student's edits laid over them. */
+export function honoursRules(programme: Programme, settings: { requirementOverrides?: Settings['requirementOverrides'] }): HonoursRules {
+  const rp = ruleParams(programme, settings);
+  const d = rp.honours.distinction;
+  return {
+    bands: rp.honours.bands,
+    highestDistinction: d ? { minCGPA: d.minCGPA, minFypGrade: d.minGrade } : null,
+    fypCode: d?.moduleCode ?? rp.fyp?.code ?? null,
+    fypParts: rp.fyp?.parts.length ?? 1,
+  };
 }
 
 // ---- FYP grade -------------------------------------------------------------------------------------------------
@@ -31,9 +63,11 @@ export interface FypGrade {
  * for best and worst cases). Only letter grades have grade points.
  */
 export function fypGrade(terms: readonly Term[], programme: Programme, assume?: LetterGrade): FypGrade {
-  const code = programme.special.fyp.code.toUpperCase();
-  const partsExpected = programme.special.fyp.parts.length;
+  const hr = honoursRules(programme, {});
+  const code = (hr.fypCode ?? '').toUpperCase();
+  const partsExpected = hr.fypParts;
   const { counted } = selectCountable(terms);
+  if (code === '') return { partsExpected, partsGraded: 0, average: null, complete: false, parts: [] };
   const parts: FypGrade['parts'] = [];
   for (const c of counted) {
     if (c.module.code.trim().toUpperCase() !== code) continue;
@@ -74,15 +108,16 @@ export interface Classification {
  * Distinction CGPA) additionally needs the FYP grade to reach the configured minimum; without it the student falls to the next
  * band. The CGPA is first rounded to 2 decimals, as an official transcript shows it (so 4.496 counts as 4.50).
  */
-export function classify(rawCgpa: number | null, bands: readonly HonoursBand[], settings: Settings['honours'], fyp: FypGrade | null): Classification {
+export function classify(rawCgpa: number | null, bands: readonly HonoursBand[], hd: HighestDistinctionRule | null, fyp: FypGrade | null): Classification {
   const cgpa = rawCgpa === null ? null : roundCgpa(rawCgpa);
-  const hd = settings.highestDistinction;
-  const fypPoints = isCgpaGrade(hd.minFypGrade) ? GRADE_POINTS[hd.minFypGrade] : null;
-  let highestDistinction: HighestDistinction = 'unknown';
-  if (cgpa !== null && cgpa < hd.minCGPA) highestDistinction = 'no';
-  else if (cgpa !== null && fyp && fyp.complete && fyp.average !== null && fypPoints !== null) highestDistinction = fyp.average >= fypPoints - 1e-9 ? 'yes' : 'no';
   if (cgpa === null) return { band: null, highestDistinction: 'unknown' };
   const sorted = [...bands].sort((a, b) => b.minCGPA - a.minCGPA);
+  // A programme with no distinction rule has no extra condition on its top class.
+  if (hd === null) return { band: sorted.find((b) => cgpa >= b.minCGPA) ?? null, highestDistinction: 'unknown' };
+  const fypPoints = isCgpaGrade(hd.minFypGrade) ? GRADE_POINTS[hd.minFypGrade] : null;
+  let highestDistinction: HighestDistinction = 'unknown';
+  if (cgpa < hd.minCGPA) highestDistinction = 'no';
+  else if (fyp && fyp.complete && fyp.average !== null && fypPoints !== null) highestDistinction = fyp.average >= fypPoints - 1e-9 ? 'yes' : 'no';
   const band = sorted.find((b) => cgpa >= b.minCGPA && (b.minCGPA < hd.minCGPA || highestDistinction === 'yes')) ?? null;
   return { band, highestDistinction };
 }
@@ -156,10 +191,11 @@ export function currentStats(terms: readonly Term[]): ModuleStats {
 export function projectCGPA(terms: readonly Term[], programme: Programme, settings: Settings): Projection {
   const base = currentStats(terms);
   const planned = plannedLetterGraded(terms);
-  const bands = settings.honours.bands;
+  const hr = honoursRules(programme, settings);
+  const bands = hr.bands;
 
-  // Worst case: the free FGO allowance takes over as many failed planned modules as fit. The FYP is never given to FGO.
-  const fypCode = programme.special.fyp.code.toUpperCase();
+  // Worst case: the free FGO allowance takes over as many failed planned modules as fit. The final year project is never given to FGO.
+  const fypCode = (hr.fypCode ?? '').toUpperCase();
   const absorbed = new Set<string>();
   const usage = fgoUsage(terms, settings.fgo.allowances);
   const failing = planned.filter((c) => c.module.expectedGrade === undefined && c.module.code.trim().toUpperCase() !== fypCode);
@@ -184,14 +220,14 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
     }
     const cgpa = cgpaOf({ points, au, completedAU: 0 });
     const fyp = fypGrade(terms, programme, fill ?? undefined);
-    return { label, cgpa, au, classification: classify(cgpa, bands, settings.honours, fyp), fypAverage: fyp.average, ...(fill === WORST ? { fgoAbsorbedAU: absorbedAU } : {}) };
+    return { label, cgpa, au, classification: classify(cgpa, bands, hr.highestDistinction, fyp), fypAverage: fyp.average, ...(fill === WORST ? { fgoAbsorbedAU: absorbedAU } : {}) };
   };
 
   const buildCurrent = (): Scenario => {
     const cgpa = cgpaOf(base);
     // only completed modules: planned FYP parts (and their expected grades) are left out
     const fyp = fypGrade(terms.map((t) => ({ ...t, modules: t.modules.filter((m) => m.status === 'completed') })), programme);
-    return { label: 'Completed modules only', cgpa, au: base.au, classification: classify(cgpa, bands, settings.honours, fyp), fypAverage: fyp.average };
+    return { label: 'Completed modules only', cgpa, au: base.au, classification: classify(cgpa, bands, hr.highestDistinction, fyp), fypAverage: fyp.average };
   };
 
   const withExpected = planned.filter((c) => c.module.expectedGrade !== undefined);
@@ -229,11 +265,11 @@ export interface BandRequirement {
  * formula as the target-CGPA estimator: required = (target x (done + remaining) - points) / remaining, where the target is the
  * lowest CGPA that still rounds to the class minimum at 2 decimals (minimum - 0.005), because classes use the rounded CGPA.
  */
-export function whatItTakes(terms: readonly Term[], settings: Settings): { remainingAU: number; current: number | null; rows: BandRequirement[] } {
+export function whatItTakes(terms: readonly Term[], bands: readonly HonoursBand[]): { remainingAU: number; current: number | null; rows: BandRequirement[] } {
   const base = currentStats(terms);
   const remainingAU = plannedLetterGraded(terms).reduce((a, c) => a + c.module.au, 0);
   const current = cgpaOf(base);
-  const rows = [...settings.honours.bands]
+  const rows = [...bands]
     .sort((a, b) => b.minCGPA - a.minCGPA)
     .map((band): BandRequirement => {
       const now = current === null ? null : roundCgpa(current);

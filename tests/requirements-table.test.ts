@@ -16,11 +16,24 @@ const TABLE = {
   Y4: { core: 8, mpe: 12, common: 0, professional: 1, csl: 0, bde: 11, total: 32 },
 } as const;
 
+/**
+ * The sheet puts the 3 CSL AU in part 1 (Y2S2). In v2 the AU count in part 2 (Y3S1) by default, a programme setting, so the Y2 and Y3
+ * totals move by 3 AU. Year 2 is 38 and Year 3 is 31 under the default; the sheet's own figures come back with "counted in part 1".
+ */
+const TABLE_PART2 = {
+  ...TABLE,
+  Y2: { ...TABLE.Y2, csl: 0, total: 38 },
+  Y3: { ...TABLE.Y3, csl: 3, total: 31 },
+} as const;
+
 describe('the recommended schedule matches the CE requirement table', () => {
-  it('adds up per year of study and per bucket, and in total', async () => {
+  it.each([
+    ['the default (CSL AU counted in part 2)', undefined, TABLE_PART2],
+    ["the sheet's own setting (CSL AU counted in part 1)", { requirementOverrides: { csl: { countedInPart: 1 } } }, TABLE],
+  ] as const)('adds up per year of study and per bucket, and in total: %s', async (_name, settings, expected) => {
     const catalogue = new Map<string, ModuleDef>((await builtInCatalogueSource().load()).map((m) => [m.code.toUpperCase(), m]));
     const ids = new CounterIdGenerator();
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, builtInProgramme.defaults.typeOverrides, (p) => ids.next(p));
+    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, builtInProgramme.defaults.typeOverrides, (p) => ids.next(p), settings ?? {});
 
     const got: Record<string, Record<string, number>> = {};
     const add = (year: string, bucket: string, au: number) => {
@@ -43,7 +56,7 @@ describe('the recommended schedule matches the CE requirement table', () => {
         }
       }
     }
-    expect(got).toEqual(TABLE);
+    expect(got).toEqual(expected);
 
     const sum = (k: string) => Object.values(got).reduce((a, y) => a + (y[k] ?? 0), 0);
     expect({ core: sum('core'), mpe: sum('mpe'), common: sum('common'), professional: sum('professional'), csl: sum('csl'), bde: sum('bde'), total: sum('total') }).toEqual({

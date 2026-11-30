@@ -27,12 +27,12 @@ export const bucketMinimumsRule: Rule = {
   },
 };
 
-/** MPE needs 6 courses with at least four at SC4xxx. The MPE-1..6 labels are only a guide: MPE-1 and MPE-2 may be level 3. */
+/** The slotted bucket (MPE) needs its number of courses, enough of them at the required level. The slot labels are only a guide. */
 export const mpeSlotsRule: Rule = {
   id: 'mpe-slots',
   group: 'MPE',
   scope: 'audit',
-  description: 'The minimum number of MPE courses is planned, at least four of them SC4xxx (MPE-1 and MPE-2 are only a guide).',
+  description: 'The minimum number of MPE courses is planned, enough of them at the required level (the slot labels are only a guide).',
   evaluate(ctx) {
     const audit = ctx.derived(degreeAudit);
     const fails = audit.unmet.filter((u) => u.kind === 'mpe-slot');
@@ -91,13 +91,13 @@ export const specialisationTargetsRule: Rule = {
           'specialisation-targets',
           'warn',
           s.standing.needCourses > 0 || s.standing.needAU > 0
-            ? `You are aiming for ${s.name}, but the plan has ${s.standing.count} of ${ctx.settings.specialisation.minCourses} courses and ${s.standing.au} of ${ctx.settings.specialisation.minAU} AU for it.`
+            ? `You are aiming for ${s.name}, but the plan has ${s.standing.count} of ${audit.specRules.minCourses} courses and ${s.standing.au} of ${audit.specRules.minAU} AU for it.`
             : `You are aiming for ${s.name}, but its courses are also needed by another specialisation you chose, so both cannot be awarded.`,
           { fixHint: 'Plan more courses from its list, or change which specialisations you are aiming for.' },
         ),
       );
     if (audit.chosenOverLimit) {
-      results.push(makeResult('specialisation-targets', 'warn', `You chose ${audit.chosen.length} specialisations, but at most ${ctx.settings.specialisation.maxAwarded} can be awarded.`, { fixHint: 'Pick the ones you want most.' }));
+      results.push(makeResult('specialisation-targets', 'warn', `You chose ${audit.chosen.length} specialisations, but at most ${audit.specRules.maxAwarded} can be awarded.`, { fixHint: 'Pick the ones you want most.' }));
     }
     return results.length > 0 ? results : [makeResult('specialisation-targets', 'pass', audit.chosen.length === 0 ? 'No specialisation chosen yet (the audit only suggests).' : 'Every specialisation you chose can be awarded by the plan.')];
   },

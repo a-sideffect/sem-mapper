@@ -1,11 +1,13 @@
 import { inBucket, isNum, isObj, isStr } from '../helpers';
-import { outcome, type CourseFact, type RequirementOutcome, type RequirementTemplate } from '../types';
+import { outcome, type CourseFact, type EvaluateEnv, type RequirementContext, type RequirementIssue, type RequirementOutcome, type RequirementTemplate, type TermFact } from '../types';
 import type { TermKind, TermMode } from '../../model';
 
 /** The internship: its term holds only that module, and (optionally) it must be letter-graded and in an allowed kind of term. */
 export interface ExclusiveTermConstraint {
   kind: 'exclusive-term';
   code: string;
+  /** How messages name it, e.g. "the internship". Defaults to the code. */
+  name?: string;
   requireLetterGrade?: boolean;
   allowedTermKinds?: TermKind[];
 }
@@ -16,6 +18,8 @@ export interface ExclusiveTermConstraint {
  */
 export interface ConsecutivePartsConstraint {
   kind: 'consecutive-parts';
+  /** Short name used in messages, e.g. "CSL". */
+  name?: string;
   /** Bucket whose part-numbered courses are the parts. */
   bucket: string;
   partCount: number;
@@ -33,74 +37,127 @@ export interface FixedSlotsConstraint {
   parts: { slot: string; au: number }[];
 }
 
-export type TermConstraintParams = (ExclusiveTermConstraint | ConsecutivePartsConstraint | FixedSlotsConstraint) & { title?: string };
+export type TermConstraintParams = ExclusiveTermConstraint | ConsecutivePartsConstraint | FixedSlotsConstraint;
+
+type Ctx = RequirementContext;
+type Env = EvaluateEnv;
 
 const sameCode = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
+const where = (t: TermFact | undefined) => (t ? `${t.label}${t.slot ? ` (${t.slot})` : ''}` : 'a semester');
+const termOf = (ctx: Ctx, c: CourseFact): TermFact | undefined => ctx.terms?.find((t) => t.id === c.termId);
+const warn = (message: string, extra: Partial<Omit<RequirementIssue, 'severity' | 'message'>> = {}): RequirementIssue => ({ severity: 'warn', message, courseIds: [], termIds: [], ...extra });
 
-function exclusive(c: ExclusiveTermConstraint, ctx: Parameters<RequirementTemplate['evaluate']>[0], env: Parameters<RequirementTemplate['evaluate']>[2]): RequirementOutcome {
-  const where = env.instance.label ?? c.code;
-  const mine = ctx.courses.filter((x) => sameCode(x.code, c.code));
-  if (mine.length === 0) return outcome(env, 'pass', `${where}: not planned yet.`);
-  const problems: string[] = [];
-  const ids = new Set<string>();
-  for (const m of mine) {
-    const others = ctx.courses.filter((x) => x.termId === m.termId && !sameCode(x.code, c.code));
-    if (others.length > 0) {
-      problems.push(`${c.code} is in a term that also holds ${others.map((o) => o.code || o.title || 'a module').join(', ')}; that term can hold only ${c.code}.`);
-      others.forEach((o) => ids.add(o.id));
-    }
-    if (c.requireLetterGrade && m.gradingType !== 'letter') problems.push(`${c.code} must be letter-graded (it counts toward CGPA).`);
-    if (c.allowedTermKinds && !c.allowedTermKinds.includes(m.termKind)) problems.push(`${c.code} is in a ${m.termKind} term, which is not allowed.`);
-    ids.add(m.id);
-  }
-  if (problems.length === 0) return outcome(env, 'pass', `${where}: its term holds only ${c.code}.`, { courseIds: [...ids] });
-  return outcome(env, 'warn', `${where}: ${problems.join(' ')}`, { courseIds: [...ids], fixHint: `Move the other modules out of the ${c.code} term.` });
+/** One outcome from a list of issues: pass when there are none, otherwise a warning carrying every issue in `detail.issues`. */
+function fromIssues(env: Env, issues: RequirementIssue[], passMessage: string, courseIds: string[] = []): RequirementOutcome {
+  if (issues.length === 0) return outcome(env, 'pass', passMessage, { courseIds, detail: { issues } });
+  return outcome(env, 'warn', issues.map((i) => i.message).join(' '), {
+    courseIds,
+    ...(issues[0]?.fixHint ? { fixHint: issues[0].fixHint } : {}),
+    detail: { issues },
+  });
 }
 
-function consecutive(c: ConsecutivePartsConstraint, ctx: Parameters<RequirementTemplate['evaluate']>[0], env: Parameters<RequirementTemplate['evaluate']>[2]): RequirementOutcome {
-  const where = env.instance.label ?? 'Multi-part module';
+function exclusive(c: ExclusiveTermConstraint, ctx: Ctx, env: Env): RequirementOutcome {
+  const pass = `The ${c.code} semester holds only ${c.code}.`;
+  const issues: RequirementIssue[] = [];
+  const terms = ctx.terms ?? [];
+  for (const term of terms) {
+    const mine = ctx.courses.filter((x) => x.termId === term.id && sameCode(x.code, c.code));
+    const marked = term.mode === 'internship' || mine.length > 0;
+    if (!marked || (term.mode !== 'internship' && mine.length === 0)) continue;
+    if (mine.length === 0) {
+      issues.push(warn(`${where(term)} is marked as an internship semester but has no ${c.code} in it.`, { termIds: [term.id], fixHint: `Move ${c.code} here, or set the semester type back to normal.` }));
+      continue;
+    }
+    const others = ctx.courses.filter((x) => x.termId === term.id && !sameCode(x.code, c.code));
+    if (others.length > 0 || term.hostCodes.length > 0) {
+      issues.push(
+        warn(`${where(term)} holds ${c.name ?? c.code}, so it can hold nothing else (${[...others.map((m) => m.code || m.title || 'a module'), ...term.hostCodes].join(', ')}).`, {
+          termIds: [term.id],
+          courseIds: others.map((m) => m.id),
+          fixHint: 'Move the other modules to another semester.',
+        }),
+      );
+    }
+    for (const m of mine) {
+      if (c.requireLetterGrade && m.gradingType !== 'letter') {
+        issues.push(warn(`${c.code} is letter-graded and counts toward CGPA, but it is set to pass/fail.`, { courseIds: [m.id], termIds: [term.id], fixHint: 'Edit the module and choose letter graded.' }));
+      }
+      if (c.allowedTermKinds && !c.allowedTermKinds.includes(term.kind)) {
+        issues.push(warn(`${c.code} is in a ${term.kind} term (${where(term)}), which is not allowed.`, { courseIds: [m.id], termIds: [term.id] }));
+      }
+    }
+  }
+  return fromIssues(env, issues, pass);
+}
+
+function partsText(parts: number[]): string {
+  if (parts.length === 1) return `part ${parts[0]} is 0 AU`;
+  return `parts ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]} are 0 AU`;
+}
+
+function consecutive(c: ConsecutivePartsConstraint, ctx: Ctx, env: Env): RequirementOutcome {
+  const name = c.name ?? env.instance.label ?? 'The multi-part module';
   const parts = inBucket(ctx, c.bucket).filter((x) => x.part !== undefined);
-  if (parts.length === 0) return outcome(env, 'pass', `${where}: not planned yet.`);
+  if (parts.length === 0) return outcome(env, 'pass', `No ${name} is planned yet (the degree audit covers the missing ${c.totalAU} AU).`, { detail: { issues: [] } });
   const byPart = new Map<number, CourseFact>(parts.map((x) => [x.part as number, x]));
-  const problems: string[] = [];
-  const ids: string[] = parts.map((x) => x.id);
+  const issues: RequirementIssue[] = [];
+  const others: number[] = [];
+  for (let p = 1; p <= c.partCount; p++) if (p !== c.countedInPart) others.push(p);
   for (let part = 1; part <= c.partCount; part++) {
     const f = byPart.get(part);
     if (!f) {
-      problems.push(`Part ${part} is missing.`);
+      issues.push(warn(`${name} part ${part} is missing.`, { fixHint: part === 1 ? 'Add part 1 in a regular semester.' : `Add part ${part} in the next regular semester after part ${part - 1}.` }));
       continue;
     }
+    const term = termOf(ctx, f);
     const wantAU = part === c.countedInPart ? c.totalAU : 0;
-    if (f.au !== wantAU) problems.push(`Part ${part} should be ${wantAU} AU (all ${c.totalAU} AU count in part ${c.countedInPart}), but it is ${f.au}.`);
-    if (c.forbiddenModes.includes(f.termMode)) problems.push(`Part ${part} is in a ${f.termMode} term, which is not allowed.`);
-    if (c.regularOnly && f.termKind !== 'regular') problems.push(`Part ${part} is in a special term; it must be in a regular term.`);
-  }
-  const indices = [...byPart.entries()].sort((a, b) => a[0] - b[0]).map(([, f]) => f.regularIndex);
-  if (indices.every((i): i is number => i !== null)) {
-    for (let k = 1; k < indices.length; k++) {
-      if ((indices[k] as number) !== (indices[k - 1] as number) + 1) problems.push(`Parts ${k} and ${k + 1} must be in consecutive regular terms (special terms between them do not count).`);
+    if (f.au !== wantAU) {
+      issues.push(warn(`${name} part ${part} should be ${wantAU} AU (all ${c.totalAU} AU count in part ${c.countedInPart} and ${others.length > 0 ? partsText(others) : 'the rest is 0 AU'}), but it is ${f.au}.`, { courseIds: [f.id], termIds: [f.termId] }));
+    }
+    const blocked = (term?.isExchange && c.forbiddenModes.includes('exchange')) || (term?.isInternship && c.forbiddenModes.includes('internship'));
+    if (blocked) {
+      issues.push(warn(`${name} part ${part} is in ${where(term)}, which is an ${term?.isExchange ? 'exchange' : 'internship'} semester. ${name} cannot be done then.`, { courseIds: [f.id], termIds: [f.termId], fixHint: 'Move it to another regular semester.' }));
+    }
+    if (c.regularOnly && f.termKind !== 'regular') {
+      issues.push(warn(`${name} part ${part} is in a special term (${where(term)}). ${name} runs over regular semesters.`, { courseIds: [f.id], termIds: [f.termId], fixHint: 'Move it to a regular semester.' }));
     }
   }
-  if (problems.length === 0) return outcome(env, 'pass', `${where}: consecutive regular terms, ${c.totalAU} AU in part ${c.countedInPart}.`, { courseIds: ids });
-  return outcome(env, 'warn', `${where}: ${problems.join(' ')}`, { courseIds: ids, fixHint: 'Place the parts in consecutive regular terms with the AU in the counted part.' });
+  for (let part = 1; part < c.partCount; part++) {
+    const a = byPart.get(part);
+    const b = byPart.get(part + 1);
+    if (a && b && a.termKind === 'regular' && b.termKind === 'regular' && a.regularIndex !== null && b.regularIndex !== null && b.regularIndex !== a.regularIndex + 1) {
+      issues.push(
+        warn(`${name} part ${part} is in ${where(termOf(ctx, a))} and part ${part + 1} in ${where(termOf(ctx, b))}. They must be in consecutive regular semesters (special terms in between do not count).`, {
+          courseIds: [a.id, b.id],
+          termIds: [a.termId, b.termId],
+          fixHint: `Put part ${part + 1} in the regular semester right after part ${part}.`,
+        }),
+      );
+    }
+  }
+  return fromIssues(env, issues, `${name} is in consecutive regular semesters with ${c.totalAU} AU in part ${c.countedInPart}.`, parts.map((x) => x.id));
 }
 
-function fixedSlots(c: FixedSlotsConstraint, ctx: Parameters<RequirementTemplate['evaluate']>[0], env: Parameters<RequirementTemplate['evaluate']>[2]): RequirementOutcome {
-  const where = env.instance.label ?? c.code;
+function fixedSlots(c: FixedSlotsConstraint, ctx: Ctx, env: Env): RequirementOutcome {
   const mine = ctx.courses.filter((x) => sameCode(x.code, c.code));
-  if (mine.length === 0) return outcome(env, 'pass', `${where}: not planned yet.`);
-  const problems: string[] = [];
+  if (mine.length === 0) return outcome(env, 'pass', `No ${c.code} is planned yet (the degree audit covers the missing AU).`, { detail: { issues: [] } });
+  const issues: RequirementIssue[] = [];
   c.parts.forEach((def, i) => {
     const part = i + 1;
-    const f = mine.find((x) => x.part === part);
-    if (!f) problems.push(`Part ${part} is missing.`);
-    else {
-      if (f.slot !== def.slot) problems.push(`Part ${part} should be in ${def.slot}.`);
-      if (f.au !== def.au) problems.push(`Part ${part} should be ${def.au} AU, but it is ${f.au}.`);
+    const f = mine.find((x) => (x.part ?? 1) === part);
+    if (!f) {
+      issues.push(warn(`${c.code} part ${part} is missing: it belongs in ${def.slot}.`, { fixHint: `Add ${c.code} part ${part} to ${def.slot}.` }));
+      return;
+    }
+    if (f.slot !== def.slot) {
+      issues.push(warn(`${c.code} part ${part} is in ${where(termOf(ctx, f))}, but the programme puts it in ${def.slot}.`, { courseIds: [f.id], termIds: [f.termId], fixHint: `Move it to ${def.slot}.` }));
+    }
+    if (f.au !== def.au) {
+      issues.push(warn(`${c.code} part ${part} is ${f.au} AU, but the programme gives ${def.au} AU.`, { courseIds: [f.id], termIds: [f.termId] }));
     }
   });
-  if (problems.length === 0) return outcome(env, 'pass', `${where}: all parts are in their semesters.`, { courseIds: mine.map((m) => m.id) });
-  return outcome(env, 'warn', `${where}: ${problems.join(' ')}`, { courseIds: mine.map((m) => m.id), fixHint: 'Move the parts to the semesters the programme gives.' });
+  return fromIssues(env, issues, `${c.code} has both parts in the right semesters.`, mine.map((m) => m.id));
 }
 
 /** termConstraint(...): where in the term order a special module may sit (internship, CSL, final year project). All warnings; nothing blocks. */

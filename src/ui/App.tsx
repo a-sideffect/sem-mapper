@@ -9,7 +9,7 @@ import { ImportPage } from './features/ImportPage';
 import { PlannerPage } from './features/planner/PlannerPage';
 import { SettingsPage } from './features/SettingsPage';
 import { TrackerPage } from './features/TrackerPage';
-import { services } from './services';
+import { programme, services } from './services';
 import './styles.css';
 import './planner.css';
 
@@ -47,7 +47,7 @@ function Shell() {
         <div className="header-inner">
           <div className="brand">
             <h1>Sem Mapper</h1>
-            <p className="subtitle">NTU Computer Engineering semester planner</p>
+            <p className="subtitle">NTU {programme.name} semester planner</p>
           </div>
           <div className="header-actions">
             <nav className="tabs" role="tablist" aria-label="Sections">

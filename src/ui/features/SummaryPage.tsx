@@ -5,7 +5,7 @@ import { orderTerms } from '../../domain/plan/termOrder';
 import { termAU } from '../../domain/plan/load';
 import type { BucketProgress } from '../../domain/audit';
 import { useAppData } from '../AppData';
-import { services } from '../services';
+import { programme, services } from '../services';
 
 const au = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2));
@@ -172,5 +172,5 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
 }
 
 function builtInName(): string {
-  return 'Computer Engineering AY2025';
+  return `${programme.name} ${programme.cohort}`;
 }

@@ -1,7 +1,9 @@
-import type { BucketProgress, DegreeAudit } from '../audit';
+import { bucketRoles, plainLabel, type BucketProgress, type DegreeAudit } from '../audit';
 import { withExchangeModules } from '../exchange/effective';
 import type { ModuleDef, ModuleType, Plan, PlanModule, Programme, Settings, Term } from '../model';
 import { termLoad } from '../plan/load';
+import { matchesPattern } from '../requirements/match';
+import { patternLabel } from '../requirements/resolve';
 import { offeredIn, semesterOfSlot } from '../plan/offering';
 import { evaluatePrereq, parsePrereq } from '../prereq';
 
@@ -66,7 +68,7 @@ export function suggestModules(input: SuggestInput): SuggestResult {
   const unresolved: string[] = [];
   const notes: string[] = [];
   const suggestions: Suggestion[] = [];
-  const internshipCode = programme.special.internship.code.toUpperCase();
+  const internshipCode = (audit.rules.internship?.code ?? '').toUpperCase();
   const known = new Set(catalogue.keys());
 
   const lastCompleted = work.reduce((last, t, i) => (t.modules.some((m) => m.status === 'completed') ? i : last), -1);
@@ -164,12 +166,14 @@ export function suggestModules(input: SuggestInput): SuggestResult {
     return true;
   }
 
+  const roles = bucketRoles(programme);
+
   // ---- Core and ICC modules the plan is missing --------------------------------------------------------------------
   for (const top of audit.buckets) {
     for (const leaf of leaves(top)) {
       if (leaf.shortfall <= 0) continue;
-      if (leaf.id === 'core' || leaf.id === 'icc.common' || leaf.id === 'icc.professional') {
-        const type: ModuleType = leaf.id === 'core' ? 'Core' : 'ICC';
+      if (leaf.id === roles.core || roles.iccParts.includes(leaf.id)) {
+        const type: ModuleType = leaf.id === roles.core ? 'Core' : 'ICC';
         const pool = [...catalogue.values()]
           .filter((m) => m.bucketId === leaf.id && !taken().has(m.code.toUpperCase()))
           .sort((a, b) => (a.level ?? 9) - (b.level ?? 9) || a.code.localeCompare(b.code));
@@ -179,8 +183,9 @@ export function suggestModules(input: SuggestInput): SuggestResult {
           if (commit(def, type, `${leaf.label} (${fmt(leaf.shortfall)} AU short)`, [`The plan is ${fmt(leaf.shortfall)} AU short in ${leaf.label}, and ${def.code} is a ${leaf.label} module you have not planned.`])) need -= def.au;
         }
         if (need > 0) unresolved.push(`${leaf.label}: ${fmt(need)} AU still short. ${pool.length === 0 ? 'Every module of this kind is already in your plan.' : 'No semester has room for the remaining modules (offering, prerequisites or AU limit).'}`);
-      } else if (leaf.id === 'icc.csl') {
-        unresolved.push('Care, Serve, Learn: it has no modules in the catalogue. Add its two parts in the planner (3 AU in part 1, 0 AU in part 2).');
+      } else if (leaf.id === roles.csl) {
+        const c = audit.rules.csl;
+        unresolved.push(`${plainLabel(leaf.label)}: it has no modules in the catalogue. Add its ${c ? (c.partCount === 2 ? 'two' : String(c.partCount)) : ''} parts in the planner${c ? ` (${c.totalAU} AU in part ${c.countedInPart}, the other ${c.partCount === 2 ? 'part' : 'parts'} 0 AU)` : ''}.`);
       }
     }
   }
@@ -188,11 +193,16 @@ export function suggestModules(input: SuggestInput): SuggestResult {
   // ---- MPEs ---------------------------------------------------------------------------------------------------------
   const focus = audit.chosen.length > 0 ? audit.chosen : audit.suggestion.awarded.length > 0 ? audit.suggestion.awarded : [];
   const score = (def: ModuleDef) => def.specialisations.filter((s) => focus.includes(s)).length;
+  // The level rule of the MPE-style bucket, e.g. at least 4 courses matching SC4*. Without one, no level is preferred.
+  const levelRule = audit.rules.slotRule?.levels[0];
+  const atLevel = (def: { code: string }) => (levelRule ? matchesPattern(def.code, levelRule.pattern) : false);
   const rank = (needLevel4: boolean) => (a: ModuleDef, b: ModuleDef) =>
-    (needLevel4 ? Number(b.level === 4) - Number(a.level === 4) : 0) || score(b) - score(a) || (b.level ?? 0) - (a.level ?? 0) || a.code.localeCompare(b.code);
+    (needLevel4 ? Number(atLevel(b)) - Number(atLevel(a)) : 0) || score(b) - score(a) || (b.level ?? 0) - (a.level ?? 0) || a.code.localeCompare(b.code);
   const mpePool = () => [...catalogue.values()].filter((m) => m.mpeList && m.type === 'MPE' && !taken().has(m.code.toUpperCase()));
-  const min4 = settings.mpe.minLevel4000;
-  let level4 = audit.assignment.modules.filter((m) => m.mpeSlot !== null && !m.placeholder && m.level === 4).length;
+  const min4 = levelRule?.n ?? 0;
+  const mpeCount = audit.rules.slotRule?.count ?? 0;
+  const countWord = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][mpeCount] ?? String(mpeCount);
+  let level4 = levelRule ? audit.assignment.modules.filter((m) => m.mpeSlot !== null && !m.placeholder && atLevel(m)).length : 0;
 
   const targets = audit.assignment.mpeSlots
     .filter((s) => s.occupant === null || s.occupant.placeholder)
@@ -200,15 +210,15 @@ export function suggestModules(input: SuggestInput): SuggestResult {
   targets.forEach((t, k) => {
     const left = targets.length - k;
     const mustBe4 = Math.max(0, min4 - level4) >= left;
-    const pool = mpePool().filter((m) => !mustBe4 || m.level === 4).sort(rank(level4 < min4));
+    const pool = mpePool().filter((m) => !mustBe4 || atLevel(m)).sort(rank(level4 < min4));
     const preferred = t.replaceId && t.termId ? { termId: t.termId, replaceId: t.replaceId } : undefined;
     const placeholderTerm = preferred ? work.find((w) => w.id === preferred.termId)?.label : undefined;
     for (const def of pool) {
-      const why = [`MPE needed: ${t.replaceId ? `an empty MPE place in ${placeholderTerm}` : 'the plan has fewer than six MPE courses'}.`];
-      if (def.level === 4 && level4 < min4) why.push(`It is SC4xxx, and at least ${min4} of the six MPEs must be (${level4} so far).`);
+      const why = [`MPE needed: ${t.replaceId ? `an empty MPE place in ${placeholderTerm}` : `the plan has fewer than ${countWord} MPE courses`}.`];
+      if (levelRule && atLevel(def) && level4 < min4) why.push(`It is ${patternLabel(levelRule.pattern)}, and at least ${min4} of the ${countWord} MPEs must be (${level4} so far).`);
       if (score(def) > 0) why.push(`It is on the list for ${def.specialisations.filter((s) => focus.includes(s)).map((s) => audit.specs.find((x) => x.id === s)?.name ?? s).join(' and ')}, which you are ${audit.chosen.length > 0 ? 'aiming for' : 'closest to'}.`);
       if (commit(def, 'MPE', 'MPE', why, preferred)) {
-        if (def.level === 4) level4++;
+        if (atLevel(def)) level4++;
         return;
       }
     }
@@ -216,7 +226,7 @@ export function suggestModules(input: SuggestInput): SuggestResult {
   });
 
   // ---- BDE AU -------------------------------------------------------------------------------------------------------
-  const bde = audit.buckets.find((b) => b.id === 'bde');
+  const bde = audit.buckets.flatMap(leaves).find((b) => b.id === roles.bde);
   if (bde && bde.shortfall > 0) {
     let need = bde.shortfall;
     for (const def of mpePool().sort(rank(false))) {

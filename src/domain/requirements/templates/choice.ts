@@ -116,10 +116,12 @@ export const spillTemplate: RequirementTemplate<SpillParams> = {
       return outcome(env, 'warn', `${where}: the condition "${p.whenSatisfied}" is not a course-count requirement listed before this one, so nothing spills.`, { detail: { active: false, spilledCourseIds: [], spilledAU: 0 } });
     }
     const real = inBucket(ctx, p.fromBucket, { real: true });
-    if (cond.severity !== 'pass') {
+    // Courses the audit has already moved (facts built after the spill) plus any extras still sitting in the source bucket.
+    const moved = ctx.courses.filter((c) => c.spilledFrom !== undefined && ctx.leavesOf(p.fromBucket).includes(c.spilledFrom) && c.bucketId !== null && ctx.leavesOf(p.toBucket).includes(c.bucketId));
+    if (cond.severity !== 'pass' && moved.length === 0) {
       return outcome(env, 'pass', `${where}: not active yet, ${p.whenSatisfied} is not met.`, { detail: { active: false, spilledCourseIds: [], spilledAU: 0 } });
     }
-    const extra = real.slice(cond.progress.need);
+    const extra = [...moved, ...(cond.severity === 'pass' ? real.slice(cond.progress.need) : [])];
     const spilledAU = extra.reduce((a, c) => a + c.au, 0);
     return outcome(env, 'pass', extra.length === 0 ? `${where}: nothing extra to count in ${p.toBucket}.` : `${where}: ${extra.length} extra course${extra.length === 1 ? '' : 's'} (${spilledAU} AU) count in ${p.toBucket}.`, {
       courseIds: extra.map((c) => c.id),

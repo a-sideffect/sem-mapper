@@ -28,7 +28,7 @@ function ScenarioRow({ s, needsFyp }: { s: Scenario; needsFyp: boolean }) {
 
 function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
   const p = h.projection;
-  const hdMin = useAppData().settings.effective.honours.highestDistinction;
+  const hdMin = h.rules.highestDistinction;
   const rows = h.whatItTakes.rows;
   const remaining = h.whatItTakes.remainingAU;
   return (
@@ -49,8 +49,10 @@ function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
         </div>
         {!bandsSet && <div className="alert alert-warn small" style={{ marginTop: 10 }}>No honours bands are set. Enter them in Settings to see a class.</div>}
         <p className="hint" style={{ marginTop: 8 }}>
-          Highest Distinction needs a CGPA of {hdMin.minCGPA} or more and an FYP grade of {hdMin.minFypGrade} or better. The FYP grade is the AU-weighted average of its two parts
-          (now: {fmt(h.fypNow.average)}; with expected grades: {fmt(h.fypExpected.average)}).
+          {hdMin
+            ? <>Highest Distinction needs a CGPA of {hdMin.minCGPA} or more and an FYP grade of {hdMin.minFypGrade} or better. The FYP grade is the AU-weighted average of its {h.rules.fypParts === 2 ? 'two parts' : 'parts'}
+              {' '}(now: {fmt(h.fypNow.average)}; with expected grades: {fmt(h.fypExpected.average)}).</>
+            : 'This programme has no Highest Distinction rule.'}
         </p>
       </section>
 
@@ -164,7 +166,7 @@ export function GraduationPage({ goPlanner }: { goPlanner(): void }) {
         );
       })}
 
-      {honours && <Honours h={honours} bandsSet={settings.effective.honours.bands.length > 0} />}
+      {honours && <Honours h={honours} bandsSet={honours.rules.bands.length > 0} />}
     </>
   );
 }

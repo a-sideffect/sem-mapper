@@ -8,6 +8,7 @@ import {
   type RequirementContext,
   type RequirementInstance,
   type RequirementTemplate,
+  type TermFact,
 } from '../src/domain/requirements';
 
 // Synthetic data only: made-up codes (AA, BB, ZZ...), a made-up bucket tree. No real curriculum is used here.
@@ -26,8 +27,28 @@ const fact = (code: string, au: number, bucketId: string | null, over: Partial<C
   regularIndex: 0,
   ...over,
 });
-const ctx = (courses: CourseFact[], cgpa: number | null = null): RequirementContext => ({
+/** Semesters implied by the courses' own term fields, unless the test gives them. */
+const termsOf = (courses: CourseFact[]): TermFact[] => {
+  const seen = new Map<string, TermFact>();
+  for (const c of courses) {
+    if (seen.has(c.termId)) continue;
+    seen.set(c.termId, {
+      id: c.termId,
+      kind: c.termKind,
+      mode: c.termMode,
+      label: c.termId,
+      ...(c.slot ? { slot: c.slot } : {}),
+      regularIndex: c.regularIndex,
+      hostCodes: [],
+      isExchange: c.termMode === 'exchange',
+      isInternship: c.termMode === 'internship',
+    });
+  }
+  return [...seen.values()];
+};
+const ctx = (courses: CourseFact[], cgpa: number | null = null, terms: TermFact[] = termsOf(courses)): RequirementContext => ({
   courses,
+  terms,
   cgpa,
   leavesOf: (b) => TREE[b] ?? [b],
 });
@@ -270,16 +291,32 @@ describe('termConstraint: exclusive term', () => {
   it('warns when another module shares its term', () => {
     const o = one([fact('INT1', 10, 'core'), fact('AA1', 3, 'core')], r);
     expect(o.severity).toBe('warn');
-    expect(o.message).toContain('can hold only INT1');
+    expect(o.message).toContain('can hold nothing else (AA1)');
+    expect(o.detail?.issues).toHaveLength(1);
   });
   it('a different term for the other module is fine', () => {
     expect(one([fact('INT1', 10, 'core'), fact('AA1', 3, 'core', { termId: 't2' })], r).severity).toBe('pass');
   });
   it('warns when it is pass/fail', () => expect(one([fact('INT1', 10, 'core', { gradingType: 'pass-fail' })], r).message).toContain('letter-graded'));
+  it('names the module as the programme words it, and counts exchange host modules as "something else"', () => {
+    const named = inst('termConstraint', { kind: 'exclusive-term', code: 'INT1', name: 'the internship' }, 'intern');
+    const terms: TermFact[] = [{ id: 't1', kind: 'regular', mode: 'normal', label: 'Term A', slot: 'Y3S2', regularIndex: 5, hostCodes: ['ZZ9'], isExchange: true, isInternship: true }];
+    const o = reg.evaluateAll(ctx([fact('INT1', 10, 'core')], null, terms), [named])[0]!;
+    expect(o.message).toBe('Term A (Y3S2) holds the internship, so it can hold nothing else (ZZ9).');
+  });
+  it('warns when a semester is marked as an internship but holds none', () => {
+    const terms: TermFact[] = [{ id: 't9', kind: 'regular', mode: 'internship', label: 'Term B', regularIndex: 0, hostCodes: [], isExchange: false, isInternship: true }];
+    const o = reg.evaluateAll(ctx([], null, terms), [r])[0]!;
+    expect(o.message).toContain('marked as an internship semester but has no INT1');
+  });
+  it('warns about a kind of term it may not sit in', () => {
+    const only = inst('termConstraint', { kind: 'exclusive-term', code: 'INT1', allowedTermKinds: ['regular'] }, 'intern');
+    expect(one([fact('INT1', 10, 'core', { termKind: 'special', regularIndex: null })], only).message).toContain('special term');
+  });
 });
 
 describe('termConstraint: consecutive parts', () => {
-  const params = (countedInPart: number) => ({ kind: 'consecutive-parts', bucket: 'icc.b', partCount: 2, totalAU: 3, countedInPart, forbiddenModes: ['internship', 'exchange'], regularOnly: true });
+  const params = (countedInPart: number) => ({ kind: 'consecutive-parts', name: 'CSL', bucket: 'icc.b', partCount: 2, totalAU: 3, countedInPart, forbiddenModes: ['internship', 'exchange'], regularOnly: true });
   const part = (p: number, au: number, i: number | null, over: Partial<CourseFact> = {}) => fact('', au, 'icc.b', { part: p, regularIndex: i, termId: `t${i ?? 's'}`, termKind: i === null ? 'special' : 'regular', ...over });
   it('passes with the AU in the counted part, in consecutive regular terms', () => {
     expect(one([part(1, 0, 2), part(2, 3, 3)], inst('termConstraint', params(2), 'csl')).severity).toBe('pass');
@@ -288,20 +325,21 @@ describe('termConstraint: consecutive parts', () => {
   it('the counted part is a setting: the same plan is wrong under the other setting', () => {
     const o = one([part(1, 3, 2), part(2, 0, 3)], inst('termConstraint', params(2), 'csl'));
     expect(o.severity).toBe('warn');
-    expect(o.message).toContain('Part 1 should be 0 AU');
-    expect(o.message).toContain('Part 2 should be 3 AU');
+    expect(o.message).toContain('CSL part 1 should be 0 AU (all 3 AU count in part 2 and part 1 is 0 AU), but it is 3.');
+    expect(o.message).toContain('CSL part 2 should be 3 AU');
+    expect(o.detail?.issues).toHaveLength(2);
   });
   it('warns when the parts are not consecutive', () => {
-    expect(one([part(1, 0, 2), part(2, 3, 4)], inst('termConstraint', params(2), 'csl')).message).toContain('consecutive regular terms');
+    expect(one([part(1, 0, 2), part(2, 3, 4)], inst('termConstraint', params(2), 'csl')).message).toContain('consecutive regular semesters');
   });
   it('skips special terms: only regular terms count for "consecutive"', () => {
     // part 2 follows part 1 in regular order even if a special term sits between them (it has no regular index)
     expect(one([part(1, 0, 2), part(2, 3, 3)], inst('termConstraint', params(2), 'csl')).severity).toBe('pass');
   });
   it('warns for a missing part, a special term and a forbidden mode', () => {
-    expect(one([part(1, 0, 2)], inst('termConstraint', params(2), 'csl')).message).toContain('Part 2 is missing');
+    expect(one([part(1, 0, 2)], inst('termConstraint', params(2), 'csl')).message).toContain('CSL part 2 is missing');
     expect(one([part(1, 0, 2), part(2, 3, null)], inst('termConstraint', params(2), 'csl')).message).toContain('special term');
-    expect(one([part(1, 0, 2, { termMode: 'exchange' }), part(2, 3, 3)], inst('termConstraint', params(2), 'csl')).message).toContain('exchange term');
+    expect(one([part(1, 0, 2, { termMode: 'exchange' }), part(2, 3, 3)], inst('termConstraint', params(2), 'csl')).message).toContain('which is an exchange semester');
   });
   it('rejects a counted part outside the parts', () => {
     expect(reg.validate(inst('termConstraint', { ...params(3) }))).toEqual(['countedInPart must be a part number']);
@@ -313,9 +351,9 @@ describe('termConstraint: fixed slots', () => {
   const p = (part: number, slot: CourseFact['slot'], au: number) => fact('PRJ1', au, 'core', { part, slot });
   it('passes with both parts in place', () => expect(one([p(1, 'Y4S1', 4), p(2, 'Y4S2', 4)], r).severity).toBe('pass'));
   it('warns for a missing part, a wrong semester and wrong AU', () => {
-    expect(one([p(1, 'Y4S1', 4)], r).message).toContain('Part 2 is missing');
-    expect(one([p(1, 'Y3S2', 4), p(2, 'Y4S2', 4)], r).message).toContain('Part 1 should be in Y4S1');
-    expect(one([p(1, 'Y4S1', 4), p(2, 'Y4S2', 3)], r).message).toContain('Part 2 should be 4 AU');
+    expect(one([p(1, 'Y4S1', 4)], r).message).toContain('PRJ1 part 2 is missing: it belongs in Y4S2');
+    expect(one([p(1, 'Y3S2', 4), p(2, 'Y4S2', 4)], r).message).toContain('the programme puts it in Y4S1');
+    expect(one([p(1, 'Y4S1', 4), p(2, 'Y4S2', 3)], r).message).toContain('PRJ1 part 2 is 3 AU, but the programme gives 4 AU');
   });
   it('is quiet when the module is not planned', () => expect(one([], r).severity).toBe('pass'));
 });

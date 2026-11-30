@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LETTER_GRADES, MODULE_TYPES, type HonoursBand, type ModuleType } from '../../domain/model';
+import { ruleParams } from '../../domain/requirements';
 import { programme, services } from '../services';
 import { useAppData } from '../AppData';
 
@@ -167,6 +168,10 @@ export function SettingsPage() {
   const { settings, refresh } = useAppData();
   const s = settings.effective;
   const d = programme.defaults;
+  // The numbers the rules use come from the programme's requirements; what you change here is saved as an edit laid over them.
+  const rp = ruleParams(programme, s);
+  const dp = ruleParams(programme, {});
+  const saveReq = (id: string, patch: Record<string, unknown>) => save({ requirementOverrides: { [id]: patch } });
 
   async function save(patch: Parameters<typeof services.settings.update>[0]) {
     await services.settings.update(patch);
@@ -220,27 +225,33 @@ export function SettingsPage() {
       <section className="card">
         <h2>Honours</h2>
         <p className="hint">Classes by minimum CGPA, highest first. These are the bands you confirmed; change them if your school's differ.</p>
-        <HonoursBands bands={s.honours.bands} onSave={(next) => save({ honours: { bands: next } })} />
-        <div className="settings-grid" style={{ marginTop: 14 }}>
-          <NumberField
-            label="Highest Distinction: minimum CGPA"
-            value={s.honours.highestDistinction.minCGPA}
-            allowBlank={false}
-            min={0}
-            step={0.01}
-            defaultValue={d.honours.highestDistinction.minCGPA}
-            onSave={(n) => save({ honours: { highestDistinction: { minCGPA: n as number } } })}
-          />
-          <div className="setting">
-            <label className="field">
-              <span>Highest Distinction: minimum FYP grade</span>
-              <select aria-label="Minimum FYP grade" value={s.honours.highestDistinction.minFypGrade} onChange={(e) => { const chosen = e.target.value; void save({ honours: { highestDistinction: { minFypGrade: chosen } } }); }}>
-                {LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
-              </select>
-            </label>
-            <div className="hint">The FYP grade is the AU-weighted average of its two parts.</div>
+        <HonoursBands bands={rp.honours.bands} onSave={(next) => saveReq(rp.requirements.find((r) => r.template === 'honoursBand')?.id ?? 'honours-bands', { bands: next })} />
+        {rp.honours.distinction && dp.honours.distinction && (
+          <div className="settings-grid" style={{ marginTop: 14 }}>
+            <NumberField
+              label="Highest Distinction: minimum CGPA"
+              value={rp.honours.distinction.minCGPA}
+              allowBlank={false}
+              min={0}
+              step={0.01}
+              defaultValue={dp.honours.distinction.minCGPA}
+              onSave={(n) => saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id ?? 'distinction', { minCGPA: n as number })}
+            />
+            <div className="setting">
+              <label className="field">
+                <span>Highest Distinction: minimum FYP grade</span>
+                <select
+                  aria-label="Minimum FYP grade"
+                  value={rp.honours.distinction.minGrade}
+                  onChange={(e) => { const chosen = e.target.value; void saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id ?? 'distinction', { minGrade: chosen }); }}
+                >
+                  {LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </label>
+              <div className="hint">The FYP grade is the AU-weighted average of its parts.</div>
+            </div>
           </div>
-        </div>
+        )}
       </section>
       <section className="card">
         <h2>Exchange eligibility</h2>
@@ -280,18 +291,53 @@ export function SettingsPage() {
           />
         </div>
       </section>
-      <section className="card">
-        <h2>Specialisation rules</h2>
-        <p className="hint">Used by the Audit page.</p>
-        <div className="settings-grid">
-          <NumberField label="Courses needed per specialisation" value={s.specialisation.minCourses} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.minCourses} onSave={(n) => save({ specialisation: { minCourses: n as number } })} />
-          <NumberField label="AU needed per specialisation" value={s.specialisation.minAU} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.minAU} onSave={(n) => save({ specialisation: { minAU: n as number } })} />
-          <NumberField label="Most specialisations awarded" value={s.specialisation.maxAwarded} allowBlank={false} min={1} step={1} defaultValue={d.specialisation.maxAwarded} onSave={(n) => save({ specialisation: { maxAwarded: n as number } })} />
-          <NumberField label="Most pass/fail exchange MPEs per specialisation" value={s.specialisation.maxPassFailMPEsPerSpecialisation} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxPassFailMPEsPerSpecialisation} onSave={(n) => save({ specialisation: { maxPassFailMPEsPerSpecialisation: n as number } })} />
-          <NumberField label="Most generic MPEs in total" value={s.specialisation.maxGenericMPEs} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxGenericMPEs} onSave={(n) => save({ specialisation: { maxGenericMPEs: n as number } })} />
-          <NumberField label="Most generic MPEs per specialisation" value={s.specialisation.maxGenericMPEsPerSpecialisation} allowBlank={false} min={0} step={1} defaultValue={d.specialisation.maxGenericMPEsPerSpecialisation} onSave={(n) => save({ specialisation: { maxGenericMPEsPerSpecialisation: n as number } })} />
-        </div>
-      </section>
+      {rp.award && dp.award && rp.awardInstanceId && (
+        <section className="card">
+          <h2>Specialisation rules</h2>
+          <p className="hint">Used by the Audit page.</p>
+          <div className="settings-grid">
+            <NumberField label="Courses needed per specialisation" value={rp.award.minCourses} allowBlank={false} min={1} step={1} defaultValue={dp.award.minCourses} onSave={(n) => saveReq(rp.awardInstanceId as string, { minCourses: n as number })} />
+            <NumberField label="AU needed per specialisation" value={rp.award.minAU} allowBlank={false} min={1} step={1} defaultValue={dp.award.minAU} onSave={(n) => saveReq(rp.awardInstanceId as string, { minAU: n as number })} />
+            <NumberField label="Most specialisations awarded" value={rp.award.maxAwards} allowBlank={false} min={1} step={1} defaultValue={dp.award.maxAwards} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxAwards: n as number })} />
+            <NumberField label="Most pass/fail exchange MPEs per specialisation" value={rp.award.maxPassFailPerList ?? 0} allowBlank={false} min={0} step={1} defaultValue={dp.award.maxPassFailPerList ?? 0} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxPassFailPerList: n as number })} />
+            <NumberField label="Most generic MPEs in total" value={rp.award.maxGenericTotal ?? 0} allowBlank={false} min={0} step={1} defaultValue={dp.award.maxGenericTotal ?? 0} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxGenericTotal: n as number })} />
+            <NumberField label="Most generic MPEs per specialisation" value={rp.award.maxGenericPerList ?? 0} allowBlank={false} min={0} step={1} defaultValue={dp.award.maxGenericPerList ?? 0} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxGenericPerList: n as number })} />
+          </div>
+        </section>
+      )}
+      {(rp.slotRule || rp.csl) && (
+        <section className="card">
+          <h2>Course requirements</h2>
+          <p className="hint">These come from your programme. Change them only if your school's figures differ.</p>
+          <div className="settings-grid">
+            {rp.slotRule && dp.slotRule && (
+              <NumberField label="MPE courses needed" value={rp.slotRule.count} allowBlank={false} min={1} step={1} defaultValue={dp.slotRule.count} onSave={(n) => saveReq(rp.slotRule?.countInstanceId as string, { n: n as number })} />
+            )}
+            {rp.slotRule?.levels[0] && dp.slotRule?.levels[0] && (
+              <NumberField
+                label={`Of those, at least this many ${rp.slotRule.levels[0].pattern.replace(/(\d)\*/, '$1xxx')}`}
+                value={rp.slotRule.levels[0].n}
+                allowBlank={false}
+                min={0}
+                step={1}
+                defaultValue={dp.slotRule.levels[0].n}
+                onSave={(n) => saveReq(rp.slotRule?.levels[0]?.instanceId as string, { n: n as number })}
+              />
+            )}
+            {rp.csl && (
+              <div className="setting">
+                <label className="field">
+                  <span>CSL AU counted in</span>
+                  <select aria-label="CSL AU counted in" value={rp.csl.countedInPart} onChange={(e) => { const part = Number(e.target.value); void saveReq(rp.csl?.instanceId as string, { countedInPart: part }); }}>
+                    {Array.from({ length: rp.csl.partCount }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Part {n}</option>)}
+                  </select>
+                </label>
+                <div className="hint">Which part of CSL carries its {rp.csl.totalAU} AU. The other parts are 0 AU. CSL modules already in your plan are checked against this, and the recommended schedule uses it when it adds CSL.</div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <section className="card">
         <h2>Module types you treat differently</h2>
         <p className="hint">

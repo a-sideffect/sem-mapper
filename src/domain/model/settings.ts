@@ -24,27 +24,6 @@ export interface Settings {
   /** Soft AU cap for a Special Term. null until the student fills it in (no value is assumed). */
   auCapPerSpecialTerm: number | null;
   fgo: { allowances: FgoAllowance[] };
-  mpe: {
-    /** Number of MPE courses required. */
-    count: number;
-    /** How many of them must be at the 4000 level. */
-    minLevel4000: number;
-  };
-  specialisation: {
-    minCourses: number;
-    minAU: number;
-    /** Most specialisations a student can be awarded. */
-    maxAwarded: number;
-    maxGenericMPEs: number;
-    maxGenericMPEsPerSpecialisation: number;
-    /** Exchange: P/F MPEs (incl. equivalent and generic) that may count toward a specialisation. */
-    maxPassFailMPEsPerSpecialisation: number;
-  };
-  honours: {
-    /** Classification bands, highest first. Empty until confirmed with the user (Phase 7). */
-    bands: HonoursBand[];
-    highestDistinction: { minCGPA: number; minFypGrade: string };
-  };
   exchange: {
     /** Left blank on purpose: the user fills these in. */
     minCGPA: number | null;
@@ -57,6 +36,12 @@ export interface Settings {
    * imported and newly added modules. Does not change the sheet's bucket totals.
    */
   typeOverrides: Record<string, ModuleType>;
+  /**
+   * The student's edits to a requirement's numbers and lists, by requirement id (the id of an instance in the programme).
+   * Only what the student changed is stored; it is laid over the instance's own parameters, so a new programme version
+   * does not wipe it. Example: { "mpe-level-4": { n: 5 } }.
+   */
+  requirementOverrides: Record<string, Record<string, unknown>>;
   backups: { keep: number };
   theme: 'light' | 'dark' | null;
 }

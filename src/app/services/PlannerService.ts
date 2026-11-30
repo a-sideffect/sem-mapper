@@ -118,7 +118,7 @@ export class PlannerService {
     const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
     let fill: TemplateFill | null = null;
     const saved = await this.commit(current, (p) => {
-      fill = fillFromTemplate(p, this.deps.programme, catalogue, effective.typeOverrides, this.next);
+      fill = fillFromTemplate(p, this.deps.programme, catalogue, effective.typeOverrides, this.next, effective);
       return fill.plan;
     });
     return { saved, fill: fill as unknown as TemplateFill };

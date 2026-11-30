@@ -1,4 +1,4 @@
-import { fypGrade, projectCGPA, whatItTakes, type FypGrade, type Projection, type BandRequirement } from '../../domain/honours';
+import { fypGrade, honoursRules, projectCGPA, whatItTakes, type BandRequirement, type FypGrade, type HonoursRules, type Projection } from '../../domain/honours';
 import type { Plan, Programme, Settings } from '../../domain/model';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
@@ -19,6 +19,8 @@ export interface HonoursReport {
   /** The FYP grade with expected grades. */
   fypExpected: FypGrade;
   whatItTakes: { remainingAU: number; current: number | null; rows: BandRequirement[] };
+  /** The bands and distinction rule the figures were worked out with (the programme's, with the student's edits). */
+  rules: HonoursRules;
 }
 
 export interface GraduationReport {
@@ -69,11 +71,13 @@ export class GraduationService {
   honours(plan: Plan, settings: Settings): HonoursReport {
     const terms = orderTerms(plan.terms);
     const completedOnly = terms.map((t) => ({ ...t, modules: t.modules.filter((m) => m.status === 'completed') }));
+    const rules = honoursRules(this.deps.programme, settings);
     return {
       projection: projectCGPA(terms, this.deps.programme, settings),
       fypNow: fypGrade(completedOnly, this.deps.programme),
       fypExpected: fypGrade(terms, this.deps.programme),
-      whatItTakes: whatItTakes(terms, settings),
+      whatItTakes: whatItTakes(terms, rules.bands),
+      rules,
     };
   }
 }

@@ -1,4 +1,5 @@
-import type { ModuleDef, ModuleType, Plan, PlanModule, Programme, TemplateItem } from '../model';
+import type { ModuleDef, ModuleType, Plan, PlanModule, Programme, Settings, TemplateItem } from '../model';
+import { ruleParams } from '../requirements/resolve';
 import { addRegularTerm, type NextId } from './planEdit';
 
 export interface TemplateFill {
@@ -15,8 +16,10 @@ export interface TemplateFill {
 
 const keyOf = (code: string, part: number | undefined) => `${code.toUpperCase()}|${part ?? ''}`;
 
-function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string): PlanModule {
-  const base = { id, code: '', status: 'planned', au: item.au } as const;
+function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string, cslAU: (part: number) => number | null): PlanModule {
+  // CSL: the AU of each part follows the programme setting (which part carries them); the schedule's own figure is the fallback.
+  const au = item.kind === 'csl' ? cslAU(item.part) ?? item.au : item.au;
+  const base = { id, code: '', status: 'planned', au } as const;
   if (item.kind === 'mpe-slot') return { ...base, gradingType: 'letter', title: `MPE slot (${item.slotId})`, type: 'MPE' };
   if (item.kind === 'bde-slot') return { ...base, gradingType: 'letter', title: 'BDE slot', type: 'BDE' };
   // CSL is pass/fail (confirmed by the student).
@@ -35,7 +38,10 @@ export function fillFromTemplate(
   catalogue: ReadonlyMap<string, ModuleDef>,
   typeOverrides: Readonly<Record<string, ModuleType>>,
   nextId: NextId,
+  settings: { requirementOverrides?: Settings['requirementOverrides'] } = {},
 ): TemplateFill {
+  const csl = ruleParams(programme, settings).csl;
+  const cslAU = (part: number): number | null => (csl ? (part === csl.countedInPart ? csl.totalAU : 0) : null);
   const present = new Set(plan.terms.flatMap((t) => t.modules.filter((m) => m.code).map((m) => keyOf(m.code, m.part))));
   let work = plan;
   let added = 0;
@@ -57,7 +63,7 @@ export function fillFromTemplate(
     const mods: PlanModule[] = [];
     for (const item of tpl.items) {
       if (item.kind !== 'module') {
-        mods.push(placeholder(item, nextId('m')));
+        mods.push(placeholder(item, nextId('m'), cslAU));
         continue;
       }
       const code = item.code.toUpperCase();
