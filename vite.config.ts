@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist' },
   test: {
-    include: ['tests/**/*.test.ts'],
+    // tests-local/ holds tests that read the student's real curriculum files; it is git-ignored and each test skips when the files are absent
+    include: ['tests/**/*.test.ts', 'tests-local/**/*.test.ts'],
     environment: 'node',
   },
 });

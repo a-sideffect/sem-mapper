@@ -34,3 +34,7 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Real curriculum files and local-only tests (never committed)
+fixtures-local/
+tests-local/

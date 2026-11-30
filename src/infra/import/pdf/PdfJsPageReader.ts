@@ -1,0 +1,51 @@
+import type { PdfPageReader } from '../../../app/ports/PdfPageReader';
+import type { PdfPageText, PdfTextBox } from '../../../domain/import/pdfTable';
+
+/** The few parts of pdf.js the reader uses, so the library can be loaded the way each environment needs. */
+export interface PdfJsLike {
+  getDocument(src: { data: Uint8Array }): { promise: Promise<PdfJsDocument> };
+}
+interface PdfJsDocument {
+  numPages: number;
+  getPage(n: number): Promise<{
+    getViewport(o: { scale: number }): { width: number; height: number };
+    getTextContent(): Promise<{ items: unknown[] }>;
+  }>;
+}
+
+/**
+ * Reads positioned text with pdf.js. `load` returns the library: in the browser it is the lazily loaded module with its worker
+ * (see `browserPdfJs`), in tests and local checks it is the Node build. Everything stays on this device.
+ */
+export class PdfJsPageReader implements PdfPageReader {
+  constructor(private readonly load: () => Promise<PdfJsLike>) {}
+
+  async read(bytes: Uint8Array): Promise<PdfPageText[]> {
+    const pdfjs = await this.load();
+    // pdf.js takes ownership of the buffer it is given, so it gets a copy
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+    const pages: PdfPageText[] = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const vp = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      const items: PdfTextBox[] = [];
+      for (const raw of content.items) {
+        const it = raw as { str?: unknown; transform?: unknown; width?: unknown; height?: unknown };
+        if (typeof it.str !== 'string' || !Array.isArray(it.transform)) continue;
+        const t = it.transform as number[];
+        items.push({ str: it.str, x: t[4] ?? 0, y: t[5] ?? 0, width: Number(it.width) || 0, height: Number(it.height) || Math.abs(t[3] ?? 0) });
+      }
+      pages.push({ number: n, width: vp.width, height: vp.height, items });
+    }
+    return pages;
+  }
+}
+
+/** pdf.js in the browser, loaded on first use so it costs nothing until a PDF is chosen. */
+export async function browserPdfJs(): Promise<PdfJsLike> {
+  const pdfjs = await import('pdfjs-dist');
+  const worker = await import('pdfjs-dist/build/pdf.worker.min.js?url');
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  return pdfjs as unknown as PdfJsLike;
+}

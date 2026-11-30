@@ -586,3 +586,19 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 **Saved data.** Plan files are unchanged. `settings.json` gains an optional `requirementOverrides` key (additive). The three removed settings groups were never saved in your file; saved values of them, if any other install has them, are ignored.
 
 **Not changed.** `Programme.special`, `Programme.mpe`, `Programme.buckets[].requiredAU` and `programmes/ce-ay2025/*` stay as v1 data until Phase 5 (the adapter reads them; no rule does).
+
+---
+
+## 25. v2 Phase 3: the import Extract stage (not yet committed)
+
+**Contract.** `domain/import/grid.ts`: an extraction is a list of `CellGrid`s. A grid is dense (`cells[row][col]`, every position present, empty cells kept), and every `Cell` has its text exactly as stored, a kind (`empty | text | number | boolean | error`), a source (`xlsx`: file + sheet + address; `pdf`: file + page + bounding box), optional `span` (merged range or column span: the origin's value is copied across all its cells) and `formula` (the value was calculated by Excel and saved; never recomputed). `ExtractResult` adds warnings and the page headers/footers that were stripped. `ExtractError` has codes `unsupported-file`, `unsupported-format`, `scanned-pdf`, `corrupt-file`, `encrypted`, `too-large`.
+
+**Plug-in points.** `app/import/extract/Extractor` (`accepts`, `extract`) and `ExtractService` (size limit 50 MB, picks the extractor, explains refusals). `infra/import/index.ts` lists the extractors; a new file format is one new class and one line. `PdfPageReader` is the port for the PDF library.
+
+**xlsx** (`infra/import/xlsx`, no package): a small zip reader (central directory, stored or deflated entries through the platform `DecompressionStream`, a hard inflate limit, encrypted entries refused) and an XML reader that refuses DOCTYPE/ENTITY. It reads the workbook, relationships, shared strings (rich-text runs joined, phonetic guides left out, `_xHHHH_` escapes decoded), inline strings, booleans, errors and numbers, one grid per sheet (hidden ones flagged, chart sheets skipped with a warning). Cell (0,0) is A1, so grid positions equal sheet addresses. A formula with no saved value is an empty cell and a warning. Macros are never read.
+
+**PDF** (`domain/import/pdfTable.ts` is pure; `infra/import/pdf` reads with pdf.js): one grid per page, built only from the x/y position of each piece of text, never from its order in the file. Pieces on one baseline that nearly touch form a fragment (one cell's text). Lines repeated in the top or bottom 10% of at least half the pages (digits ignored) are removed and listed. Consecutive lines with two or more fragments that are close together form a run (one table); a lone title or total is a run of its own. Columns come from laying all x-extents of a run over each other; the empty bands between them are the gutters, so a centred header over left-aligned cells lands in the right column. Runs that begin with the same header line share their columns, so every semester table in a document splits the same way. `PdfGridInfo` keeps each row's y, its run and each run's column intervals. A PDF with no text at all is refused ("Scanned PDF not supported"); pages with none among others give a warning.
+
+**Decisions.** (1) Joining header cells that wrap onto two lines is left to the Map stage: in the real PDF the two header lines are 12.0 pt apart and body rows 11.3 pt, so geometry alone cannot tell them apart, while the Map stage knows the label text. The lines stay as two rows of one run, with their y. (2) Text is never trimmed or normalised here (a trailing space in "P-Series " is kept; "AY2026-2027" may contain U+2010). (3) Date serials are not interpreted: the real sheets store dates as text.
+
+**Local tests** (`tests-local/`, git-ignored, skip when `fixtures-local/` is empty) run the five real files and write their grids to `tests-local/output/`.
