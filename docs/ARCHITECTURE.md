@@ -640,3 +640,25 @@ This is the domain and service half of Phase 5. The screens (grouped navigation,
 **Service** (`ProgrammeImportService`): `read` (files to drafts), `analyse` (assemble, relate, diff; saves nothing), `compareOnly`, `createProgramme`, `saveChanges`, `restore`, `exportSetup`, `readSetup`, `saveImportedSetup`. Only the last four write.
 
 **Checked against the real files** (local tests): the CE programme built from `AY2025_CE.xlsx` and the specialisation sheet has the same 76 modules as v1 with the same fields, the same slots and recommended schedule, the same requirements (v2 default CSL part 2) and the same audit on the recommended schedule, an empty plan and a half-filled one. The older PDF against it gives the changes listed in the build prompt.
+
+---
+
+## 28. v2 Phase 5b: the screens for setting a programme up (not yet committed)
+
+This is the UI half of Phase 5, plus the service and domain code for editing. Swapping the built-in CE data for the imported one is Phase 5c.
+
+**Navigation.** Five main tabs: Planner, Audit, GPA, Scenarios, Settings. *Audit* holds three sections (Degree audit, Graduation check, Print summary: the existing pages). *GPA* is the Tracker. *Settings* has six sections: Programme, Requirements, Module catalogue, Rules & limits (the earlier settings page), Data (transcript import, JSON import, backups) and Appearance (System, Light, Dark). The tab and section are kept in `sessionStorage` for this browser tab only, so the reload after a save returns to the same place.
+
+**Programme start-up.** `ui/bootstrap.ts` chooses the programme before the app is built; `ui/services.ts` is built once from it. Saving a programme, a version, an edit or a restore therefore ends in a page reload (`reloadAfterSetup`). `ui/setup.ts` holds the services that need no active programme (`programmeStore`, `importer`, `editor`), used by the onboarding and Settings.
+
+**Onboarding** (`features/programme/Onboarding.tsx`, shown by `ProgrammeGate` when there is no programme). Three ways in: upload curriculum files (`ImportFlow`), use a shared setup file (`SetupFileImport`), or build by hand (`ManualForm`). A last step opens the planner (the recommended schedule is added through `PlannerService.applyTemplate` on the first load, unless the programme has no schedule) or opens Settings → Data to import a transcript or an old gpa mapper file first. A saved plan whose programme is not stored shows a notice; the plan is untouched.
+
+**Import flow** (`ImportFlow.tsx`): choose files; what was found (file, programme, cohort, last updated, contents); the checks; the decisions with their suggested answers; the requirement suggestions with the document's own sentences, each tickable; then save. A new programme is created. A file for another cohort offers "create a new programme" or "compare only". A file for a stored cohort lists the changes by kind, each with its own tick box, asks which file is newer when the dates cannot say, and saves the ticked ones as a new version. Nothing is written until the button is pressed.
+
+**Editing** (`ProgrammeEditService`, `domain/programme/manual.ts`). `saveEdit(recordId, { requirements?, modules? })` never edits in place: it validates (each requirement against its template, ids unique, codes unique and non-empty, AU a number) and saves a new version, and keeps each bucket's `requiredAU` and the programme total equal to the `minAU` requirements they come from. `createManual` builds a programme from a name, a cohort and a list of buckets with minimum AU. The Requirements section edits an instance's name, id and settings (JSON, checked live, with the template's own description), adds one from a template with an example, and deletes one. The Module catalogue section adds, changes and removes modules. Both save as a new version; an unstored (built-in) programme is shown read-only.
+
+**Versions.** Settings → Programme lists every stored programme with its version history; "Restore" points back at an earlier version (nothing is removed, and the others stay listed). "Share this setup" downloads the programme only, with a Restricted warning when a source was marked so.
+
+**Wording.** The changes screen words a changed requirement with its template's description ("At least 65 AU in core" to "At least 68 AU in core"), not as raw settings.
+
+**Not in 5b** (listed in the report): no builder for a recommended schedule or slots by hand (a hand-made programme has none), restoring a backup from the Data section, and choosing which stored programme the plan uses (the plan's programme wins).

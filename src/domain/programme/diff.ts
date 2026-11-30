@@ -1,5 +1,6 @@
 import type { BucketDef, ModuleDef, Programme, SlotDef, TemplateItem, TermTemplate } from '../model';
 import { formatNode, parsePrereq } from '../prereq';
+import { createDefaultTemplateRegistry } from '../requirements/registrations';
 import type { RequirementInstance } from '../requirements/types';
 import { normaliseText } from '../import/text';
 
@@ -52,6 +53,18 @@ export interface ChangeItem {
 
 const norm = (s: string) => normaliseText(s).toLowerCase();
 const show = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
+
+const registry = createDefaultTemplateRegistry();
+/** A requirement in words ("At least 68 AU in core"), falling back to its settings when the template cannot describe it. */
+const said = (r: RequirementInstance): string => {
+  const t = registry.get(r.template);
+  if (!t || t.validate(r.params).length > 0) return show(r.params);
+  try {
+    return t.describe(r.params);
+  } catch {
+    return show(r.params);
+  }
+};
 
 /** A prerequisite as its meaning: the parsed tree written back, so wording variants of the same prerequisite are equal. */
 function prereqKey(raw: string): string {
@@ -160,7 +173,7 @@ export function diffVersions(base: VersionContent, next: VersionContent, planCod
     const o = baseR.get(id);
     if (!o) add({ id: `requirement-added:${id}`, kind: 'requirement-added', target: id, summary: `The requirement "${rLabel(r)}" is added.`, affectsPlan: planHasModules });
     else if (JSON.stringify(o.params) !== JSON.stringify(r.params) || o.template !== r.template) {
-      add({ id: `requirement-changed:${id}`, kind: 'requirement-changed', target: id, summary: `The requirement "${rLabel(r)}" changes.`, before: show(o.params), after: show(r.params), affectsPlan: planHasModules });
+      add({ id: `requirement-changed:${id}`, kind: 'requirement-changed', target: id, summary: `The requirement "${rLabel(r)}" changes.`, before: said(o), after: said(r), affectsPlan: planHasModules });
     }
   }
   for (const [id, o] of baseR) if (!nextR.has(id)) add({ id: `requirement-removed:${id}`, kind: 'requirement-removed', target: id, summary: `The requirement "${rLabel(o)}" is removed.`, affectsPlan: planHasModules });

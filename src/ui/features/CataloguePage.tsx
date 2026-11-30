@@ -15,8 +15,8 @@ function offeringLabel(o: Offering): string {
   return parts.join(' + ');
 }
 
-function listLabel(m: ModuleDef): string {
-  if (m.source === 'manual') return 'Typed in by you';
+function listLabel(m: ModuleDef, inPlanManual: boolean): string {
+  if (m.source === 'manual') return inPlanManual ? 'Typed in by you' : 'Added to the programme';
   if (m.source === 'ce-curriculum') return m.sheetType ?? 'Curriculum';
   if (m.specialisations.length === 0) return 'Other MPE';
   return 'MPE: ' + m.specialisations.map((id) => programme.specialisations.find((s) => s.id === id)?.name ?? id).join(', ');
@@ -51,6 +51,7 @@ export function CataloguePage() {
   const [group, setGroup] = useState('all');
   const { plan, refresh } = useAppData();
   const revision = plan?.revision ?? null;
+  const planManual = useMemo(() => new Set((plan?.plan.manualModules ?? []).map((x) => x.code)), [plan]);
   const [prereqCode, setPrereqCode] = useState<string | null>(null);
 
   async function removeManual(code: string) {
@@ -92,8 +93,10 @@ export function CataloguePage() {
           {programme.name} {programme.cohort}: {programme.totalAU} AU
         </h2>
         <p className="hint">
-          Extracted from {programme.source.files.join(' and ')} (sheets last updated {programme.source.lastUpdated}). Offerings and
-          prerequisites are indicative only.
+          {programme.source.files.length > 0
+            ? `Extracted from ${programme.source.files.join(' and ')}${programme.source.lastUpdated ? ` (sheets last updated ${programme.source.lastUpdated})` : ''}. `
+            : 'Made by hand. '}
+          Offerings and prerequisites are indicative only.
         </p>
         <BucketCards buckets={programme.buckets} />
       </section>
@@ -143,12 +146,12 @@ export function CataloguePage() {
                   <td className="code">{m.code}</td>
                   <td>{m.title}</td>
                   <td className="num">{m.au}</td>
-                  <td>{listLabel(m)}</td>
+                  <td>{listLabel(m, planManual.has(m.code))}</td>
                   <td>{offeringLabel(m.offering)}</td>
                   <td>
                     {m.prereq.raw || 'Nil'}{' '}
                     <button className="link-btn" onClick={() => setPrereqCode(m.code)}>Details</button>
-                    {m.source === 'manual' && (
+                    {planManual.has(m.code) && (
                       <>
                         {' '}
                         <button className="link-btn" onClick={() => void removeManual(m.code)}>Remove</button>

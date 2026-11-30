@@ -61,6 +61,10 @@ describe('what counts as a change', () => {
     const items = diffVersions(await content(), next);
     expect(ids(items)).toEqual(expect.arrayContaining(['bucket-changed:core', 'requirement-changed:bucket-core']));
     expect(items.find((i) => i.id === 'bucket-changed:core')).toMatchObject({ before: '17 AU', after: '20 AU' });
+    // a changed requirement is worded by its template ("At least 20 AU in core"), not shown as raw settings
+    const req = items.find((i) => i.id === 'requirement-changed:bucket-core');
+    expect(req?.before).toBe('At least 17 AU in core');
+    expect(req?.after).toBe('At least 20 AU in core');
   });
 
   it('reports a module added to or removed from the schedule, and a changed AU', async () => {
