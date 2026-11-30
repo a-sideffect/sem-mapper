@@ -1,14 +1,16 @@
 import { composeServices } from '../app/services/compose';
-import { HttpRepository } from '../infra/http/HttpRepository';
-import { builtInCatalogueSource, builtInProgramme } from '../infra/builtin/ce2025';
+import { StaticCatalogueSource } from '../app/ports/CatalogueSource';
 import { PdfJsTextExtractor } from '../infra/pdf/PdfJsTextExtractor';
 import { RandomIdGenerator, systemClock } from '../infra/system/system';
+import { activeProgramme, repo } from './bootstrap';
 
-/** Composition root for the browser: storage goes over HTTP to the local server. */
+const active = activeProgramme();
+
+/** Composition root for the browser: storage goes over HTTP to the local server; the programme was chosen at start-up. */
 export const services = composeServices({
-  repo: new HttpRepository(),
-  catalogue: builtInCatalogueSource(),
-  programme: builtInProgramme,
+  repo,
+  catalogue: new StaticCatalogueSource(`programme:${active.record.id}`, active.modules),
+  programme: active.programme,
   clock: systemClock,
   ids: new RandomIdGenerator(),
   pdf: new PdfJsTextExtractor(),

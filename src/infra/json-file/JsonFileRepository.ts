@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Clock } from '../../app/ports/Clock';
 import {
+  MULTI_COLLECTIONS,
   RepositoryError,
   RevisionConflictError,
   backupIdFor,
@@ -23,7 +24,7 @@ export interface JsonFileRepositoryOptions {
 
 /**
  * Repository backed by JSON files in a data directory:
- *   <dir>/plan.json  <dir>/settings.json  <dir>/scenarios/<id>.json
+ *   <dir>/plan.json  <dir>/settings.json  <dir>/scenarios/<id>.json  <dir>/programmes/<id>.json
  *   <dir>/backups/<collection>/<id>/r000012.json   (previous versions, named by their revision)
  *
  * Writes are atomic (temp file in the same directory, fsync, rename) and serialised per document.
@@ -46,8 +47,8 @@ export class JsonFileRepository implements Repository {
   // ---- paths --------------------------------------------------------------------------------------------
 
   private fileFor(key: DocKey): string {
-    return key.collection === 'scenarios'
-      ? path.join(this.dataDir, 'scenarios', `${key.id}.json`)
+    return MULTI_COLLECTIONS.includes(key.collection)
+      ? path.join(this.dataDir, key.collection, `${key.id}.json`)
       : path.join(this.dataDir, `${key.collection}.json`);
   }
 
@@ -89,12 +90,12 @@ export class JsonFileRepository implements Repository {
   }
 
   async list(collection: Collection): Promise<string[]> {
-    if (collection !== 'scenarios') {
+    if (!MULTI_COLLECTIONS.includes(collection)) {
       const key: DocKey = { collection, id: 'main' };
       return (await this.exists(this.fileFor(key))) ? ['main'] : [];
     }
     try {
-      const names = await fs.readdir(path.join(this.dataDir, 'scenarios'));
+      const names = await fs.readdir(path.join(this.dataDir, collection));
       return names
         .filter((n) => n.endsWith('.json'))
         .map((n) => n.slice(0, -'.json'.length))

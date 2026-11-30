@@ -1,10 +1,13 @@
 // Storage port. Implementations: JsonFileRepository (server), HttpRepository (browser), MemoryRepository (tests).
 
-export type Collection = 'plan' | 'settings' | 'scenarios';
+export type Collection = 'plan' | 'settings' | 'scenarios' | 'programmes';
 
-export const COLLECTIONS: readonly Collection[] = ['plan', 'settings', 'scenarios'];
+export const COLLECTIONS: readonly Collection[] = ['plan', 'settings', 'scenarios', 'programmes'];
 
-/** 'plan' and 'settings' are singletons and always use id 'main'. Scenarios use any valid id. */
+/** Collections with many documents, one file per id. The others are singletons. */
+export const MULTI_COLLECTIONS: readonly Collection[] = ['scenarios', 'programmes'];
+
+/** 'plan' and 'settings' are singletons and always use id 'main'. Scenarios and programmes use any valid id. */
 export interface DocKey {
   collection: Collection;
   id: string;
@@ -71,7 +74,7 @@ const BACKUP_ID_RE = /^r\d{6}$/;
 export function validateKey(key: DocKey): void {
   if (!COLLECTIONS.includes(key.collection)) throw new RepositoryError('invalid-key', `Unknown collection: ${String(key.collection)}`);
   if (typeof key.id !== 'string' || !ID_RE.test(key.id)) throw new RepositoryError('invalid-key', `Invalid document id: ${String(key.id)}`);
-  if (key.collection !== 'scenarios' && key.id !== 'main') {
+  if (!MULTI_COLLECTIONS.includes(key.collection) && key.id !== 'main') {
     throw new RepositoryError('invalid-key', `Collection '${key.collection}' only has the document 'main'`);
   }
 }

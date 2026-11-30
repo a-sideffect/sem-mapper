@@ -556,3 +556,17 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 8 Internship / CSL / exchange | Done (v1), one change | **CSL counts 3 AU in Part 1** (`special.rules.ts`); v2 decision is **Part 2**, as a programme setting. |
 | 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
 | 10 Scenarios / suggest / print | Done (v1) | No change expected. |
+
+---
+
+## 23. v2 Phase 1a: programme schema, requirement templates, programme store (not yet committed)
+
+**Programme record** (`domain/model/programme.ts`). A stored programme is a `ProgrammeRecord` (`id`, `name`, `cohort`, `activeVersionId`, `versions[]`). Each `ProgrammeVersion` holds its `source` (file names, import date or null, the document's "Last updated" text or null), its `Programme` definition and its `modules`. Different cohorts are different records. `Programme` (schema 2) keeps every v1 field and adds `slots: SlotDef[]` (MPE, BDE and CSL places of the schedule, as data, with optional level and code-pattern limits) and `requirements: RequirementInstance[]`.
+
+**Requirement templates** (`domain/requirements/`). `RequirementTemplate` (`id`, `label`, `describe`, `validate`, `evaluate`), `TemplateRegistry` (duplicate ids refused; an unknown template or bad parameters give a warning, never an exception; instances are evaluated in order so `spill` can read an earlier outcome) and `createDefaultTemplateRegistry()` in `registrations.ts`, the only list of templates. Ten are registered: `minAU`, `minCount`, `slotCount`, `pickNFrom`, `alternativePaths`, `spill`, `award`, `termConstraint` (exclusive-term, consecutive-parts, fixed-slots), `honoursBand`, `distinction`. A template reads only a `RequirementContext` (plain `CourseFact`s already placed in buckets, bucket-tree lookup, CGPA), so it knows nothing about programmes, plans or CE. Code patterns (`SC4*`, `SC4xxx`, `A/B` alternatives) are in `match.ts`. `award` reuses the exact specialisation search in `domain/audit`. The rule engine does NOT use templates yet (Phase 1b).
+
+**v1 adapter** (`domain/programme/fromV1.ts`). `programmeFromV1` wraps the v1 CE files as a one-version record and writes the fixed v1 parameters (bucket minimums, MPE count and level, spill, specialisation limits, internship, CSL, FYP, honours bands, distinction) as requirement instances. CSL is written with the AU in part 1, as v1 counts it; the v2 default (part 2, a programme setting) arrives with 1b. This is temporary: the import pipeline replaces it in Phase 5.
+
+**Programme store.** New repository collection `programmes` (one file per id, `data/programmes/<id>.json`, same atomic write, backups and revision checks as scenarios). `ProgrammeService` loads, saves and resolves the active programme: the saved plan's programme wins; with no plan, the only stored programme; with nothing stored, the built-in fallback; a plan whose programme is not available is reported (`plan-programme-missing`), never silently switched. The browser resolves it before the app is built (`ui/bootstrap.ts`, `ui/main.tsx` loads `App` afterwards) and shows `ProgrammeGate` when there is none, so planning is impossible without a programme. `?no-builtin` (development builds only) hides the built-in fallback to see that screen.
+
+**Saved data.** Plan and settings files and their schema versions are unchanged. A copy of `data/` as it was before v2 is in `data/backups/pre-v2/` (git-ignored).

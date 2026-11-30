@@ -62,10 +62,12 @@ describe('JsonFileRepository: on-disk behaviour', () => {
       await repo.write({ collection: 'plan', id: 'main' }, { a: 2 }, { expectedRevision: 1, schemaVersion: 1 });
       await repo.write({ collection: 'scenarios', id: 'one' }, { s: 1 }, { expectedRevision: null, schemaVersion: 1 });
       await repo.write({ collection: 'settings', id: 'main' }, { t: 1 }, { expectedRevision: null, schemaVersion: 1 });
+      await repo.write({ collection: 'programmes', id: 'xx-ay2030' }, { p: 1 }, { expectedRevision: null, schemaVersion: 1 });
       const all = (await fs.readdir(dir, { recursive: true })).map((p) => p.replace(/\\/g, '/')).sort();
       expect(all).toContain('plan.json');
       expect(all).toContain('settings.json');
       expect(all).toContain('scenarios/one.json');
+      expect(all).toContain('programmes/xx-ay2030.json');
       expect(all).toContain('backups/plan/main/r000001.json');
       expect(all.filter((p) => p.endsWith('.tmp'))).toEqual([]);
       const onDisk = JSON.parse(await fs.readFile(path.join(dir, 'plan.json'), 'utf8')) as { revision: number; data: unknown };

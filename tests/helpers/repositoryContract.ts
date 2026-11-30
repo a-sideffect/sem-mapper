@@ -112,6 +112,18 @@ export function repositoryContract(name: string, make: (keep: number) => Promise
       await repo.remove(scen('alpha')); // removing a missing document is a no-op
     });
 
+    it('stores programmes as many documents, like scenarios, and keeps singletons singletons', async () => {
+      const repo = await setup();
+      const prog = (id: string): DocKey => ({ collection: 'programmes', id });
+      await repo.write(prog('xx-ay2030'), { n: 1 }, { expectedRevision: null, schemaVersion: 1 });
+      await repo.write(prog('aa-ay2031'), { n: 2 }, { expectedRevision: null, schemaVersion: 1 });
+      expect(await repo.list('programmes')).toEqual(['aa-ay2031', 'xx-ay2030']);
+      expect(await repo.list('scenarios')).toEqual([]);
+      await repo.write(prog('aa-ay2031'), { n: 3 }, { expectedRevision: 1, schemaVersion: 1 });
+      expect((await repo.readBackup(prog('aa-ay2031'), 'r000001'))?.data).toEqual({ n: 2 });
+      await expect(repo.read({ collection: 'programmes', id: '../x' })).rejects.toMatchObject({ code: 'invalid-key' });
+    });
+
     it('refuses keys that could escape the data folder or break the naming rules', async () => {
       const repo = await setup();
       const bad: DocKey[] = [
