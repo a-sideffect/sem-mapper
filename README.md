@@ -43,7 +43,7 @@ Then open <http://localhost:5180>.
 | `npm start` | Serves the built app (run `npm run build` first). |
 | `npm run dev` | Development server that reloads on save. |
 | `npm run build` | Type-checks and builds the app into `dist/`. |
-| `npm test` | Runs the test suite (700+ tests). |
+| `npm test` | Runs the test suite (718 tests). |
 | `npm run typecheck` | Type-checks without building. |
 
 Two optional settings, as environment variables: `PORT` (default `5180`) and `SEM_MAPPER_DATA_DIR` (default `./data`).

@@ -3,7 +3,7 @@
 Local academic-planning app for one NTU Computer Engineering student (AY2025 cohort).
 Correctness of academic rules beats speed and polish. This file is the contract for all phases; changing a locked decision means asking first.
 
-Status: **Phase 8 complete (awaiting approval).** Scenarios, comparison, suggestions and the print summary are added (section 20). Before that: **Phase 7 complete.** The Graduation Check, honours bands, projected CGPA and "what it takes" are added (section 19). Before that: **Phase 6 complete.** Internship, CSL, FYP and exchange rules and exchange mapping are added (section 18). Before that: **Phase 5 complete.** The degree audit (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
+Status (checked 30 Nov 2026): **v1 complete. Phases 0–8 are approved and committed**, plus the post-Phase-8 transcript import fixes and planner controls (section 21). 18 commits; **718 tests in 26 files pass**; type check clean. **Next: v2**, where the user uploads or builds their own programme (import pipeline, cohorts and versions, requirement templates, grouped Settings, CSL AU in Part 2). See section 22 for what v2 changes. Phase history: **Phase 8 complete.** Scenarios, comparison, suggestions and the print summary are added (section 20). Before that: **Phase 7 complete.** The Graduation Check, honours bands, projected CGPA and "what it takes" are added (section 19). Before that: **Phase 6 complete.** Internship, CSL, FYP and exchange rules and exchange mapping are added (section 18). Before that: **Phase 5 complete.** The degree audit (section 17). Before that: **Phase 4 complete.** The prerequisite engine (section 16). Before that: **Phase 3 complete.** The semester planner, rules framework and Settings screen are added (section 15). Before that: **Phase 2 complete.** Types, CE AY2025 data, JSON repository, HTTP API, gpa mapper migration, GPA/FGO/optimizer/estimator, transcript import (text and PDF), progression chart, theme and JSON export/import exist. Rules, prerequisite engine, audit and scenarios are later phases. Where this file and `src/domain/model/*.ts` differ, the code is the source of truth.
 
 ---
 
@@ -538,3 +538,21 @@ This replaces the gpa mapper behaviour (tag only, both attempts counted) as the 
 **The checker.** `checkRows` tells the review screen, per row and before anything is saved, whether it is new, replaces an existing module (planned or completed), is repeated within the upload, or is also completed in another semester (a retake). The review shows this in a Status column and a "Duplicate check" summary, and the result message says how many were replaced.
 
 **Planner controls made visible (after Phase 8).** Adding a special term used to be a small "+ST" icon in each semester's header, and "Add module" sat at the bottom of each card. The planner now has "Add a module" and "Add a special term" buttons at the top (the special-term dialog asks which semester it comes after and takes an optional name), each semester's header has labelled Rename, "+ Special term" and Delete buttons, "Add module" also sits at the top of each semester, and the add-module dialog lets you pick the semester.
+
+## 22. v2 status: what exists vs the v2 build prompt (checked 30 Nov 2026)
+
+v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with programmes each user uploads or builds. Against its phases:
+
+| v2 phase | Status | What exists / what is missing |
+| --- | --- | --- |
+| 0 Plan and scaffold | Done (v1) | Node + Vite + React + TS, JSON repository, git. ARCHITECTURE needs the v2 interfaces (RequirementTemplate, import stages, layout profile, versions). |
+| 1 Domain model | Partial | Plan, module, settings and prereq parser/evaluator exist. Missing: cohort + version history on Programme, slots as first-class, requirement templates and registry (rules currently read fixed CE parameters from `programmes/ce-ay2025/programme.json`). |
+| 2 Port gpa mapper | Done (v1) | Golden tests against the old app; retakes follow the NTU rule (section 14). |
+| 3 Import: Extract | Not started | Curriculum data comes from `scripts/extract-xlsx.py` at dev time. No in-app xlsx reader, no position-based PDF table rebuild (pdf.js is used for transcripts only). |
+| 4 Import: Classify/Map/Normalise/Validate | Not started | No layout profile, type-name table, alternative-path ("135 / 136") handling or total checks. |
+| 5 Settings + import UI | Not started | 9 top-level tabs (Planner, Audit, Graduation, Scenarios, Summary, Tracker, Import, Catalogue, Settings), not grouped. No onboarding wizard, review screen, changes screen, versions, cohort check or setup export. |
+| 6 Planner | Done (v1) | Needs rewiring to read slots and modules from the active imported programme. |
+| 7 Audit | Done (v1), CE-specific | Buckets, MPE level rule, BDE spill, specialisation optimiser. Must move onto templates; alternativePaths (CSC) missing. |
+| 8 Internship / CSL / exchange | Done (v1), one change | **CSL counts 3 AU in Part 1** (`special.rules.ts`); v2 decision is **Part 2**, as a programme setting. |
+| 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
+| 10 Scenarios / suggest / print | Done (v1) | No change expected. |
