@@ -1,0 +1,71 @@
+{
+  "id": "ntu-ccds",
+  "name": "NTU CCDS",
+  "version": 1,
+  "headerLabels": {
+    "code": ["course code", "code"],
+    "title": ["course title", "title"],
+    "type": ["type"],
+    "au": ["au", "academic units"],
+    "prereq": ["pre-requisite/remarks", "pre-requisite", "prerequisite", "pre-requisites", "prerequisites", "remarks", "remark"],
+    "offering": ["offering"],
+    "s1": ["s1", "semester 1"],
+    "s2": ["s2", "semester 2"]
+  },
+  "headerMinFields": 3,
+  "meta": {
+    "lastUpdated": ["^last updated:?$"],
+    "cohort": ["^AY\\s?(\\d{4})\\s*-\\s*(\\d{4})"],
+    "programmeTitle": ["^curriculum for (.+)$"],
+    "sheetName": "^U(\\d{2})_(.+)$",
+    "restricted": ["classification:\\s*restricted"]
+  },
+  "blocks": {
+    "summaryTitle": ["^summary of academic unit"],
+    "scheduleTitle": ["^recommended course schedule"],
+    "semesterHeading": ["^year\\s*(\\d)\\s*semester\\s*(\\d)$"],
+    "semesterTotal": ["^total$"],
+    "yearTotal": ["^year\\s*(\\d)\\s*total au$"],
+    "grandTotal": ["^grand total"],
+    "notesTitle": ["^important note"],
+    "mpeStructureTitle": ["^mpe structure"]
+  },
+  "summary": {
+    "yearHeader": ["year of study"],
+    "yearRow": ["^y(\\d)$", "^(\\d)$"],
+    "totalRow": ["^total$"],
+    "totalColumn": ["total au"]
+  },
+  "buckets": [
+    { "match": "^core$", "id": "core" },
+    { "match": "^mpe$", "id": "mpe" },
+    { "match": "^icc$", "id": "icc", "label": "ICC" },
+    { "match": "common", "id": "icc.common", "parent": "icc" },
+    { "match": "professional", "id": "icc.professional", "parent": "icc" },
+    { "match": "care, serve|csl", "id": "icc.csl", "parent": "icc" },
+    { "match": "^bde$", "id": "bde" }
+  ],
+  "types": [
+    { "match": "^core$", "type": "Core", "bucket": "core" },
+    { "match": "^c-core$", "type": "ICC", "bucket": "icc.common" },
+    { "match": "^(p-series|professional series)$", "type": "ICC", "bucket": "icc.professional" },
+    { "match": "^csl$", "type": "ICC", "bucket": "icc.csl", "slotKind": "csl" },
+    { "match": "^bde$", "type": "BDE", "bucket": "bde", "slotKind": "bde" },
+    { "match": "^mpe$", "type": "MPE", "bucket": "mpe" },
+    { "match": "^mpe-c$", "type": "MPE", "bucket": "mpe", "compulsory": true },
+    { "match": "^mpe-(\\d+)$", "type": "MPE", "bucket": "mpe", "slotKind": "mpe", "slotId": "MPE-$1" }
+  ],
+  "placeholders": {
+    "code": ["^[A-Z]{2,3}[1-9]xxx(/[A-Z]{2,3}[1-9]xxx)*$", "^[A-Z]{2}xxxx$", "^CSL$"]
+  },
+  "remarks": ["^refer to", "^\\(continue", "^for student", "^nil$"],
+  "conditionalRemarks": ["^for student"],
+  "partInTitle": "part\\s*(\\d+)",
+  "continuation": { "first": ["continue in"], "later": ["continue from"] },
+  "offering": {
+    "yes": ["√", "✓", "✔"],
+    "notOffered": ["not offered"],
+    "tbc": ["tbc"]
+  },
+  "restrictionNote": "\\(only for ([A-Za-z0-9, &/]+)\\)"
+}
