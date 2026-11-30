@@ -68,6 +68,24 @@ export interface LayoutProfileData {
   offering: { yes: string[]; notOffered: string[]; tbc: string[] };
   /** Group 1 lists the programmes: "(Only for CSC)". */
   restrictionNote: string;
+  /** Titles that identify the internship and the final year project among the schedule's modules. */
+  roles: { internship: string[]; fyp: string[] };
+  /** Lists that are plain MPE lists and not awards (headings matching these are not specialisations). */
+  lists: { nonAward: string[] };
+  /**
+   * Rules this kind of document does not state in a table. They come from the student's own programme rules and are
+   * proposed in review, never applied silently.
+   */
+  requirementDefaults: {
+    award: { minCourses: number; minAU: number; maxAwards: number; noDoubleCount: boolean; maxPassFailPerList: number; maxGenericPerList: number; maxGenericTotal: number; countedBuckets: string[] };
+    honoursBands: { label: string; minCGPA: number }[];
+    distinction: { minCGPA: number; minGrade: string };
+    /** Which part of CSL carries its AU. */
+    cslCountedInPart: number;
+    internship: { requireLetterGrade: boolean; allowedTermKinds: string[] };
+  };
+  /** Settings a new programme starts with (AU caps, FGO allowances, exchange thresholds, backups). */
+  settingsDefaults: Record<string, unknown>;
 }
 
 export interface CompiledProfile {
@@ -89,6 +107,8 @@ export interface CompiledProfile {
   continuation: { first: RegExp[]; later: RegExp[] };
   offering: { yes: Set<string>; notOffered: RegExp[]; tbc: RegExp[] };
   restrictionNote: RegExp;
+  roles: { internship: RegExp[]; fyp: RegExp[] };
+  nonAwardLists: RegExp[];
 }
 
 export class ProfileError extends Error {
@@ -159,7 +179,11 @@ export function compileProfile(data: LayoutProfileData): CompiledProfile {
       tbc: list(data.offering?.tbc, 'offering.tbc'),
     },
     restrictionNote: re(data.restrictionNote ?? '', 'restrictionNote'),
+    roles: { internship: list(data.roles?.internship, 'roles.internship'), fyp: list(data.roles?.fyp, 'roles.fyp') },
+    nonAwardLists: list(data.lists?.nonAward, 'lists.nonAward'),
   };
+  if (!data.requirementDefaults) problems.push('requirementDefaults is missing');
+  if (!data.settingsDefaults) problems.push('settingsDefaults is missing');
   if (problems.length > 0) throw new ProfileError(problems);
   return compiled;
 }

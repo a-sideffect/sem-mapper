@@ -52,6 +52,10 @@ export interface SlotDef {
   allowedLevels?: number[];
   /** Code patterns a module in the slot must match, e.g. 'SC3xxx/SC4xxx'. Omitted = any. */
   codePatterns?: string[];
+  /** The prerequisite written on the slot's row ("Year 3 Standing"), when it is one. */
+  prereq?: string;
+  /** A remark that is not a prerequisite ("Refer to MPE listing"). */
+  remark?: string;
 }
 
 export interface SpecialisationDef {
@@ -72,13 +76,15 @@ export interface Programme {
   buckets: BucketDef[];
   typeMap: Record<string, TypeMapping>;
   template: TermTemplate[];
-  mpe: { slots: MpeSlot[] };
+  /** v1 data only (the MPE slots as they were stored); the slots now live in `slots`. */
+  mpe?: { slots: MpeSlot[] };
   specialisations: SpecialisationDef[];
   /** The slots of the recommended schedule as first-class data. */
   slots: SlotDef[];
   /** What this programme requires, as instances of registered requirement templates. */
   requirements: RequirementInstance[];
-  special: {
+  /** v1 data only; the internship, CSL and final year project are now requirements. */
+  special?: {
     internship: { code: string; au: number; graded: boolean; defaultSlot: RegularSlot; allowedTermKinds: string[]; prereq: string };
     fyp: { code: string; parts: { slot: RegularSlot; au: number }[]; prereq: string };
     csl: { totalAU: number; parts: { part: number; au: number }[]; consecutiveRegularTerms: boolean };
@@ -103,6 +109,8 @@ export interface ProgrammeVersionSource {
   importedAt: string | null;
   /** The "Last updated" date printed in the document, as written, or null when it has none. */
   lastUpdated: string | null;
+  /** The source document is marked "Classification: Restricted". */
+  restricted?: boolean;
 }
 
 /** One saved version of a programme: its definition and its module catalogue. */

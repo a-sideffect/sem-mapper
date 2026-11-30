@@ -25,7 +25,8 @@ export interface PrereqSpec {
   raw: string;
 }
 
-export type ModuleSource = 'ce-curriculum' | 'mpe-list' | 'manual';
+/** Where a module definition came from: a schedule table, an MPE list, typed in by hand ('ce-curriculum' is v1 data). */
+export type ModuleSource = 'schedule' | 'ce-curriculum' | 'mpe-list' | 'manual';
 
 /** One catalogue entry: what a module IS, independent of where a student plans it. */
 export interface ModuleDef {

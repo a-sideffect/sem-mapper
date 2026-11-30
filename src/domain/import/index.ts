@@ -10,3 +10,4 @@ export * from './map';
 export * from './normalise';
 export * from './validate';
 export * from './pipeline';
+export * from './assemble';

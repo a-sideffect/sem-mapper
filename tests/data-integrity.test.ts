@@ -95,16 +95,16 @@ describe('programme: recommended schedule', () => {
 
   it('has FYP in two 4-AU parts in Y4S1 and Y4S2 and the internship alone in Y3S2', () => {
     expect(byCode.get('QA4079')).toMatchObject({ au: 8, parts: 2 });
-    expect(prog.special.fyp.parts).toEqual([
+    expect(prog.special!.fyp.parts).toEqual([
       { slot: 'Y4S1', au: 4 },
       { slot: 'Y4S2', au: 4 },
     ]);
-    expect(prog.special.internship).toMatchObject({ code: 'QA3920', au: 10, graded: true, defaultSlot: 'Y3S2' });
+    expect(prog.special!.internship).toMatchObject({ code: 'QA3920', au: 10, graded: true, defaultSlot: 'Y3S2' });
     expect(prog.template.find((t) => t.slot === 'Y3S2')?.items).toEqual([{ kind: 'module', code: 'QA3920', au: 10 }]);
   });
 
   it('models CSL as 3 AU in part 1 and 0 AU in part 2', () => {
-    expect(prog.special.csl.parts).toEqual([{ part: 1, au: 3 }, { part: 2, au: 0 }]);
+    expect(prog.special!.csl.parts).toEqual([{ part: 1, au: 3 }, { part: 2, au: 0 }]);
     const csl = prog.template.flatMap((t) => t.items.filter((i) => i.kind === 'csl').map((i) => [t.slot, i]));
     expect(csl).toEqual([
       ['Y2S2', { kind: 'csl', part: 1, au: 3 }],
@@ -115,7 +115,7 @@ describe('programme: recommended schedule', () => {
 
 describe('programme: MPE rules data', () => {
   it('has six MPE slots: MPE-1/2 at level 3 or 4, MPE-3..6 at level 4', () => {
-    expect(prog.mpe.slots).toEqual([
+    expect(prog.mpe!.slots).toEqual([
       { id: 'MPE-1', allowedLevels: [3, 4] },
       { id: 'MPE-2', allowedLevels: [3, 4] },
       { id: 'MPE-3', allowedLevels: [4] },
@@ -124,7 +124,7 @@ describe('programme: MPE rules data', () => {
       { id: 'MPE-6', allowedLevels: [4] },
     ]);
     const used = prog.template.flatMap((t) => t.items.flatMap((i) => (i.kind === 'mpe-slot' ? [i.slotId] : [])));
-    expect(used.sort()).toEqual(prog.mpe.slots.map((s) => s.id));
+    expect(used.sort()).toEqual(prog.mpe!.slots.map((s) => s.id));
   });
 });
 

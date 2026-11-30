@@ -10,7 +10,12 @@ export type SettingsV1 = Omit<Settings, 'requirementOverrides'> & {
 };
 
 /** The v1 programme file: everything in Programme except the v2 additions, with v1 settings defaults. */
-export type ProgrammeV1 = Omit<Programme, 'slots' | 'requirements' | 'schemaVersion' | 'defaults'> & { schemaVersion: number; defaults: SettingsV1 };
+export type ProgrammeV1 = Omit<Programme, 'slots' | 'requirements' | 'schemaVersion' | 'defaults' | 'mpe' | 'special'> & {
+  schemaVersion: number;
+  defaults: SettingsV1;
+  mpe: NonNullable<Programme['mpe']>;
+  special: NonNullable<Programme['special']>;
+};
 
 function walk(buckets: readonly BucketDef[], visit: (b: BucketDef) => void): void {
   for (const b of buckets) {

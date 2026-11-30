@@ -33,8 +33,8 @@ describe('v1 data wrapped as a v2 programme record', () => {
 
   it('keeps every v1 field the rule code reads', () => {
     expect(builtInProgramme.totalAU).toBe(136);
-    expect(builtInProgramme.mpe.slots).toHaveLength(6);
-    expect(builtInProgramme.special.internship.code).toBeTruthy();
+    expect(builtInProgramme.mpe!.slots).toHaveLength(6);
+    expect(builtInProgramme.special!.internship.code).toBeTruthy();
   });
 
   it('turns the schedule into slots: 6 MPE places and 2 CSL parts, each in a semester', () => {
