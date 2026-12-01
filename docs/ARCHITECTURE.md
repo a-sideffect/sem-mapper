@@ -280,7 +280,8 @@ Graduation Check: `GraduationCheckService` → builds `RuleContext` → `registr
 
 | Future feature | Extension point | What changes, and what does not |
 |---|---|---|
-| Full BDE catalogue and class-schedule import from xlsx | New `XlsxCatalogueSource implements CatalogueSource`, server-side (needs an xlsx parser dependency, asked at that time). `ModuleDef` already allows optional `sections?: ClassSection[]`. | No change to rules, plan, or UI beyond an import button. `CompositeCatalogueSource` gets one more source. |
+| BDE catalogue and class-schedule import | A new layout profile (data, like `profiles/ntu-ccds.json`, section 26) read by the existing import pipeline; its modules join the catalogue as a second source (`CatalogueSource`), and `ModuleDef` can carry optional `sections?: ClassSection[]`. No xlsx parser dependency is needed: the readers exist (section 25). | No change to rules or the planner. |
+| Other faculties and universities | A new layout profile (header labels, type names and their buckets, block titles, the rules a document does not state) loaded in `infra/builtin/profiles.ts`; the pipeline stages, the assembly, versions and the requirement templates are unchanged. A file the profile cannot read is reported in review, never guessed. | One data file and one line that loads it. |
 | Minors and second majors | `Programme` is already data and `Plan.programmeId` is the single link. A later schema bump adds `plan.enrolments: {programmeId, role}[]`, and `AuditService` runs per programme. | Existing programme files stay valid. Needs a `schemaVersion` migration. Shared-AU rules arrive as new `Rule`s. |
 | Timetable clash checks | New `Rule` (`timetable-clash.rule.ts`) reading `ModuleDef.sections` from the catalogue. | One new file and one registration line. |
 | Workload ratings | New optional collection `annotations` behind the same `Repository`, plus a `WorkloadAnalyser` and a `term-workload` Rule that warns above a settings threshold. | Uses the `Analyser` mechanism. No core change. |
@@ -552,7 +553,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 7 Audit | Done (v2, §31) | On the requirement templates; programmes without MPE places; the final year project; choices between paths (CSC) shown and used for the minimums. |
 | 8 Internship / CSL / exchange | Done (v2, §32) | CSL AU in Part 2 by default, a setting, with a one-click update of the plan; rules and screens read the programme (no fixed Year 4 Semester 2, no fixed limits in text). |
 | 9 Graduation Check / honours | Done (v2, §33) | Classes and the distinction are requirement instances the student can add, change and remove, with the programme's own names on every screen. |
-| 10 Scenarios / suggest / print | Done (v1) | No change expected. |
+| 10 Scenarios / suggest / print | Done (v2, section 34) | Checked on hand-made, CE and CSC programmes; suggestions for an MPE requirement with no places; the exchange delay follows the programme's last semester. |
 
 ---
 
@@ -736,3 +737,19 @@ The Graduation Check already ran every registered rule and every requirement, an
 **The programme's own names.** `honoursRules().distinctionName` is the requirement's label (default "Highest distinction"). The Graduation page, the summary, the scenario comparison, the honours rule's message and Settings use it, and name the module by its code ("a grade of B+ or better in ZZ4000"), instead of "Highest Distinction" and "FYP" in fixed text.
 
 **Unchanged.** The maths: classes by the CGPA to 2 decimals, the distinction tier needing the module grade (the AU-weighted average of its parts), best case an A and worst case an F with the free FGO allowance taking over what it can.
+
+---
+
+## 34. v2 Phase 10: scenarios, suggestions and the print summary on any programme (not yet committed)
+
+Scenarios (saved copies of a plan, compared side by side), the suggestions (modules proposed for the gaps, nothing applied without the student's approval) and the print summary already read the audit, the requirement instances and the programme's data. This phase ran them on a programme made by hand, on the synthetic programme and on the real CE and CSC programmes, and fixed what assumed one shape.
+
+**Suggestions for an MPE requirement with no places.** The suggestions treated a shortfall in the MPE bucket only through numbered MPE places, so a programme whose MPE requirement is a number of AU (§31) got nothing proposed and nothing reported for it. They now propose modules that count there (the type MPE or on an MPE list), ranked as for the places, until the minimum is covered, with an "unresolved" line when the catalogue has too few. BDE is unchanged: only leftover MPE-list modules are offered for it, and otherwise the page says any module counts as BDE. The note about choosing a specialisation is shown only when the programme has specialisations.
+
+**The semester a plan finishes in.** `graduationTerm(plan, lastSlot)` flags an exchange in the programme's last regular semester as delaying graduation. Its default was the fixed Year 4 Semester 2 (the same assumption removed from the rule in section 32); `ScenarioService` now passes `lastRegularSlot(programme)`.
+
+**Checked and unchanged.** The scenario comparison builds its bucket rows from the programme's own buckets, the choices (section 31) and the honours names (section 33); the print summary uses the same reports as the screens. Applying every suggestion on the real CE and CSC schedules fills the six and nine MPE places (at least four SC4xxx for CE), leaves no hard shortfall, and keeps CSC's 135 AU way met (local tests).
+
+## Where the work stands (end of v2)
+
+All ten phases are built. The repository holds no real curriculum (the tests use a synthetic programme); `docs/HISTORY-CLEANUP.md` lists what to remove from the history, and nothing in it has been run. The extension points for the deferred features are in section 7.

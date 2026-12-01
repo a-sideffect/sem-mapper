@@ -1,4 +1,5 @@
 import type { BucketProgress } from '../../domain/audit';
+import { lastRegularSlot } from '../../domain/plan/template';
 import { graduationTerm, type GraduationTerm } from '../../domain/scenario';
 import { validatePlan } from '../../domain/plan/validate';
 import { PLAN_SCHEMA_VERSION, type Plan, type Programme, type Settings } from '../../domain/model';
@@ -101,7 +102,7 @@ export class ScenarioService {
       ...(plan.basedOn ? { basedOn: plan.basedOn } : {}),
       terms: plan.terms.length,
       plannedAU: plan.terms.reduce((n, t) => n + t.modules.reduce((a, m) => a + m.au, 0), 0),
-      graduation: graduationTerm(plan),
+      graduation: graduationTerm(plan, lastRegularSlot(this.deps.programme)),
     };
   }
 
@@ -179,7 +180,7 @@ export class ScenarioService {
       columns.push({
         key,
         label,
-        graduation: graduationTerm(plan),
+        graduation: graduationTerm(plan, lastRegularSlot(this.deps.programme)),
         totalRequired: audit.totalRequired,
         totalPlanned: audit.totalPlanned,
         totalEarned: audit.totalEarned,

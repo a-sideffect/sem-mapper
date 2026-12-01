@@ -225,6 +225,21 @@ export function suggestModules(input: SuggestInput): SuggestResult {
     unresolved.push(`${t.replaceId ? `The empty MPE place in ${placeholderTerm}` : 'An MPE course'}: no eligible MPE fits ${t.replaceId ? 'that semester' : 'any later semester'} (offering, prerequisites or AU limit).`);
   });
 
+  // ---- MPE AU, for a programme whose MPE requirement has no places of its own ----------------------------------------
+  // (a number of AU, not numbered places): MPE modules are proposed until the minimum is covered, as for Core.
+  const mpeLeaf = audit.buckets.flatMap(leaves).find((b) => b.id === roles.slotted);
+  if (audit.assignment.mpeSlots.length === 0 && mpeLeaf && mpeLeaf.shortfall > 0) {
+    let need = mpeLeaf.shortfall;
+    const pool = [...catalogue.values()].filter((m) => (m.type === 'MPE' || m.mpeList) && !taken().has(m.code.toUpperCase())).sort(rank(false));
+    for (const def of pool) {
+      if (need <= 0) break;
+      const why = [`${mpeLeaf.label} is ${fmt(mpeLeaf.shortfall)} AU short, and ${def.code} is a module that counts there which you have not planned.`];
+      if (score(def) > 0) why.push(`It is on the list for ${def.specialisations.filter((s) => focus.includes(s)).map((s) => audit.specs.find((x) => x.id === s)?.name ?? s).join(' and ')}.`);
+      if (commit(def, 'MPE', 'MPE', why)) need -= def.au;
+    }
+    if (need > 0) unresolved.push(`${mpeLeaf.label}: ${fmt(need)} AU still short. ${pool.length === 0 ? 'The catalogue has no more modules that count there.' : 'No semester has room for the remaining modules (offering, prerequisites or AU limit).'} Add what you like in the planner.`);
+  }
+
   // ---- BDE AU -------------------------------------------------------------------------------------------------------
   const bde = audit.buckets.flatMap(leaves).find((b) => b.id === roles.bde);
   if (bde && bde.shortfall > 0) {
@@ -237,7 +252,7 @@ export function suggestModules(input: SuggestInput): SuggestResult {
     }
     if (need > 0) unresolved.push(`BDE: ${fmt(need)} AU still short. Any module counts as BDE, so add what you like in the planner.`);
   }
-  if (focus.length === 0 && suggestions.some((x) => x.purpose === 'MPE')) {
+  if (focus.length === 0 && audit.specs.length > 0 && suggestions.some((x) => x.purpose === 'MPE')) {
     notes.push('No specialisation is chosen or close to being earned yet, so the MPEs were picked by level and code. Choose a specialisation in the Specialisations section above, then look again, to get MPEs that work toward it.');
   }
   return { suggestions, unresolved, notes };
