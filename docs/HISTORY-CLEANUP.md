@@ -11,7 +11,7 @@ The current files no longer contain the real Computer Engineering curriculum:
 - The committed tests use a synthetic programme with invented codes and titles (`tests/helpers/synthetic/`).
 - `tests-local/` and `fixtures-local/` have never been committed.
 
-The older commits still contain it. That is what this file removes. The repository is `origin` on GitHub (`a-sideffect/sem-mapper`) and `master` has been pushed, so the old data is public until the remote history is replaced.
+The older commits still contain it. That is what this file removes. The repository is `origin` on GitHub (`a-sideffect/sem-mapper`). It is private (no forks, pull requests or issues when this was checked), and `master` there stops at the "Reorganise" commit, which already contains the data, so the old data is on GitHub until the remote history is replaced. The Phase 1 to 10 commits were never pushed.
 
 ## What is in the history
 
