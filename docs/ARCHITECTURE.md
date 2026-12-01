@@ -548,7 +548,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 3 Import: Extract | Not started | Curriculum data came from a v1 dev-time script (removed in Phase 5c). No in-app xlsx reader, no position-based PDF table rebuild (pdf.js is used for transcripts only). |
 | 4 Import: Classify/Map/Normalise/Validate | Not started | No layout profile, type-name table, alternative-path ("135 / 136") handling or total checks. |
 | 5 Settings + import UI | Not started | 9 top-level tabs (Planner, Audit, Graduation, Scenarios, Summary, Tracker, Import, Catalogue, Settings), not grouped. No onboarding wizard, review screen, changes screen, versions, cohort check or setup export. |
-| 6 Planner | Done (v1) | Needs rewiring to read slots and modules from the active imported programme. |
+| 6 Planner | Done (v2, §30) | Reads the active programme; empty places are filled from the catalogue with fit advice from the programme's own slots. |
 | 7 Audit | Done (v1), CE-specific | Buckets, MPE level rule, BDE spill, specialisation optimiser. Must move onto templates; alternativePaths (CSC) missing. |
 | 8 Internship / CSL / exchange | Done (v1), one change | **CSL counts 3 AU in Part 1** (`special.rules.ts`); v2 decision is **Part 2**, as a programme setting. |
 | 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
@@ -671,3 +671,17 @@ This is the UI half of Phase 5, plus the service and domain code for editing. Sw
 **Tests use a synthetic programme.** `tests/helpers/syntheticProgramme.ts` (data in `tests/helpers/synthetic/`) is the same structure a real programme has (buckets, recommended schedule, MPE places, five specialisation lists, internship, a two-part final project, CSL) with invented codes (prefixes `QA`, `QB`, `QC`), titles, specialisation names and notes. The prefixes `CC`, `ML` and `HW` are kept because the transcript importer treats them as ICC (`ICC_PREFIXES`); their digits are invented. `tests/synthetic-programme.test.ts` checks the synthetic data is itself consistent. The real programme's checks (the totals, the student's requirement table, parity with v1, the older PDF's changes) live in the git-ignored `tests-local/`, which reads `fixtures-local/`. The golden files were regenerated from `scripts/gen-golden.mjs` (which reads, never changes, the old gpa mapper) after its inputs were rewritten to the synthetic codes.
 
 **Seed script.** `scripts/seed-audit-demo.ts` now stores the synthetic programme and a plan on it, for looking at the Audit page.
+
+---
+
+## 30. v2 Phase 6: the planner on the active programme (not yet committed)
+
+The planner already worked on whatever programme was active (§29). This phase checked it against programmes that are not CE and fixed what still assumed one.
+
+**Filling an empty place.** The recommended schedule puts empty places in a plan (an MPE place, a BDE place, a part of the multi-part community module). Before, editing one opened a plain form with no catalogue search. Now `domain/plan/slotFit.ts` (pure, reads only the programme) says what each kind of place takes: `placeholderKind` reads the kind from the plan module alone (no code plus an MPE or BDE type, or an ICC type with a part number), `slotAccepts` checks one `SlotDef` (its `allowedLevels` and `codePatterns`), `slotFit` answers for a catalogue module (an MPE place takes a module on an MPE list or of type MPE whose level and code pattern one of the programme's MPE places accepts; a BDE place refuses Core and ICC modules; a CSL place takes a module counted in the programme's CSL bucket), and `suggestForPlaceholder` lists fitting modules not already in the plan. The module dialog shows the picker for an empty place with those suggestions; a search result that does not fit is tagged "does not fit" with the reason, and picking it shows a warning. Nothing is blocked (prerequisites and limits only warn), and the audit still has the final word on where a module counts. No saved data changed: a place is still an empty-code plan module.
+
+**Names from the programme.** The community-module places made from the schedule are named after the programme's own bucket label and typed by its type table, not "Care, Serve, Learn (CSL)" and ICC fixed in code.
+
+**Other.** With a programme that has no recommended schedule (one made by hand) the "start from" and "fill" buttons are not offered. The stale "full degree check arrives with the later phases" line now points to the Audit tab.
+
+**Found for Phase 7 (not changed here).** A programme whose MPE requirement is only "N AU of electives", with no MPE places, sends every MPE-typed module to the spill bucket, because the assignment treats "all places filled" as true when there are none (`assignBuckets`). The audit's messages also say "level 3 or 4" in text. Both belong to the audit and need the MPE rule to read from the programme.

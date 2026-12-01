@@ -1,4 +1,4 @@
-import type { ModuleDef, ModuleType, Plan, PlanModule, Programme, Settings, TemplateItem } from '../model';
+import type { BucketDef, ModuleDef, ModuleType, Plan, PlanModule, Programme, Settings, TemplateItem } from '../model';
 import { ruleParams } from '../requirements/resolve';
 import { addRegularTerm, type NextId } from './planEdit';
 
@@ -16,14 +16,23 @@ export interface TemplateFill {
 
 const keyOf = (code: string, part: number | undefined) => `${code.toUpperCase()}|${part ?? ''}`;
 
-function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string, cslAU: (part: number) => number | null): PlanModule {
+/** What an empty CSL part is called and counted as: the programme's own bucket label and type (never a fixed name). */
+interface CslFacts {
+  au(part: number): number | null;
+  label: string;
+  type: ModuleType;
+}
+
+const flatBuckets = (bs: readonly BucketDef[]): BucketDef[] => bs.flatMap((b) => [b, ...flatBuckets(b.children ?? [])]);
+
+function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string, csl: CslFacts): PlanModule {
   // CSL: the AU of each part follows the programme setting (which part carries them); the schedule's own figure is the fallback.
-  const au = item.kind === 'csl' ? cslAU(item.part) ?? item.au : item.au;
+  const au = item.kind === 'csl' ? csl.au(item.part) ?? item.au : item.au;
   const base = { id, code: '', status: 'planned', au } as const;
   if (item.kind === 'mpe-slot') return { ...base, gradingType: 'letter', title: `MPE slot (${item.slotId})`, type: 'MPE' };
   if (item.kind === 'bde-slot') return { ...base, gradingType: 'letter', title: 'BDE slot', type: 'BDE' };
   // CSL is pass/fail (confirmed by the student).
-  return { ...base, gradingType: 'pass-fail', title: `Care, Serve, Learn (CSL), part ${item.part}`, type: 'ICC', part: item.part };
+  return { ...base, gradingType: 'pass-fail', title: `${csl.label}, part ${item.part}`, type: csl.type, part: item.part };
 }
 
 /**
@@ -40,8 +49,13 @@ export function fillFromTemplate(
   nextId: NextId,
   settings: { requirementOverrides?: Settings['requirementOverrides'] } = {},
 ): TemplateFill {
-  const csl = ruleParams(programme, settings).csl;
-  const cslAU = (part: number): number | null => (csl ? (part === csl.countedInPart ? csl.totalAU : 0) : null);
+  const cslRule = ruleParams(programme, settings).csl;
+  const cslBucketId = cslRule?.bucket;
+  const csl: CslFacts = {
+    au: (part) => (cslRule ? (part === cslRule.countedInPart ? cslRule.totalAU : 0) : null),
+    label: flatBuckets(programme.buckets).find((b) => b.id === cslBucketId)?.label ?? cslRule?.name ?? 'CSL',
+    type: Object.values(programme.typeMap).find((t) => t.bucketId === cslBucketId)?.type ?? 'ICC',
+  };
   const present = new Set(plan.terms.flatMap((t) => t.modules.filter((m) => m.code).map((m) => keyOf(m.code, m.part))));
   let work = plan;
   let added = 0;
@@ -63,7 +77,7 @@ export function fillFromTemplate(
     const mods: PlanModule[] = [];
     for (const item of tpl.items) {
       if (item.kind !== 'module') {
-        mods.push(placeholder(item, nextId('m'), cslAU));
+        mods.push(placeholder(item, nextId('m'), csl));
         continue;
       }
       const code = item.code.toUpperCase();

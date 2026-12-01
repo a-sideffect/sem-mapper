@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ALL_GRADES, MODULE_TYPES, type Grade, type GradingType, type ModuleDef, type ModuleStatus, type ModuleType, type PlanModule, type Term } from '../../../domain/model';
 import { inputFromModule, validateModuleInput, type ModuleInput } from '../../../domain/plan/moduleInput';
 import { OFFERING_CHOICES, OFFERING_CHOICE_LABELS, choiceOfOffering, offeringFromChoice, type OfferingChoice } from '../../../domain/plan/offering';
+import type { PlaceholderKind, SlotFit } from '../../../domain/plan/slotFit';
 import { searchModules } from '../../../app/services/PlannerService';
 import { Modal } from '../../components/Modal';
 
@@ -25,6 +26,8 @@ interface Props {
   typeOverrides: Readonly<Record<string, ModuleType>>;
   /** Hand-typed entry for the module being edited, if there is one. */
   manualDef: ModuleDef | null;
+  /** Set when an empty place of the schedule (an MPE, a BDE, a CSL part) is being filled: what it takes, from the programme's data. */
+  slot?: { kind: PlaceholderKind; fit(m: ModuleDef): SlotFit; suggestions: ModuleDef[] } | null;
   onSubmit(result: DialogResult): Promise<string | null>;
   onClose(): void;
 }
@@ -40,8 +43,9 @@ function whereIs(terms: Term[], code: string, ignoreId?: string): string | null 
 }
 
 /** Add a module (from the catalogue, or typed in by hand) or edit one. */
-export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDef, onSubmit, onClose }: Props) {
+export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDef, slot = null, onSubmit, onClose }: Props) {
   const editing = target.mode === 'edit' ? target.module : null;
+  const slotMode = editing !== null && editing.code === '' && slot !== null;
   const [source, setSource] = useState<'catalogue' | 'manual'>(editing ? (manualDef ? 'manual' : 'catalogue') : 'catalogue');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState(editing !== null);
@@ -53,6 +57,9 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
   const [saving, setSaving] = useState(false);
 
   const results = useMemo(() => searchModules(catalogue, query, 8), [catalogue, query]);
+  const fitOf = (m: ModuleDef): SlotFit | null => (slotMode && slot ? slot.fit(m) : null);
+  const pickedDef = slotMode ? catalogue.find((m) => m.code.toUpperCase() === form.code.trim().toUpperCase()) : undefined;
+  const pickedFit = pickedDef ? fitOf(pickedDef) : null;
   const typedManually = source === 'manual';
   const problems = validateModuleInput(form, { allowBlankCode: editing?.code === '' });
   const set = <K extends keyof ModuleInput>(key: K, value: ModuleInput[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -65,7 +72,8 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
       title: m.title,
       au: m.au,
       type: typeOverrides[m.code.toUpperCase()] ?? m.type,
-      gradingType: 'letter',
+      // an empty place keeps its own grading (the multi-part community module is pass/fail)
+      gradingType: slotMode ? f.gradingType : 'letter',
     }));
     setPicked(true);
     setQuery('');
@@ -111,8 +119,9 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
         </div>
       )}
 
-      {!editing && source === 'catalogue' && (
+      {(!editing || slotMode) && source === 'catalogue' && (
         <div className="picker">
+          {slotMode && <p className="hint">This is an empty {slot?.kind === 'mpe' ? 'MPE' : slot?.kind === 'bde' ? 'BDE' : 'CSL'} place in your schedule. Pick the module that fills it, or type its code below. A module that does not fit is flagged, never blocked.</p>}
           <label className="field">
             <span>Search by code or title</span>
             <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. SC2002 or machine learning" />
@@ -120,18 +129,37 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
           {query.trim() !== '' && (
             <ul className="pick-list" aria-label="Search results">
               {results.length === 0 && <li className="hint pick-empty">No match. Use "Type it in" to add a module that is not in the catalogue.</li>}
-              {results.map((m) => (
-                <li key={m.code}>
-                  <button className="pick-item" onClick={() => pick(m)}>
-                    <b>{m.code}</b> <span>{m.title}</span> <span className="pill">{m.au} AU</span> <span className="pill">{m.type}</span>
-                  </button>
-                </li>
-              ))}
+              {results.map((m) => {
+                const fit = fitOf(m);
+                return (
+                  <li key={m.code}>
+                    <button className="pick-item" onClick={() => pick(m)}>
+                      <b>{m.code}</b> <span>{m.title}</span> <span className="pill">{m.au} AU</span> <span className="pill">{m.type}</span>
+                      {fit && !fit.fits && <span className="tag-warn" title={fit.reason}>does not fit</span>}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          {!picked && query.trim() === '' && <p className="hint">Search the catalogue and pick a module. You can then choose whether it is planned or already completed.</p>}
+          {slotMode && query.trim() === '' && slot && slot.suggestions.length > 0 && (
+            <>
+              <p className="hint">Modules that fit this place and are not in your plan yet:</p>
+              <ul className="pick-list" aria-label="Modules that fit">
+                {slot.suggestions.map((m) => (
+                  <li key={m.code}>
+                    <button className="pick-item" onClick={() => pick(m)}>
+                      <b>{m.code}</b> <span>{m.title}</span> <span className="pill">{m.au} AU</span> <span className="pill">{m.type}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {!picked && query.trim() === '' && !slotMode && <p className="hint">Search the catalogue and pick a module. You can then choose whether it is planned or already completed.</p>}
         </div>
       )}
+      {pickedFit && !pickedFit.fits && <div className="alert alert-warn" role="status">{pickedDef?.code} may not fit this place: {pickedFit.reason} You can still use it; the audit shows what it does to your degree.</div>}
 
       {showFields && (
         <div className="form-grid">

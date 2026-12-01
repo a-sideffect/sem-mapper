@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { REGULAR_SLOTS, type ExchangeMapping, type ExchangeStatus, type Grade, type ModuleDef, type PlanModule, type RegularSlot, type Term } from '../../../domain/model';
 import { orderTerms } from '../../../domain/plan/termOrder';
 import { termAU } from '../../../domain/plan/load';
+import { placeholderKind, slotFit, suggestForPlaceholder } from '../../../domain/plan/slotFit';
 import type { PlanReport } from '../../../app/services/PlannerService';
 import { useAppData } from '../../AppData';
 import { programme, services } from '../../services';
@@ -151,17 +152,17 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
     return null;
   }
 
+  const hasSchedule = programme.template.length > 0;
   if (!plan) {
     return (
       <section className="card">
         <h2>Start your plan</h2>
         <p className="hint">
-          Lay out your degree semester by semester. Start from the recommended {programme.name} schedule, begin with empty semesters, or import what you have already
-          taken.
+          Lay out your degree semester by semester. {hasSchedule ? `Start from the recommended ${programme.name} schedule, begin with empty semesters, or import what you have already taken.` : `${programme.name} has no recommended schedule, so begin with empty semesters or import what you have already taken.`}
         </p>
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn btn-primary" disabled={busy} onClick={() => void fillTemplate()}>Start from the recommended schedule</button>
-          <button className="btn" disabled={busy} onClick={() => void run((cur) => services.planner.startBlank(cur))}>Start with empty semesters</button>
+          {hasSchedule && <button className="btn btn-primary" disabled={busy} onClick={() => void fillTemplate()}>Start from the recommended schedule</button>}
+          <button className={hasSchedule ? 'btn' : 'btn btn-primary'} disabled={busy} onClick={() => void run((cur) => services.planner.startBlank(cur))}>Start with empty semesters</button>
           <button className="btn" onClick={goImport}>Import a transcript</button>
         </div>
         {editor.error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{editor.error}</div>}
@@ -175,6 +176,14 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   const done = terms.reduce((a, t) => a + termAU(t).completed, 0);
   const problems = (report?.results ?? []).filter((r) => r.severity !== 'pass');
   const target = dialog;
+  const emptyPlace = target?.mode === 'edit' ? placeholderKind(target.module) : null;
+  const slot = emptyPlace
+    ? {
+        kind: emptyPlace,
+        fit: (m: ModuleDef) => slotFit(programme, emptyPlace, m),
+        suggestions: suggestForPlaceholder(programme, emptyPlace, catalogue, new Set(terms.flatMap((t) => t.modules.map((m) => m.code.toUpperCase()))), 8),
+      }
+    : null;
   const dialogManual = target?.mode === 'edit' ? plan.plan.manualModules.find((m) => m.code.toUpperCase() === target.module.code.toUpperCase()) ?? null : null;
 
   return (
@@ -197,9 +206,11 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
             ＋ Add a module
           </button>
           <button className="btn btn-primary" disabled={busy} onClick={() => setSpecialDialog({})} title="Add a special term between two semesters">＋ Add a special term</button>
-          <button className="btn" disabled={busy} onClick={() => void fillTemplate()} title="Adds the recommended modules as planned modules to semesters that are still empty">
-            Fill empty semesters from the recommended schedule
-          </button>
+          {hasSchedule && (
+            <button className="btn" disabled={busy} onClick={() => void fillTemplate()} title="Adds the recommended modules as planned modules to semesters that are still empty">
+              Fill empty semesters from the recommended schedule
+            </button>
+          )}
         </div>
       </section>
 
@@ -212,7 +223,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
 
       <section className="card issues" aria-label="Plan checks">
         {problems.length === 0 ? (
-          <p className="text-ok"><b>✓ No load, offering or prerequisite problems.</b> <span className="hint">The full degree check arrives with the later phases.</span></p>
+          <p className="text-ok"><b>✓ No load, offering or prerequisite problems.</b> <span className="hint">The full degree check is on the Audit tab.</span></p>
         ) : (
           <details open>
             <summary>
@@ -312,6 +323,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
           catalogue={catalogue}
           typeOverrides={settings.effective.typeOverrides}
           manualDef={dialogManual}
+          slot={slot}
           onSubmit={(r) => submitDialog(target, r)}
           onClose={() => setDialog(null)}
         />

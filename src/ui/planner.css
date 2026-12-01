@@ -152,3 +152,5 @@ table.compare th[scope='row'] { text-transform: none; letter-spacing: 0; font-si
 
 .term-tools { flex-wrap: wrap; }
 .term-add-top { display: flex; }
+
+.picker > .hint { margin: 0 0 8px; }
