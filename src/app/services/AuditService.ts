@@ -2,14 +2,29 @@ import { buildDegreeAudit, leafBucketIds, type DegreeAudit } from '../../domain/
 import type { Plan, Programme, Settings } from '../../domain/model';
 import { setBucketOverride, setSpecialisationOverride, setTargetSpecialisations } from '../../domain/plan/planEdit';
 import { orderTerms } from '../../domain/plan/termOrder';
+import type { ChoiceDetail } from '../../domain/requirements/templates/choice';
+import { ruleParams } from '../../domain/requirements/resolve';
+import type { OutcomeSeverity } from '../../domain/requirements/types';
 import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
+import { requirementOutcomes } from '../../domain/rules/requirement-checks.rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
 import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
 import type { CatalogueSource } from '../ports/CatalogueSource';
 import type { LoadedPlan, PlanService } from './PlanService';
 
+/** A requirement that can be met in more than one way (CSC: 135 AU or 136 AU), with how each way stands. */
+export interface ChoiceStatus extends ChoiceDetail {
+  id: string;
+  label: string;
+  severity: OutcomeSeverity;
+  message: string;
+  fixHint?: string;
+}
+
 export interface AuditReport {
   audit: DegreeAudit;
+  /** The programme's choices between paths, in the order the programme lists them. */
+  choices: ChoiceStatus[];
   /** Findings of the degree-requirement rules (scope 'audit'), worst first. */
   results: RuleResult[];
 }
@@ -34,7 +49,12 @@ export class AuditService {
     const catalogue = new Map(catalogueList.map((m) => [m.code.toUpperCase(), m] as const));
     const audit = buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: this.deps.programme, settings });
     const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue: catalogueList });
-    return { audit, results: this.registry.run(ctx, 'audit') };
+    const labels = new Map(ruleParams(this.deps.programme, settings).requirements.map((r) => [r.id, r.label ?? r.id] as const));
+    const choices = ctx
+      .derived(requirementOutcomes)
+      .filter((o) => o.template === 'alternativePaths' && o.detail !== undefined)
+      .map((o): ChoiceStatus => ({ ...(o.detail as ChoiceDetail), id: o.instanceId, label: labels.get(o.instanceId) ?? o.instanceId, severity: o.severity, message: o.message, ...(o.fixHint ? { fixHint: o.fixHint } : {}) }));
+    return { audit, choices, results: this.registry.run(ctx, 'audit') };
   }
 
   /** The buckets a module can be moved to (the programme's leaf buckets), with labels. */

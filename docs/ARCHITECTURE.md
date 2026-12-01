@@ -549,7 +549,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 4 Import: Classify/Map/Normalise/Validate | Not started | No layout profile, type-name table, alternative-path ("135 / 136") handling or total checks. |
 | 5 Settings + import UI | Not started | 9 top-level tabs (Planner, Audit, Graduation, Scenarios, Summary, Tracker, Import, Catalogue, Settings), not grouped. No onboarding wizard, review screen, changes screen, versions, cohort check or setup export. |
 | 6 Planner | Done (v2, §30) | Reads the active programme; empty places are filled from the catalogue with fit advice from the programme's own slots. |
-| 7 Audit | Done (v1), CE-specific | Buckets, MPE level rule, BDE spill, specialisation optimiser. Must move onto templates; alternativePaths (CSC) missing. |
+| 7 Audit | Done (v2, §31) | On the requirement templates; programmes without MPE places; the final year project; choices between paths (CSC) shown and used for the minimums. |
 | 8 Internship / CSL / exchange | Done (v1), one change | **CSL counts 3 AU in Part 1** (`special.rules.ts`); v2 decision is **Part 2**, as a programme setting. |
 | 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
 | 10 Scenarios / suggest / print | Done (v1) | No change expected. |
@@ -685,3 +685,24 @@ The planner already worked on whatever programme was active (§29). This phase c
 **Other.** With a programme that has no recommended schedule (one made by hand) the "start from" and "fill" buttons are not offered. The stale "full degree check arrives with the later phases" line now points to the Audit tab.
 
 **Found for Phase 7 (not changed here).** A programme whose MPE requirement is only "N AU of electives", with no MPE places, sends every MPE-typed module to the spill bucket, because the assignment treats "all places filled" as true when there are none (`assignBuckets`). The audit's messages also say "level 3 or 4" in text. Both belong to the audit and need the MPE rule to read from the programme.
+
+---
+
+## 31. v2 Phase 7: the audit on any programme, and choices between paths (not yet committed)
+
+The audit already read its minimums, the MPE rule and the specialisation limits from requirement instances (§24). This phase removed the assumptions left about how a programme is shaped, found by running a hand-made programme and the real CSC files through it.
+
+**A programme with no MPE places.** `assignBuckets` treated "every place is filled" as true when there were no places, so every MPE-typed module spilled into BDE. When the programme has an MPE type but no MPE places, MPE modules now count in the MPE bucket directly (`how: 'type'`), nothing spills and no "MPE place" messages are made. The Audit page hides the MPE places and Specialisations sections when the programme has none.
+
+**The final year project.** In CSC it is typed MPE (`MPE-C`) but is not one of the nine MPE courses. It took two places, leaving two empty places to spill into BDE (the recommended schedule showed 129 of 135 AU). The programme's own final year project (the `fixed-slots` requirement's code, `ruleParams().fyp`) now counts in its own bucket and takes no place. For CE, where it is Core, nothing changes.
+
+**Count and level requirements the MPE rule does not cover.** `requirement-checks` skipped every `slotCount` and `minCount`, so such a requirement on any other bucket, or on an MPE bucket with no places, was never checked. It now skips only the instances the MPE places rule covers (`coveredElsewhere`: the places' count and level rule) and the templates with their own rules; everything else goes through the registry.
+
+**Choices between paths.** An `alternativePaths` requirement (CSC: 135 or 136 AU in total, 35 or 36 AU of MPE) now:
+- gives its bucket the LOWEST figure as the minimum (`RuleParams.minimumAU`) when every path sets an AU minimum for that bucket (an explicit `minAU` for the bucket wins), and keeps all the figures (`RuleParams.alternativeAU`). Before, the total and the bucket showed a minimum of 0. The bucket-shortfall hint says there is more than one way.
+- reports each path's state in the outcome's `detail` (`ChoiceDetail`: for each path whether it is met, how many of its requirements are open, and each requirement's progress, plus the met path and the closest one).
+- appears in `AuditReport.choices` and as "Choices in your degree" on the Audit page: each way with its progress, "met" or "closest".
+
+**Wording.** The audit's sentence about ICC parts is built from the programme's own buckets instead of fixed text.
+
+**Not changed.** The "level 3 or 4" text of the MPE messages (kept as it is). The spill requirement is still applied only to a bucket with MPE places. Which route is the final year project and which is the extra MPEs is not in the document, so the paths are labelled by their AU only.

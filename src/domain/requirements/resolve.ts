@@ -42,8 +42,13 @@ export interface SlotRule {
 /** The rules the audit, suggestions and graduation check read. Everything comes from requirement instances. */
 export interface RuleParams {
   requirements: RequirementInstance[];
-  /** Minimum AU by leaf or parent bucket id; '*' is the whole programme. */
+  /**
+   * Minimum AU by leaf or parent bucket id; '*' is the whole programme. Where a bucket can be met in more than one way (a choice
+   * whose every path sets an AU minimum for it, such as 135 or 136 AU) this is the LOWEST figure, the least that can be enough.
+   */
   minimumAU: Map<string, number>;
+  /** The figures a choice allows for a bucket, lowest first (only where there is more than one). */
+  alternativeAU: Map<string, number[]>;
   slotRule: SlotRule | null;
   award: AwardParams | null;
   awardInstanceId: string | null;
@@ -60,6 +65,22 @@ export function ruleParams(programme: Pick<Programme, 'requirements' | 'slots'>,
     if (r.template !== 'minAU') continue;
     const p = paramsOf<{ bucket: string; n: number }>(r);
     minimumAU.set(p.bucket, p.n);
+  }
+  // a choice between ways to meet a bucket's minimum: every path must set an AU minimum for that bucket
+  const alternativeAU = new Map<string, number[]>();
+  for (const r of requirements) {
+    if (r.template !== 'alternativePaths') continue;
+    const paths = (paramsOf<{ paths?: { requirements?: RequirementInstance[] }[] }>(r).paths ?? []).map((p) =>
+      (p.requirements ?? []).filter((x) => x.template === 'minAU').map((x) => paramsOf<{ bucket: string; n: number }>(x)),
+    );
+    const buckets = paths[0]?.map((x) => x.bucket) ?? [];
+    for (const bucket of buckets) {
+      const figures = paths.map((list) => list.find((x) => x.bucket === bucket)?.n);
+      if (!figures.every((n): n is number => typeof n === 'number' && Number.isFinite(n))) continue;
+      const sorted = [...new Set(figures)].sort((a, b) => a - b);
+      if (!minimumAU.has(bucket)) minimumAU.set(bucket, sorted[0] as number);
+      if (sorted.length > 1 && !alternativeAU.has(bucket)) alternativeAU.set(bucket, sorted);
+    }
   }
 
   let slotRule: SlotRule | null = null;
@@ -85,6 +106,7 @@ export function ruleParams(programme: Pick<Programme, 'requirements' | 'slots'>,
   return {
     requirements,
     minimumAU,
+    alternativeAU,
     slotRule,
     award: award?.params ?? null,
     awardInstanceId: award?.instance.id ?? null,

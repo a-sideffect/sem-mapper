@@ -1,5 +1,5 @@
 import { inBucket, isNum, isObj, isStr } from '../helpers';
-import { outcome, type RequirementInstance, type RequirementTemplate } from '../types';
+import { outcome, type RequirementInstance, type RequirementProgress, type RequirementTemplate } from '../types';
 
 /** pickNFrom(list, n): at least n different courses from a fixed list of codes. */
 export interface PickNFromParams {
@@ -44,6 +44,24 @@ export interface PathDef {
   requirements: RequirementInstance[];
 }
 
+/** How one path stands, for showing the student (the outcome's `detail` of an alternativePaths requirement). */
+export interface ChoicePathStatus {
+  id: string;
+  label: string;
+  met: boolean;
+  /** How many of the path's requirements are still open. */
+  open: number;
+  items: { message: string; met: boolean; progress?: RequirementProgress }[];
+}
+
+export interface ChoiceDetail extends Record<string, unknown> {
+  paths: ChoicePathStatus[];
+  /** The path that is met (the first one when several are), or null. */
+  chosen: string | null;
+  /** The met path, else the one nearest to being met. */
+  closest: string;
+}
+
 /** alternativePaths: met when every requirement of at least one path is met (CSC: FYP, or 3 extra MPEs). */
 export interface AlternativePathsParams {
   paths: PathDef[];
@@ -73,9 +91,19 @@ export const alternativePathsTemplate: RequirementTemplate<AlternativePathsParam
     });
     const where = env.instance.label ?? 'Alternative paths';
     const met = evaluated.find((e) => e.open === 0);
-    const detail = { paths: evaluated.map((e) => ({ id: e.path.id, label: e.path.label, met: e.open === 0, open: e.open })), chosen: met?.path.id ?? null };
-    if (met) return outcome(env, 'pass', `${where}: met by "${met.path.label}".`, { detail, courseIds: met.results.flatMap((r) => r.courseIds) });
     const best = evaluated.reduce((a, b) => (b.open < a.open || (b.open === a.open && b.missing < a.missing) ? b : a));
+    const detail: ChoiceDetail = {
+      paths: evaluated.map((e) => ({
+        id: e.path.id,
+        label: e.path.label,
+        met: e.open === 0,
+        open: e.open,
+        items: e.results.map((r) => ({ message: r.message, met: r.severity === 'pass', ...(r.progress ? { progress: r.progress } : {}) })),
+      })),
+      chosen: met?.path.id ?? null,
+      closest: (met ?? best).path.id,
+    };
+    if (met) return outcome(env, 'pass', `${where}: met by "${met.path.label}".`, { detail, courseIds: met.results.flatMap((r) => r.courseIds) });
     const gaps = best.results.filter((r) => r.severity !== 'pass').map((r) => r.message).join(' ');
     return outcome(env, 'fail', `${where}: no path is met. Closest recommendation: "${best.path.label}". ${gaps}`, {
       detail,

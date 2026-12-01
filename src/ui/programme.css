@@ -47,3 +47,10 @@ table.compact td:last-child { text-align: right; }
 .import-flow .setting select { max-width: 480px; width: 100%; }
 .import-flow .setting:last-of-type { border-bottom: 0; }
 .change input[type=checkbox], .suggestion input[type=checkbox] { flex: none; }
+
+/* Audit: choices between ways to meet a requirement */
+.choice-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: var(--card-alt); margin-top: 10px; }
+.choice-paths { margin: 6px 0 0; }
+.choice-path { padding: 6px 0; border-top: 1px solid var(--border); }
+.choice-path:first-child { border-top: 0; }
+.choice-path.met b { color: var(--ok, inherit); }

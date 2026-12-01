@@ -154,7 +154,7 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
           bucketId: leaf.id,
           moduleIds: [],
           message: `${pathLabel(leaf, top)}: ${fmt(leaf.planned)} of ${fmt(leaf.required)} AU planned, ${fmt(leaf.shortfall)} AU short.`,
-          hint: `Plan at least ${fmt(leaf.shortfall)} more AU in this bucket. This is a minimum for graduation.`,
+          hint: `Plan at least ${fmt(leaf.shortfall)} more AU in this bucket. This is a minimum for graduation.${(rp.alternativeAU.get(leaf.id)?.length ?? 0) > 1 ? ` It can be met in more than one way (${(rp.alternativeAU.get(leaf.id) ?? []).map(fmt).join(' or ')} AU, see "Choices in your degree"); the lowest is the least that can be enough.` : ''}`,
         });
       }
     }

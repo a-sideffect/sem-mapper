@@ -156,6 +156,11 @@ export function assignBuckets(input: AssignInput): Assignment {
   const levelPattern = patternLabel(rp.slotRule?.levels[0]?.pattern ?? 'level 4');
   const labelOf = (id: string) => plainLabel(findBucket(programme.buckets, id)?.label ?? id);
 
+  // A programme whose MPE requirement has no places of its own (just a number of AU, or of courses) counts MPE modules in the MPE
+  // bucket directly: nothing is placed in a place, and nothing spills.
+  const placeless = slots.length === 0 && tb.mpe !== null;
+  // The programme's final year project counts in its own bucket even when its type is MPE (it is not one of the MPE places).
+  const fypCode = rp.fyp?.code.trim().toUpperCase() ?? null;
   const out: AssignedModule[] = [];
   const mpePool: { a: AssignedModule; level: number | null }[] = [];
 
@@ -187,7 +192,7 @@ export function assignBuckets(input: AssignInput): Assignment {
     if (forced !== undefined && leaves.has(forced)) {
       base.overridden = true;
       base.how = 'override';
-      if (forced === slotBucket) {
+      if (forced === slotBucket && !placeless) {
         base.note = 'You chose MPE for this module.';
         mpePool.push({ a: base, level: base.level });
       } else {
@@ -207,7 +212,16 @@ export function assignBuckets(input: AssignInput): Assignment {
         base.note = 'Broadening and deepening elective.';
         break;
       case 'MPE':
-        mpePool.push({ a: base, level: base.level });
+        if (fypCode !== null && code === fypCode) {
+          const own = def?.bucketId ?? null;
+          base.bucketId = own !== null && leaves.has(own) ? own : tb.mpe;
+          base.note = 'Final year project: it counts in its own bucket, not as one of the MPE courses.';
+        } else if (placeless) {
+          base.bucketId = tb.mpe;
+          base.note = 'MPE module.';
+        } else {
+          mpePool.push({ a: base, level: base.level });
+        }
         break;
       case 'ICC': {
         const b = def?.bucketId;

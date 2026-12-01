@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AuditReport } from '../../app/services/AuditService';
+import type { AuditReport, ChoiceStatus } from '../../app/services/AuditService';
 import type { BucketProgress, SpecAudit } from '../../domain/audit';
 import { patternLabel } from '../../domain/requirements';
 import { useAppData } from '../AppData';
@@ -68,6 +68,33 @@ function SpecCard({ s, min, busy, onToggle, showingSuggestion }: { s: SpecAudit;
   );
 }
 
+/** One requirement with several ways to meet it (for example 135 AU or 136 AU): each way, how far along it is, and which is met or nearest. */
+function ChoiceCard({ c }: { c: ChoiceStatus }) {
+  const met = c.chosen !== null;
+  return (
+    <div className="choice-card">
+      <div className="bucket-head">
+        <b>{c.label}</b>
+        <span className={`pill ${met ? 'pill-done' : 'pill-warn'}`}>{met ? 'Met' : 'Not met yet'}</span>
+      </div>
+      <ul className="plain choice-paths">
+        {c.paths.map((p) => (
+          <li key={p.id} className={`choice-path${p.met ? ' met' : ''}`}>
+            <span aria-hidden="true">{p.met ? '✓' : '○'}</span>{' '}
+            <b>{p.label}</b>
+            {p.met && c.chosen === p.id && <span className="hint"> · met</span>}
+            {!met && c.closest === p.id && <span className="pill"> closest</span>}
+            {p.items.map((it, i) => (
+              <div key={i} className="hint">{it.progress ? `${fmt(it.progress.have)} of ${fmt(it.progress.need)} ${it.progress.unit}` : it.message}</div>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {!met && c.fixHint && <div className="hint">{c.fixHint}</div>}
+    </div>
+  );
+}
+
 /** The degree audit: progress against every minimum, the MPE rule, how modules are counted, and specialisations. */
 export function AuditPage({ goPlanner }: { goPlanner(): void }) {
   const { ready, plan, settings } = useAppData();
@@ -111,6 +138,19 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
   const levelLabel = (l: number) => (levelRule ? patternLabel(levelRule.pattern.replace(/\d/, String(l))) : `level ${l}`);
   const spec = { minCourses: audit.specRules.minCourses, minAU: audit.specRules.minAU, maxAwarded: audit.specRules.maxAwarded };
   const above = audit.totalPlanned > audit.totalRequired;
+  const iccParent = (() => {
+    const leaf = Object.values(programme.typeMap).find((t) => t.type === 'ICC')?.bucketId;
+    const walk = (bs: typeof programme.buckets): (typeof programme.buckets)[number] | undefined => {
+      for (const b of bs) {
+        if (b.children?.some((k) => k.id === leaf)) return b;
+        const deeper = b.children ? walk(b.children) : undefined;
+        if (deeper) return deeper;
+      }
+      return undefined;
+    };
+    return leaf ? walk(programme.buckets) : undefined;
+  })();
+  const iccSentence = iccParent ? ` ${iccParent.label} (${(iccParent.children ?? []).map((k) => k.label).join(', ')}) must be cleared in full.` : '';
   const names = (ids: string[]) => ids.map((id) => audit.specs.find((x) => x.id === id)?.name ?? id).join(' + ');
   const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -120,8 +160,8 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
         <h2>Degree audit</h2>
         <p className="hint">
           {fmt(audit.totalPlanned)} AU counted with your plan ({fmt(audit.totalEarned)} earned) against a minimum of {audit.totalRequired}
-          {above ? '. Being above the minimum is fine.' : '.'} Each bucket needs its own minimum: extra AU in one bucket never makes up for a shortfall in another, and
-          ICC (Common Core, Professional Series, CSL) must be cleared in full.
+          {(audit.rules.alternativeAU.get('*')?.length ?? 0) > 1 ? ` (${(audit.rules.alternativeAU.get('*') ?? []).join(' or ')}, depending on the way you meet it: see below)` : ''}
+          {above ? '. Being above the minimum is fine.' : '.'} Each bucket needs its own minimum: extra AU in one bucket never makes up for a shortfall in another.{iccSentence}
         </p>
         {hard.length === 0 ? (
           <div className="alert alert-ok" style={{ marginTop: 10 }}>✓ Your plan meets every bucket minimum.</div>
@@ -140,12 +180,21 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
         {editor.error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{editor.error}</div>}
       </section>
 
+      {report.choices.length > 0 && (
+        <section className="card">
+          <h2>Choices in your degree</h2>
+          <p className="hint">Some requirements can be met in more than one way. Meeting any one way is enough; until one is met, the closest is marked.</p>
+          {report.choices.map((c) => <ChoiceCard key={c.id} c={c} />)}
+        </section>
+      )}
+
       <section className="card">
         <h2>Progress by bucket</h2>
         <p className="hint">The solid part is earned; the lighter part is what your plan adds.</p>
         <div className="buckets-list">{audit.buckets.map((b) => <BucketRow key={b.id} b={b} />)}</div>
       </section>
 
+      {audit.assignment.mpeSlots.length > 0 && (
       <section className="card">
         <h2>MPEs</h2>
         <p className="hint">{slotRule ? `To graduate you need ${slotRule.count} MPE courses${levelRule ? ` with at least ${levelRule.n} of them ${patternLabel(levelRule.pattern)}` : ''}.` : ''} The slot labels below are only a guide, and they fill up on their own as you work toward a specialisation. Extra MPEs count as BDE once all the slots are filled.</p>
@@ -166,6 +215,9 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
         </div>
       </section>
 
+      )}
+
+      {audit.specs.length > 0 && (
       <section className="card">
         <h2>Specialisations</h2>
         <p className="hint">
@@ -202,6 +254,8 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
           ))}
         </div>
       </section>
+
+      )}
 
       <SuggestPanel />
 
