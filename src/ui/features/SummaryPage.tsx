@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AuditReport } from '../../app/services/AuditService';
 import type { GraduationReport, HonoursReport } from '../../app/services/GraduationService';
+import { honoursRules } from '../../domain/honours';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { termAU } from '../../domain/plan/load';
 import type { BucketProgress } from '../../domain/audit';
@@ -158,7 +159,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
       <section className="card">
         <h2>CGPA and honours</h2>
         <table>
-          <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>Highest Distinction</th></tr></thead>
+          <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>{honoursRules(programme, {}).distinctionName}</th></tr></thead>
           <tbody>
             {[p.current, p.projected, p.best, p.worst].map((s) => (
               <tr key={s.label}><td>{s.label}</td><td className="num">{fmt(s.cgpa)}</td><td>{s.classification.band?.label ?? '—'}</td><td>{s.classification.highestDistinction === 'yes' ? 'Yes' : s.classification.highestDistinction === 'no' ? 'No' : 'Not decided'}</td></tr>

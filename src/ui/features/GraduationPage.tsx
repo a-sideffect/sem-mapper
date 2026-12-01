@@ -41,7 +41,7 @@ function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
         </p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>Highest Distinction</th><th className="num">FYP average</th></tr></thead>
+            <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>{h.rules.distinctionName}</th><th className="num">{h.rules.fypCode ?? 'Project'} average</th></tr></thead>
             <tbody>
               {[p.current, p.projected, p.best, p.worst].map((s) => <ScenarioRow key={s.label} s={s} needsFyp />)}
             </tbody>
@@ -50,9 +50,9 @@ function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
         {!bandsSet && <div className="alert alert-warn small" style={{ marginTop: 10 }}>No honours bands are set. Enter them in Settings to see a class.</div>}
         <p className="hint" style={{ marginTop: 8 }}>
           {hdMin
-            ? <>Highest Distinction needs a CGPA of {hdMin.minCGPA} or more and an FYP grade of {hdMin.minFypGrade} or better. The FYP grade is the AU-weighted average of its {h.rules.fypParts === 2 ? 'two parts' : 'parts'}
+            ? <>{h.rules.distinctionName} needs a CGPA of {hdMin.minCGPA} or more and a grade of {hdMin.minFypGrade} or better in {h.rules.fypCode ?? 'its module'}. That grade is the AU-weighted average of its {h.rules.fypParts === 2 ? 'two parts' : 'parts'}
               {' '}(now: {fmt(h.fypNow.average)}; with expected grades: {fmt(h.fypExpected.average)}).</>
-            : 'This programme has no Highest Distinction rule.'}
+            : 'This programme has no distinction rule.'}
         </p>
       </section>
 

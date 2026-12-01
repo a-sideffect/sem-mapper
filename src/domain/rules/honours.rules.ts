@@ -28,7 +28,7 @@ export const honoursStandingRule: Rule = {
       return [makeResult(ID, 'warn', `Projected CGPA ${cgpa} is below the lowest class (${lowest.label}, ${lowest.minCGPA.toFixed(2)}).`, { fixHint: 'See "what it takes" for the average you need on the remaining modules.' })];
     }
     const cls = scenario.classification;
-    const hd = cls.highestDistinction === 'unknown' && hr.highestDistinction !== null && scenario.cgpa >= hr.highestDistinction.minCGPA ? ' Highest Distinction also needs the FYP grade, which is not decided yet.' : '';
+    const hd = cls.highestDistinction === 'unknown' && hr.highestDistinction !== null && scenario.cgpa >= hr.highestDistinction.minCGPA ? ` ${hr.distinctionName} also needs the grade of ${hr.fypCode ?? 'its module'}, which is not decided yet.` : '';
     return [makeResult(ID, 'pass', `Projected CGPA ${cgpa}: ${cls.band?.label ?? 'no class'}.${hd}`)];
   },
 };

@@ -310,7 +310,9 @@ export function assembleProgramme(input: AssembleInput): Assembled {
       suggest(`mpe-level-${slugify(k)}`, { template: 'minCount', label: `MPE courses at ${k}`, params: { bucket: sb, codePattern: k, n: g.n } }, 'document', `${g.n} of the ${mpeSlots.length} MPE places only take ${k}.`, noteLines(new RegExp(k, 'i')).slice(0, 2));
     }
     const bde = flatBuckets(buckets).find((b) => Object.values(typeMap).some((t) => t.type === 'BDE' && t.bucketId === b.id));
-    if (bde) suggest('mpe-spill', { template: 'spill', label: 'Extra MPEs count as BDE', params: { fromBucket: sb, toBucket: bde.id, whenSatisfied: 'mpe-count' } }, 'profile', 'Your rule: MPE courses beyond the required number count as BDE.');
+    // extra MPEs are not moved to BDE when the MPE minimum is itself a choice (the longer way takes extra MPEs in MPE)
+    const mpeIsChoice = suggestions.some((x) => x.instance.template === 'alternativePaths' && JSON.stringify(x.instance.params).includes(`"bucket":"${sb}"`));
+    if (bde && !mpeIsChoice) suggest('mpe-spill', { template: 'spill', label: 'Extra MPEs count as BDE', params: { fromBucket: sb, toBucket: bde.id, whenSatisfied: 'mpe-count' } }, 'profile', 'Your rule: MPE courses beyond the required number count as BDE.');
   }
 
   if (awardLists.length > 0) {
@@ -365,6 +367,28 @@ export function assembleProgramme(input: AssembleInput): Assembled {
   const rd = profile.data.requirementDefaults;
   suggest('honours-bands', { template: 'honoursBand', label: 'Honours', params: { bands: rd.honoursBands } }, 'profile', 'The honours classes and their minimum CGPA are the ones you confirmed.', noteLines(/distinction|honours/i));
   if (fyp) suggest('distinction', { template: 'distinction', label: 'Highest Distinction', params: { minCGPA: rd.distinction.minCGPA, moduleCode: fyp.code, minGrade: rd.distinction.minGrade } }, 'profile', `Highest Distinction needs CGPA ${rd.distinction.minCGPA} and ${fyp.code} at ${rd.distinction.minGrade} (your rule; the document's notes may say the same).`, noteLines(/distinction/i));
+
+  // A choice of two figures is labelled only when the document's own numbers say what differs: the final year project's AU against
+  // some number of extra MPE places (CSC: 135 AU with the 8 AU project, 136 AU with 3 extra MPEs of 3 AU).
+  const fypAU = fyp ? rowsByRole.filter((r) => r.code === fyp.code).reduce((a, r) => a + (r.row.au.kind === 'number' ? r.row.au.amount : 0), 0) : 0;
+  const mpeAUs = [...new Set(mpeSlots.map((s) => s.au))];
+  if (fyp && fypAU > 0 && mpeAUs.length === 1 && (mpeAUs[0] as number) > 0) {
+    const mpeAU = mpeAUs[0] as number;
+    for (const s of suggestions) {
+      if (s.instance.template !== 'alternativePaths') continue;
+      const params = s.instance.params as { paths: { id: string; label: string; requirements: { params: { n: number } }[] }[] };
+      const figures = params.paths.map((p) => p.requirements[0]?.params.n);
+      if (params.paths.length !== 2 || figures.some((n) => typeof n !== 'number')) continue;
+      const [lo, hi] = [Math.min(...(figures as number[])), Math.max(...(figures as number[]))];
+      const extra = (hi - lo + fypAU) / mpeAU;
+      if (!Number.isInteger(extra) || extra < 1) continue;
+      for (const p of params.paths) {
+        const n = p.requirements[0]?.params.n;
+        p.label = n === lo ? `${lo} AU, with the final year project` : `${hi} AU, with ${extra} extra MPE${extra === 1 ? '' : 's'} instead`;
+      }
+      s.why += ` The ${hi - lo} AU difference matches the final year project (${fypAU} AU) against ${extra} extra MPE${extra === 1 ? '' : 's'} (${extra * mpeAU} AU), so the ways are named that way.`;
+    }
+  }
 
   const accepted = input.accepted ?? null;
   const chosenPart = items.find((i) => i.id === 'csl-part')?.chosen;

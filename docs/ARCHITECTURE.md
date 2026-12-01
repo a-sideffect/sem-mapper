@@ -551,7 +551,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 6 Planner | Done (v2, §30) | Reads the active programme; empty places are filled from the catalogue with fit advice from the programme's own slots. |
 | 7 Audit | Done (v2, §31) | On the requirement templates; programmes without MPE places; the final year project; choices between paths (CSC) shown and used for the minimums. |
 | 8 Internship / CSL / exchange | Done (v2, §32) | CSL AU in Part 2 by default, a setting, with a one-click update of the plan; rules and screens read the programme (no fixed Year 4 Semester 2, no fixed limits in text). |
-| 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
+| 9 Graduation Check / honours | Done (v2, §33) | Classes and the distinction are requirement instances the student can add, change and remove, with the programme's own names on every screen. |
 | 10 Scenarios / suggest / print | Done (v1) | No change expected. |
 
 ---
@@ -724,3 +724,15 @@ The rules for the internship, CSL and the final year project already ran as requ
 **What cannot be done on exchange.** A programme can say which modules cannot be done on exchange: a `termConstraint` of kind `no-exchange` with `buckets` (a bucket id covers the buckets under it) and `codes`. For NTU CCDS the profile (`requirementDefaults.noExchange`: the type ICC, which holds CSL and the internship, and the titles "Multidisciplinary Design Project" and "Capstone Project") makes the import propose it as one of the student's own rules to confirm. The `exchange-allowed` rule warns about a barred module planned in an exchange semester and about an exchange module mapped to a barred NTU module or to a barred kind of module (`domain/exchange/barred.ts`, `exchangeBlock`, judged by the bucket the type table gives that kind). The exchange dialog does not offer a barred kind as a target (ICC for CCDS) and flags a barred NTU equivalent, but never blocks saving. A programme that carries no such requirement is unaffected. Exchange modules that are taken can only be those mapped to an NTU module or to Core, MPE, generic MPE or BDE.
 
 **Not changed.** Exchange modules map to one of five fixed targets (a module, Core, MPE, generic MPE, BDE; ICC stays in the saved format but is no longer offered where the programme bars it), not to a specific bucket of the programme: that would add a kind of target to the saved plan.
+
+---
+
+## 33. v2 Phase 9: honours classes and the distinction on any programme (not yet committed)
+
+The Graduation Check already ran every registered rule and every requirement, and the honours maths (projected CGPA with best and worst case, "what it takes", the distinction's module grade) already read the programme's `honoursBand` and `distinction` requirements (§24). This phase fixed what happened when a programme has none of them, and the fixed wording.
+
+**Editing the classes and the distinction.** The Honours card in Settings, Rules & limits laid the student's edit over the programme's requirement. For a programme without the requirement (any hand-made one) there was nothing to lay it over, so a saved class did nothing, while the Graduation Check said "enter the bands in Settings". `domain/honours/edit.ts` (`withHonours`, `honoursProblems`) sets them in the requirement list: an existing instance is changed in place (its id stays), a missing one is added (`honours-bands`, `distinction`), and `distinction: null` removes the rule. Where the programme has the requirement the student's numbers are still edits laid over it; where it has none, or for adding or removing the distinction, the change is made to the programme through `ProgrammeEditService.saveEdit`, as a new version (the earlier one can be restored), and the page reloads. The distinction has a name, a minimum CGPA, the module whose grade it needs (the module code is now editable, upper-cased) and the lowest grade in it. Nothing is invented: the classes start empty.
+
+**The programme's own names.** `honoursRules().distinctionName` is the requirement's label (default "Highest distinction"). The Graduation page, the summary, the scenario comparison, the honours rule's message and Settings use it, and name the module by its code ("a grade of B+ or better in ZZ4000"), instead of "Highest Distinction" and "FYP" in fixed text.
+
+**Unchanged.** The maths: classes by the CGPA to 2 decimals, the distinction tier needing the module grade (the AU-weighted average of its parts), best case an A and worst case an F with the free FGO allowance taking over what it can.

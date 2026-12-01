@@ -28,6 +28,8 @@ export interface HonoursRules {
   fypCode: string | null;
   /** Parts that module has. */
   fypParts: number;
+  /** What the programme calls its distinction ("Highest Distinction"). */
+  distinctionName: string;
 }
 
 /** Read from the programme's requirement instances with the student's edits laid over them. */
@@ -39,6 +41,7 @@ export function honoursRules(programme: Programme, settings: { requirementOverri
     highestDistinction: d ? { minCGPA: d.minCGPA, minFypGrade: d.minGrade } : null,
     fypCode: d?.moduleCode ?? rp.fyp?.code ?? null,
     fypParts: rp.fyp?.parts.length ?? 1,
+    distinctionName: rp.honours.distinctionLabel ?? 'Highest distinction',
   };
 }
 
@@ -99,7 +102,7 @@ export type HighestDistinction = 'yes' | 'no' | 'unknown';
 export interface Classification {
   /** The class the CGPA reaches, or null when there are no bands or the CGPA is below the lowest band. */
   band: HonoursBand | null;
-  /** Highest Distinction needs the CGPA AND an FYP grade; this says whether the FYP part is met. */
+  /** The distinction needs the CGPA AND the grade of its module (the final year project); this says whether that part is met. */
   highestDistinction: HighestDistinction;
 }
 

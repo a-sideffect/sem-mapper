@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ComparisonColumn, ScenarioInfo } from '../../app/services/ScenarioService';
+import { honoursRules } from '../../domain/honours';
 import { useAppData } from '../AppData';
-import { services } from '../services';
+import { programme, services } from '../services';
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2));
@@ -31,7 +32,7 @@ function rowsFor(cols: ComparisonColumn[]): Row[] {
   rows.push({ label: 'CGPA best / worst case', cells: cols.map((c) => `${fmt(c.cgpa.best)} / ${fmt(c.cgpa.worst)}`) });
   rows.push({ label: 'Class (expected grades)', cells: cols.map((c) => c.classes.projected ?? '—') });
   rows.push({ label: 'Class best / worst', cells: cols.map((c) => `${c.classes.best ?? '—'} / ${c.classes.worst ?? '—'}`) });
-  rows.push({ label: 'Highest Distinction (expected / best)', cells: cols.map((c) => `${c.highestDistinction.projected === 'unknown' ? 'not decided' : c.highestDistinction.projected} / ${c.highestDistinction.best === 'unknown' ? 'not decided' : c.highestDistinction.best}`) });
+  rows.push({ label: `${honoursRules(programme, {}).distinctionName} (expected / best)`, cells: cols.map((c) => `${c.highestDistinction.projected === 'unknown' ? 'not decided' : c.highestDistinction.projected} / ${c.highestDistinction.best === 'unknown' ? 'not decided' : c.highestDistinction.best}`) });
   rows.push({ label: 'Specialisations counted', cells: cols.map((c) => (c.specialisations.names.length > 0 ? `${c.specialisations.names.join(' + ')}${c.specialisations.chosen ? ' (your choice)' : ' (suggested)'}` : 'none yet')) });
   rows.push({ label: 'Graduation check', cells: cols.map((c) => `${c.check.ready ? 'Ready' : 'Not ready'}, ${c.check.warn} warning${c.check.warn === 1 ? '' : 's'}`), bad: cols.map((c) => !c.check.ready) });
   return rows;

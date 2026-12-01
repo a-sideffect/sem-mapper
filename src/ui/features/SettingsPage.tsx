@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { PartAUMismatch } from '../../domain/audit';
+import { honoursProblems, honoursRules, withHonours, type DistinctionInput, type HonoursEdit } from '../../domain/honours';
 import { LETTER_GRADES, MODULE_TYPES, type HonoursBand, type ModuleType } from '../../domain/model';
 import { ruleParams } from '../../domain/requirements';
 import { programme, services } from '../services';
 import { useAppData } from '../AppData';
+import { activeProgramme } from '../bootstrap';
+import { editor, reloadAfterSetup } from '../setup';
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -164,6 +167,58 @@ function HonoursBands({ bands, onSave }: { bands: HonoursBand[]; onSave(next: Ho
   );
 }
 
+/** Add the programme's distinction rule: its name, the CGPA, the module whose grade it needs, and the lowest grade in it. */
+function DistinctionForm({ onAdd }: { onAdd(d: DistinctionInput): Promise<void> }) {
+  const [label, setLabel] = useState('Highest distinction');
+  const [cgpa, setCgpa] = useState('');
+  const [code, setCode] = useState('');
+  const [grade, setGrade] = useState<string>('B+');
+  const [error, setError] = useState<string | null>(null);
+  async function add() {
+    setError(null);
+    try {
+      await onAdd({ label, minCGPA: cgpa.trim() === '' ? Number.NaN : Number(cgpa), moduleCode: code, minGrade: grade });
+    } catch (e) {
+      setError(msg(e));
+    }
+  }
+  return (
+    <div style={{ marginTop: 14 }}>
+      <p className="hint">This programme has no distinction rule. Add one if your school has a top class that also needs a grade in one module (usually the final year project).</p>
+      <div className="settings-grid">
+        <label className="field"><span>Name</span><input type="text" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Distinction name" /></label>
+        <label className="field"><span>Minimum CGPA</span><input type="number" min={0} max={5} step={0.01} value={cgpa} onChange={(e) => setCgpa(e.target.value)} aria-label="Distinction minimum CGPA" /></label>
+        <label className="field"><span>Module code</span><input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="the module's code" aria-label="Distinction module code" /></label>
+        <label className="field"><span>Lowest grade in it</span><select value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Distinction minimum grade">{LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label>
+      </div>
+      <div className="row"><button className="btn btn-sm btn-primary" onClick={() => void add()}>Add this rule</button></div>
+      {error && <div className="alert alert-bad small" role="alert" style={{ marginTop: 8 }}>{error}</div>}
+    </div>
+  );
+}
+
+/** The module whose grade the distinction needs. */
+function ModuleCodeField({ value, onSave }: { value: string; onSave(code: string): Promise<void> }) {
+  const [text, setText] = useState(value);
+  const [status, setStatus] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  useEffect(() => setText(value), [value]);
+  async function save() {
+    if (!text.trim()) return setStatus({ kind: 'bad', text: 'Enter a module code.' });
+    try {
+      await onSave(text.trim().toUpperCase());
+      setStatus({ kind: 'ok', text: 'Saved' });
+    } catch (e) {
+      setStatus({ kind: 'bad', text: msg(e) });
+    }
+  }
+  return (
+    <div className="setting">
+      <label className="field"><span>Module whose grade it needs</span><input type="text" value={text} onChange={(e) => setText(e.target.value)} aria-label="Distinction module code" /></label>
+      <div className="row"><button className="btn btn-sm" onClick={() => void save()}>Save</button>{status && <span className={status.kind === 'ok' ? 'text-ok' : 'text-bad'}>{status.text}</span>}</div>
+    </div>
+  );
+}
+
 /** Every threshold the rules use. Sections arrive with the features that use them. */
 export function SettingsPage() {
   const { settings, refresh, plan } = useAppData();
@@ -191,6 +246,19 @@ export function SettingsPage() {
   async function save(patch: Parameters<typeof services.settings.update>[0]) {
     await services.settings.update(patch);
     await refresh();
+  }
+
+  // The honours classes and the distinction rule are part of the programme. Where it has them, the student's edits are laid over them;
+  // where it has none, adding them is a change to the programme itself, saved as a new version.
+  const active = activeProgramme();
+  const hasBands = active.programme.requirements.some((r) => r.template === 'honoursBand');
+  const hasDistinction = active.programme.requirements.some((r) => r.template === 'distinction');
+  const names = honoursRules(programme, s);
+  async function changeProgramme(change: HonoursEdit): Promise<void> {
+    const problems = honoursProblems(change);
+    if (problems.length > 0) throw new Error(problems.join(' '));
+    await editor.saveEdit(active.record.id, { requirements: withHonours(active.programme.requirements, change) });
+    reloadAfterSetup(null);
   }
 
   async function alignParts() {
@@ -250,12 +318,18 @@ export function SettingsPage() {
       </section>
       <section className="card">
         <h2>Honours</h2>
-        <p className="hint">Classes by minimum CGPA, highest first. These are the bands you confirmed; change them if your school's differ.</p>
-        <HonoursBands bands={rp.honours.bands} onSave={(next) => saveReq(rp.requirements.find((r) => r.template === 'honoursBand')?.id ?? 'honours-bands', { bands: next })} />
+        <p className="hint">
+          Classes by minimum CGPA, highest first. {hasBands ? "These are your programme's classes; change them if your school's differ." : 'This programme has no classes yet. Saving adds them to the programme as a new version (you can go back to the earlier one in Settings, Programme).'}
+        </p>
+        <HonoursBands
+          bands={rp.honours.bands}
+          onSave={(next) => (hasBands ? saveReq(rp.requirements.find((r) => r.template === 'honoursBand')?.id as string, { bands: next }) : changeProgramme({ bands: next }))}
+        />
+        {!hasDistinction && <DistinctionForm onAdd={(d) => changeProgramme({ distinction: d })} />}
         {rp.honours.distinction && dp.honours.distinction && (
           <div className="settings-grid" style={{ marginTop: 14 }}>
             <NumberField
-              label="Highest Distinction: minimum CGPA"
+              label={`${names.distinctionName}: minimum CGPA`}
               value={rp.honours.distinction.minCGPA}
               allowBlank={false}
               min={0}
@@ -265,17 +339,23 @@ export function SettingsPage() {
             />
             <div className="setting">
               <label className="field">
-                <span>Highest Distinction: minimum FYP grade</span>
+                <span>{names.distinctionName}: lowest grade in {names.fypCode ?? 'its module'}</span>
                 <select
-                  aria-label="Minimum FYP grade"
+                  aria-label="Minimum grade in the distinction module"
                   value={rp.honours.distinction.minGrade}
                   onChange={(e) => { const chosen = e.target.value; void saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id ?? 'distinction', { minGrade: chosen }); }}
                 >
                   {LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
               </label>
-              <div className="hint">The FYP grade is the AU-weighted average of its parts.</div>
+              <div className="hint">The grade is the AU-weighted average of the module's parts.</div>
             </div>
+            <ModuleCodeField value={rp.honours.distinction.moduleCode} onSave={(code) => saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id as string, { moduleCode: code })} />
+            {hasDistinction && (
+              <div className="setting">
+                <button className="btn btn-sm" onClick={() => { if (window.confirm(`Remove the ${names.distinctionName} rule from the programme? This is saved as a new version, and the earlier one can be restored.`)) void changeProgramme({ distinction: null }); }}>Remove this rule</button>
+              </div>
+            )}
           </div>
         )}
       </section>

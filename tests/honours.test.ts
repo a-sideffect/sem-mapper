@@ -312,7 +312,7 @@ describe('rule: honours standing', () => {
   });
 
   it('states the projected class, and warns below the lowest class', async () => {
-    expect((await run(withTerms([plan('Y1S1', done('AA1000', 'A'))])))[0]?.message).toBe('Projected CGPA 5.00: Distinction. Highest Distinction also needs the FYP grade, which is not decided yet.');
+    expect((await run(withTerms([plan('Y1S1', done('AA1000', 'A'))])))[0]?.message).toBe('Projected CGPA 5.00: Distinction. Highest Distinction also needs the grade of QA4079, which is not decided yet.');
     const r = await run(withTerms([plan('Y1S1', done('AA1000', 'D'))]));
     expect(r[0]).toMatchObject({ severity: 'warn' });
     expect(r[0]?.message).toBe('Projected CGPA 1.00 is below the lowest class (Pass, 2.00).');

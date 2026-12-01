@@ -140,6 +140,47 @@ describe('requirements are suggestions with a reason', () => {
     expect((r?.params as { paths: { label: string; requirements: { params: unknown }[] }[] }).paths.map((p) => [p.label, p.requirements[0]?.params])).toEqual([['6 AU', { bucket: 'mpe', n: 6 }], ['7 AU', { bucket: 'mpe', n: 7 }]]);
     expect(a.programme?.buckets.find((b) => b.id === 'mpe')?.requiredAU).toBe(6); // the lowest, for the progress bar
   });
+
+  describe('a choice that the final year project explains (CSC: 135 AU with the project, 136 AU with 3 extra MPEs)', () => {
+    const asProject = (c: Record<string, unknown>) => { c.C17 = 'Final Year Project'; };
+    const fypAU = (): Promise<number> => scheduleDrafts({}, asProject).then((d) => {
+      const item = assemble(d).programme?.template.flatMap((t) => t.items).find((i) => i.kind === 'module' && i.code === 'AA1001');
+      return (item as { au: number }).au;
+    });
+    const choice = async (hi: number) => assemble(await scheduleDrafts({}, (c, at) => {
+      asProject(c);
+      const row = Number(at.summaryY1Core.replace(/\D/g, ''));
+      c[`D${row + 1}`] = `6 / ${hi}`;
+      c[`D${row + 2}`] = `6 / ${hi}`;
+    }));
+    const labels = (a: Assembled) => (a.programme?.requirements.find((x) => x.id === 'bucket-mpe')?.params as { paths: { label: string }[] }).paths.map((p) => p.label);
+
+    it('names the two ways when the difference is exactly some extra MPE places against the project', async () => {
+      const project = await fypAU();
+      expect(project).toBeLessThan(6);
+      const a = await choice(6 + 6 - project); // two MPE places of 3 AU instead of the project
+      expect(labels(a)).toEqual(['6 AU, with the final year project', `${12 - project} AU, with 2 extra MPEs instead`]);
+      const why = a.suggestions.find((x) => x.id === 'bucket-mpe')?.why ?? '';
+      expect(why).toContain(`final year project (${project} AU) against 2 extra MPEs (6 AU)`);
+    });
+
+    it('leaves the ways named by their AU when the numbers do not say what differs', async () => {
+      const project = await fypAU();
+      expect(labels(await choice(6 + 6 - project + 1))).toEqual(['6 AU', `${13 - project} AU`]);
+      // and with no final year project in the schedule at all
+      expect(labels(assemble(await scheduleDrafts({}, (c, at) => {
+        const row = Number(at.summaryY1Core.replace(/\D/g, ''));
+        c[`D${row + 1}`] = '6 / 7';
+        c[`D${row + 2}`] = '6 / 7';
+      })))).toEqual(['6 AU', '7 AU']);
+    });
+
+    it('does not propose moving extra MPEs to BDE when the MPE minimum is a choice, and does otherwise', async () => {
+      const spill = (a: Assembled) => a.suggestions.some((x) => x.id === 'mpe-spill');
+      expect(spill(await choice(12 - (await fypAU())))).toBe(false);
+      expect(spill(assemble(await scheduleDrafts()))).toBe(true);
+    });
+  });
 });
 
 describe('what needs the student\'s decision', () => {
