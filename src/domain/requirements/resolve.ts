@@ -1,6 +1,6 @@
 import type { Programme, Settings } from '../model';
 import type { AwardParams } from './templates/award';
-import type { ConsecutivePartsConstraint, ExclusiveTermConstraint, FixedSlotsConstraint, TermConstraintParams } from './templates/termConstraint';
+import type { ConsecutivePartsConstraint, ExclusiveTermConstraint, FixedSlotsConstraint, NoExchangeConstraint, TermConstraintParams } from './templates/termConstraint';
 import type { BandDef, DistinctionParams } from './templates/honours';
 import type { RequirementInstance } from './types';
 
@@ -56,6 +56,8 @@ export interface RuleParams {
   internship: (ExclusiveTermConstraint & { instanceId: string }) | null;
   csl: (ConsecutivePartsConstraint & { instanceId: string }) | null;
   fyp: (FixedSlotsConstraint & { instanceId: string }) | null;
+  /** What cannot be done on exchange (buckets and codes), or null when the programme names nothing. */
+  noExchange: (NoExchangeConstraint & { instanceId: string }) | null;
 }
 
 export function ruleParams(programme: Pick<Programme, 'requirements' | 'slots'>, settings: WithOverrides): RuleParams {
@@ -114,6 +116,7 @@ export function ruleParams(programme: Pick<Programme, 'requirements' | 'slots'>,
     internship: constraint('exclusive-term'),
     csl: constraint('consecutive-parts'),
     fyp: constraint('fixed-slots'),
+    noExchange: constraint('no-exchange'),
   };
 }
 

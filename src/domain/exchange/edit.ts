@@ -23,6 +23,19 @@ export const EXCHANGE_BUCKET_LABELS: Record<(typeof EXCHANGE_BUCKETS)[number], s
   icc: 'ICC',
 };
 
+/**
+ * The limits on exchange modules counting toward a specialisation, in words, from the programme's own award requirement (never fixed
+ * numbers). Empty when the programme sets none.
+ */
+export function exchangeLimitsText(award: { maxGenericTotal?: number; maxGenericPerList?: number; maxPassFailPerList?: number } | null): string {
+  if (!award) return '';
+  const parts: string[] = [];
+  if (award.maxGenericTotal !== undefined) parts.push(`at most ${award.maxGenericTotal} generic MPE${award.maxGenericTotal === 1 ? '' : 's'} in total`);
+  if (award.maxGenericPerList !== undefined) parts.push(`${award.maxGenericPerList} per specialisation`);
+  if (award.maxPassFailPerList !== undefined) parts.push(`at most ${award.maxPassFailPerList} pass/fail MPE${award.maxPassFailPerList === 1 ? '' : 's'} per specialisation`);
+  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+}
+
 export function validateExchangeInput(input: ExchangeInput): string[] {
   const problems: string[] = [];
   if (!input.hostCode.trim()) problems.push('Enter the host module code.');

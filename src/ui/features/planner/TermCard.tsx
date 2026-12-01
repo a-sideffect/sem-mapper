@@ -22,6 +22,8 @@ export interface TermCardProps {
   /** Exchange host modules in this term. */
   exchange: ExchangeMapping[];
   onSetMode(termId: string, mode: TermMode): void;
+  /** What the programme calls its internship ("the internship"), or null when it has none: then there is no internship semester to choose. */
+  internshipName: string | null;
   onAddExchange(termId: string): void;
   onEditExchange(mapping: ExchangeMapping): void;
   onRemoveExchange(mapping: ExchangeMapping): void;
@@ -261,7 +263,7 @@ export function TermCard(p: TermCardProps) {
         <span>Semester type</span>
         <select aria-label={`Semester type for ${term.label}`} value={term.mode} disabled={p.busy} onChange={(e) => p.onSetMode(term.id, e.target.value as TermMode)}>
           <option value="normal">Normal</option>
-          <option value="internship">Internship (holds only the internship)</option>
+          {(p.internshipName !== null || term.mode === 'internship') && <option value="internship">Internship (holds only {p.internshipName ?? 'the internship'})</option>}
           <option value="exchange">Exchange</option>
         </select>
       </label>

@@ -550,7 +550,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 5 Settings + import UI | Not started | 9 top-level tabs (Planner, Audit, Graduation, Scenarios, Summary, Tracker, Import, Catalogue, Settings), not grouped. No onboarding wizard, review screen, changes screen, versions, cohort check or setup export. |
 | 6 Planner | Done (v2, §30) | Reads the active programme; empty places are filled from the catalogue with fit advice from the programme's own slots. |
 | 7 Audit | Done (v2, §31) | On the requirement templates; programmes without MPE places; the final year project; choices between paths (CSC) shown and used for the minimums. |
-| 8 Internship / CSL / exchange | Done (v1), one change | **CSL counts 3 AU in Part 1** (`special.rules.ts`); v2 decision is **Part 2**, as a programme setting. |
+| 8 Internship / CSL / exchange | Done (v2, §32) | CSL AU in Part 2 by default, a setting, with a one-click update of the plan; rules and screens read the programme (no fixed Year 4 Semester 2, no fixed limits in text). |
 | 9 Graduation Check / honours | Done (v1) | Distinction rule is CE-specific; must become a template instance. |
 | 10 Scenarios / suggest / print | Done (v1) | No change expected. |
 
@@ -706,3 +706,21 @@ The audit already read its minimums, the MPE rule and the specialisation limits 
 **Wording.** The audit's sentence about ICC parts is built from the programme's own buckets instead of fixed text.
 
 **Not changed.** The "level 3 or 4" text of the MPE messages (kept as it is). The spill requirement is still applied only to a bucket with MPE places. Which route is the final year project and which is the extra MPEs is not in the document, so the paths are labelled by their AU only.
+
+---
+
+## 32. v2 Phase 8: internship, CSL and exchange on any programme (not yet committed)
+
+The rules for the internship, CSL and the final year project already ran as requirement instances (§24). This phase removed what the screens and one rule still assumed.
+
+**CSL: which part carries the AU.** The setting (Settings, Rules & limits; saved as an edit laid over the programme's requirement, default part 2, flagged in the import review when the document differs) was already there. Changing it used to leave the plan's CSL parts wrong, with two warnings and no way to fix them but editing each part. `domain/audit/multiPart.ts` (`multiPartAUMismatches`) finds the parts of the plan that do not carry the AU the setting gives them, and `PlannerService.alignMultiPartAU` sets them. The Settings screen shows what differs and an "Update my plan" button; the warning's fix hint points to it. Parts already completed are never changed (their AU are what the school recorded). The label uses the programme's own name for the module.
+
+**Last semester.** The exchange-in-the-last-semester warning used the fixed Year 4 Semester 2. `lastRegularSlot(programme)` is the last semester the recommended schedule uses (a three-year programme ends earlier), else Year 4 Semester 2.
+
+**Internship semester.** The semester-type menu offers "Internship" only when the programme has an internship requirement (or the semester is already marked), named from the requirement ("holds only the internship").
+
+**Exchange limits in words.** The exchange dialog quoted "at most 2 generic MPEs in total, 1 per specialisation" as fixed text. `exchangeLimitsText` builds it from the programme's own award requirement, so it follows the student's edits and says nothing when the programme sets none.
+
+**What cannot be done on exchange.** A programme can say which modules cannot be done on exchange: a `termConstraint` of kind `no-exchange` with `buckets` (a bucket id covers the buckets under it) and `codes`. For NTU CCDS the profile (`requirementDefaults.noExchange`: the type ICC, which holds CSL and the internship, and the titles "Multidisciplinary Design Project" and "Capstone Project") makes the import propose it as one of the student's own rules to confirm. The `exchange-allowed` rule warns about a barred module planned in an exchange semester and about an exchange module mapped to a barred NTU module or to a barred kind of module (`domain/exchange/barred.ts`, `exchangeBlock`, judged by the bucket the type table gives that kind). The exchange dialog does not offer a barred kind as a target (ICC for CCDS) and flags a barred NTU equivalent, but never blocks saving. A programme that carries no such requirement is unaffected. Exchange modules that are taken can only be those mapped to an NTU module or to Core, MPE, generic MPE or BDE.
+
+**Not changed.** Exchange modules map to one of five fixed targets (a module, Core, MPE, generic MPE, BDE; ICC stays in the saved format but is no longer offered where the programme bars it), not to a specific bucket of the programme: that would add a kind of target to the saved plan.

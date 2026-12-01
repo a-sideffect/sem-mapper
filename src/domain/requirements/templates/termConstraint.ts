@@ -37,7 +37,17 @@ export interface FixedSlotsConstraint {
   parts: { slot: string; au: number }[];
 }
 
-export type TermConstraintParams = ExclusiveTermConstraint | ConsecutivePartsConstraint | FixedSlotsConstraint;
+/**
+ * Modules that cannot be done on exchange: the ones counted in these buckets (a bucket id covers the buckets under it) and these
+ * codes. It is a warning for a module planned in an exchange semester, and for an exchange module mapped to one of them.
+ */
+export interface NoExchangeConstraint {
+  kind: 'no-exchange';
+  buckets?: string[];
+  codes?: string[];
+}
+
+export type TermConstraintParams = ExclusiveTermConstraint | ConsecutivePartsConstraint | FixedSlotsConstraint | NoExchangeConstraint;
 
 type Ctx = RequirementContext;
 type Env = EvaluateEnv;
@@ -113,7 +123,7 @@ function consecutive(c: ConsecutivePartsConstraint, ctx: Ctx, env: Env): Require
     const term = termOf(ctx, f);
     const wantAU = part === c.countedInPart ? c.totalAU : 0;
     if (f.au !== wantAU) {
-      issues.push(warn(`${name} part ${part} should be ${wantAU} AU (all ${c.totalAU} AU count in part ${c.countedInPart} and ${others.length > 0 ? partsText(others) : 'the rest is 0 AU'}), but it is ${f.au}.`, { courseIds: [f.id], termIds: [f.termId] }));
+      issues.push(warn(`${name} part ${part} should be ${wantAU} AU (all ${c.totalAU} AU count in part ${c.countedInPart} and ${others.length > 0 ? partsText(others) : 'the rest is 0 AU'}), but it is ${f.au}.`, { courseIds: [f.id], termIds: [f.termId], fixHint: `Set it to ${wantAU} AU (Settings, Rules & limits has "Update my plan"), or change which part carries the AU there.` }));
     }
     const blocked = (term?.isExchange && c.forbiddenModes.includes('exchange')) || (term?.isInternship && c.forbiddenModes.includes('internship'));
     if (blocked) {
@@ -137,6 +147,24 @@ function consecutive(c: ConsecutivePartsConstraint, ctx: Ctx, env: Env): Require
     }
   }
   return fromIssues(env, issues, `${name} is in consecutive regular semesters with ${c.totalAU} AU in part ${c.countedInPart}.`, parts.map((x) => x.id));
+}
+
+/** Whether a course counts in one of the barred buckets (the bucket itself, or any bucket under it) or has a barred code. */
+export function barredFromExchange(c: NoExchangeConstraint, leavesOf: (id: string) => readonly string[], course: { code: string; bucketId: string | null }): boolean {
+  const code = course.code.trim().toUpperCase();
+  if (code !== '' && (c.codes ?? []).some((x) => sameCode(x, code))) return true;
+  const b = course.bucketId;
+  return b !== null && (c.buckets ?? []).some((id) => id === b || leavesOf(id).includes(b));
+}
+
+function noExchange(c: NoExchangeConstraint, ctx: Ctx, env: Env): RequirementOutcome {
+  const issues: RequirementIssue[] = [];
+  for (const course of ctx.courses) {
+    const term = termOf(ctx, course);
+    if (!term?.isExchange || !barredFromExchange(c, ctx.leavesOf, course)) continue;
+    issues.push(warn(`${course.code || course.title || 'A module'} is in ${where(term)}, an exchange semester, but it cannot be done on exchange.`, { courseIds: [course.id], termIds: [term.id], fixHint: 'Move it to a semester at NTU.' }));
+  }
+  return fromIssues(env, issues, `Nothing that cannot be done on exchange is planned in an exchange semester.`);
 }
 
 function fixedSlots(c: FixedSlotsConstraint, ctx: Ctx, env: Env): RequirementOutcome {
@@ -164,12 +192,18 @@ function fixedSlots(c: FixedSlotsConstraint, ctx: Ctx, env: Env): RequirementOut
 export const termConstraintTemplate: RequirementTemplate<TermConstraintParams> = {
   id: 'termConstraint',
   label: 'Where a module may be placed',
-  describe: (p) => (p.kind === 'exclusive-term' ? `${p.code} sits alone in its term` : p.kind === 'fixed-slots' ? `${p.code} in fixed semesters` : 'Parts in consecutive regular terms'),
+  describe: (p) => (p.kind === 'no-exchange' ? 'Some modules cannot be done on exchange' : p.kind === 'exclusive-term' ? `${p.code} sits alone in its term` : p.kind === 'fixed-slots' ? `${p.code} in fixed semesters` : 'Parts in consecutive regular terms'),
   validate(p) {
     if (!isObj(p) || !isStr(p.kind)) return ['kind is required'];
     if (p.kind === 'exclusive-term') return isStr(p.code) ? [] : ['code is required'];
     if (p.kind === 'fixed-slots') {
       return isStr(p.code) && Array.isArray(p.parts) && p.parts.length > 0 && (p.parts as unknown[]).every((x) => isObj(x) && isStr(x.slot) && isNum(x.au)) ? [] : ['code and parts (slot, au) are required'];
+    }
+    if (p.kind === 'no-exchange') {
+      const list = (v: unknown) => v === undefined || (Array.isArray(v) && (v as unknown[]).every(isStr));
+      if (!list(p.buckets) || !list(p.codes)) return ['buckets and codes must be lists of text'];
+      const n = (Array.isArray(p.buckets) ? p.buckets.length : 0) + (Array.isArray(p.codes) ? p.codes.length : 0);
+      return n > 0 ? [] : ['name at least one bucket or code'];
     }
     if (p.kind === 'consecutive-parts') {
       const out: string[] = [];
@@ -186,6 +220,7 @@ export const termConstraintTemplate: RequirementTemplate<TermConstraintParams> =
   evaluate(ctx, p, env) {
     if (p.kind === 'exclusive-term') return exclusive(p, ctx, env);
     if (p.kind === 'fixed-slots') return fixedSlots(p, ctx, env);
+    if (p.kind === 'no-exchange') return noExchange(p, ctx, env);
     return consecutive(p, ctx, env);
   },
 };

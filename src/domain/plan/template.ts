@@ -1,6 +1,12 @@
-import type { BucketDef, ModuleDef, ModuleType, Plan, PlanModule, Programme, Settings, TemplateItem } from '../model';
+import { REGULAR_SLOTS, type BucketDef, type ModuleDef, type ModuleType, type Plan, type PlanModule, type Programme, type RegularSlot, type Settings, type TemplateItem } from '../model';
 import { ruleParams } from '../requirements/resolve';
 import { addRegularTerm, type NextId } from './planEdit';
+
+/** The last regular semester of the programme: the last one its recommended schedule uses (a three-year programme ends earlier), else Year 4 Semester 2. */
+export function lastRegularSlot(programme: Pick<Programme, 'template'>): RegularSlot {
+  const used = programme.template.map((t) => REGULAR_SLOTS.indexOf(t.slot)).filter((i) => i >= 0);
+  return REGULAR_SLOTS[used.length > 0 ? Math.max(...used) : REGULAR_SLOTS.length - 1] as RegularSlot;
+}
 
 export interface TemplateFill {
   plan: Plan;

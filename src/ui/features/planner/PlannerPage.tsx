@@ -3,6 +3,7 @@ import { REGULAR_SLOTS, type ExchangeMapping, type ExchangeStatus, type Grade, t
 import { orderTerms } from '../../../domain/plan/termOrder';
 import { termAU } from '../../../domain/plan/load';
 import { placeholderKind, slotFit, suggestForPlaceholder } from '../../../domain/plan/slotFit';
+import { ruleParams } from '../../../domain/requirements';
 import type { PlanReport } from '../../../app/services/PlannerService';
 import { useAppData } from '../../AppData';
 import { programme, services } from '../../services';
@@ -153,6 +154,8 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   }
 
   const hasSchedule = programme.template.length > 0;
+  const internship = ruleParams(programme, settings.effective).internship;
+  const internshipName: string | null = internship ? internship.name ?? 'the internship' : null;
   if (!plan) {
     return (
       <section className="card">
@@ -266,6 +269,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
               onDragModule={setDragging}
               onDropModule={onDrop}
               exchange={plan.plan.exchangeMappings.filter((x) => x.termId === t.id)}
+              internshipName={internshipName}
               onSetMode={(id, mode) => void run((cur) => services.planner.setTermMode(cur as NonNullable<typeof cur>, id, mode))}
               onAddExchange={(termId) => setExchangeDialog({ mode: 'add', termId })}
               onEditExchange={(mapping) => setExchangeDialog({ mode: 'edit', mapping })}

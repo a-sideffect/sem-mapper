@@ -276,6 +276,15 @@
         "regular",
         "special"
       ]
+    },
+    "noExchange": {
+      "types": [
+        "ICC"
+      ],
+      "titles": [
+        "multidisciplinary design project",
+        "capstone project"
+      ]
     }
   },
   "settingsDefaults": {

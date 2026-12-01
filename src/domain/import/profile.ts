@@ -83,6 +83,8 @@ export interface LayoutProfileData {
     /** Which part of CSL carries its AU. */
     cslCountedInPart: number;
     internship: { requireLetterGrade: boolean; allowedTermKinds: string[] };
+    /** What cannot be done on exchange: every module of these types, and the modules whose title matches one of these patterns. */
+    noExchange?: { types: string[]; titles: string[] };
   };
   /** Settings a new programme starts with (AU caps, FGO allowances, exchange thresholds, backups). */
   settingsDefaults: Record<string, unknown>;
@@ -109,6 +111,8 @@ export interface CompiledProfile {
   restrictionNote: RegExp;
   roles: { internship: RegExp[]; fyp: RegExp[] };
   nonAwardLists: RegExp[];
+  /** Patterns for the titles of modules that cannot be done on exchange (empty when the profile names none). */
+  noExchangeTitles: RegExp[];
 }
 
 export class ProfileError extends Error {
@@ -181,6 +185,7 @@ export function compileProfile(data: LayoutProfileData): CompiledProfile {
     restrictionNote: re(data.restrictionNote ?? '', 'restrictionNote'),
     roles: { internship: list(data.roles?.internship, 'roles.internship'), fyp: list(data.roles?.fyp, 'roles.fyp') },
     nonAwardLists: list(data.lists?.nonAward, 'lists.nonAward'),
+    noExchangeTitles: (data.requirementDefaults?.noExchange?.titles ?? []).map((x) => re(x, 'requirementDefaults.noExchange.titles')),
   };
   if (!data.requirementDefaults) problems.push('requirementDefaults is missing');
   if (!data.settingsDefaults) problems.push('settingsDefaults is missing');

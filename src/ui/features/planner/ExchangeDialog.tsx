@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ExchangeMapping, ExchangeStatus, ModuleDef, Term } from '../../../domain/model';
-import { EXCHANGE_BUCKETS, EXCHANGE_BUCKET_LABELS, validateExchangeInput, type ExchangeInput } from '../../../domain/exchange/edit';
+import { exchangeBlock } from '../../../domain/exchange/barred';
+import { EXCHANGE_BUCKETS, EXCHANGE_BUCKET_LABELS, exchangeLimitsText, validateExchangeInput, type ExchangeInput } from '../../../domain/exchange/edit';
+import { ruleParams } from '../../../domain/requirements';
+import { useAppData } from '../../AppData';
+import { programme } from '../../services';
 import { Modal } from '../../components/Modal';
 
 export type ExchangeTarget = { mode: 'add'; termId: string } | { mode: 'edit'; mapping: ExchangeMapping };
@@ -18,6 +22,8 @@ type TargetChoice = 'equivalent' | (typeof EXCHANGE_BUCKETS)[number];
 /** Add or edit one exchange (host) module: where it counts at NTU, whether it is approved, and the result. */
 export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: Props) {
   const editing = target.mode === 'edit' ? target.mapping : null;
+  const { settings } = useAppData();
+  const limits = exchangeLimitsText(ruleParams(programme, settings.effective).award);
   const [termId, setTermId] = useState(editing?.termId ?? (target.mode === 'add' ? target.termId : ''));
   const [hostCode, setHostCode] = useState(editing?.hostCode ?? '');
   const [hostTitle, setHostTitle] = useState(editing?.hostTitle ?? '');
@@ -39,6 +45,11 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
     grade,
   };
   const problems = validateExchangeInput(input);
+  // what the programme says cannot be done on exchange is not offered as a target, and a module that is one is flagged
+  const byCode = useMemo(() => new Map(catalogue.map((m) => [m.code.toUpperCase(), m] as const)), [catalogue]);
+  const blockedBuckets = EXCHANGE_BUCKETS.filter((b) => exchangeBlock(programme, settings.effective, { kind: 'bucket', bucket: b }, byCode).blocked && !(editing?.target.kind === 'bucket' && editing.target.bucket === b));
+  const offered = EXCHANGE_BUCKETS.filter((b) => !blockedBuckets.includes(b));
+  const block = exchangeBlock(programme, settings.effective, input.target, byCode);
   const equivalentDef = choice === 'equivalent' ? catalogue.find((m) => m.code.toUpperCase() === equivalent.trim().toUpperCase()) : undefined;
 
   async function submit() {
@@ -83,9 +94,11 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
           <span>Counts at NTU as</span>
           <select value={choice} onChange={(e) => setChoice(e.target.value as TargetChoice)}>
             <option value="equivalent">An NTU module (equivalent)</option>
-            {EXCHANGE_BUCKETS.map((b) => <option key={b} value={b}>{EXCHANGE_BUCKET_LABELS[b]} (no specific NTU module)</option>)}
+            {offered.map((b) => <option key={b} value={b}>{EXCHANGE_BUCKET_LABELS[b]} (no specific NTU module)</option>)}
           </select>
         </label>
+        {blockedBuckets.length > 0 && <p className="hint wide">{blockedBuckets.map((b) => EXCHANGE_BUCKET_LABELS[b]).join(', ')} modules cannot be done on exchange, so they are not offered here.</p>}
+        {block.blocked && <div className="alert alert-warn wide" role="status">{block.reason} You can still save it, but the planner will warn about it.</div>}
         {choice === 'equivalent' && (
           <label className="field wide">
             <span>NTU module it is equivalent to</span>
@@ -94,7 +107,7 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
             <span className="hint">{equivalentDef ? `${equivalentDef.code}: ${equivalentDef.title} (${equivalentDef.type})` : equivalent.trim() ? 'Not in the catalogue: it will count as a General (unrestricted) elective.' : ''}</span>
           </label>
         )}
-        {choice === 'generic-mpe' && <p className="hint wide">A generic MPE fills any MPE slot. It counts toward a specialisation only if you pin it to one on the Audit page (at most 2 generic MPEs in total, 1 per specialisation).</p>}
+        {choice === 'generic-mpe' && <p className="hint wide">A generic MPE fills any MPE place. It counts toward a specialisation only if you pin it to one on the Audit page{limits}.</p>}
         <label className="field">
           <span>Approval status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value as ExchangeStatus)}>

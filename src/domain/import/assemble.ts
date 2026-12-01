@@ -345,6 +345,18 @@ export function assembleProgramme(input: AssembleInput): Assembled {
       chosen: String(cslDefault),
     });
   }
+  const ne = profile.data.requirementDefaults.noExchange;
+  if (ne) {
+    // every bucket that holds modules of these types (and the group above it, which holds a module whose part is not known), and the modules found by title
+    const barred = flatBuckets(buckets).filter((b) => Object.values(typeMap).some((t) => ne.types.includes(t.type) && t.bucketId === b.id));
+    const groups = flatBuckets(buckets).filter((g) => (g.children ?? []).some((k) => barred.some((b) => b.id === k.id)));
+    const ids = [...new Set([...barred, ...groups].map((b) => b.id))];
+    const codes = [...new Set(rowsByRole.filter((r) => r.row.title && matchesAny(r.row.title, profile.noExchangeTitles)).map((r) => r.code))];
+    if (ids.length > 0 || codes.length > 0) {
+      const what = [...(ids.length > 0 ? [barred.map((b) => b.label).join(', ')] : []), ...codes];
+      suggest('no-exchange', { template: 'termConstraint', label: 'Not on exchange', params: { kind: 'no-exchange', buckets: ids, codes } }, 'profile', `Your rule: ${what.join(' and ')} cannot be done on exchange (a warning if planned in an exchange semester or mapped from an exchange module). Confirm it.`);
+    }
+  }
   const fyp = asRole(profile.roles.fyp);
   if (fyp) {
     const parts = rowsByRole.filter((r) => r.code === fyp.code).sort((a, b) => (a.row.part ?? 1) - (b.row.part ?? 1));

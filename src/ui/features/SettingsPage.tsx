@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { PartAUMismatch } from '../../domain/audit';
 import { LETTER_GRADES, MODULE_TYPES, type HonoursBand, type ModuleType } from '../../domain/model';
 import { ruleParams } from '../../domain/requirements';
 import { programme, services } from '../services';
@@ -165,9 +166,23 @@ function HonoursBands({ bands, onSave }: { bands: HonoursBand[]; onSave(next: Ho
 
 /** Every threshold the rules use. Sections arrive with the features that use them. */
 export function SettingsPage() {
-  const { settings, refresh } = useAppData();
+  const { settings, refresh, plan } = useAppData();
   const s = settings.effective;
   const d = programme.defaults;
+  // parts of the multi-part module in the plan whose AU no longer match the setting
+  const [partsOff, setPartsOff] = useState<PartAUMismatch[]>([]);
+  const [alignError, setAlignError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!plan) {
+      setPartsOff([]);
+      return;
+    }
+    let alive = true;
+    services.planner.multiPartMismatches(plan.plan, s).then((r) => alive && setPartsOff(r)).catch(() => alive && setPartsOff([]));
+    return () => {
+      alive = false;
+    };
+  }, [plan, s]);
   // The numbers the rules use come from the programme's requirements; what you change here is saved as an edit laid over them.
   const rp = ruleParams(programme, s);
   const dp = ruleParams(programme, {});
@@ -176,6 +191,17 @@ export function SettingsPage() {
   async function save(patch: Parameters<typeof services.settings.update>[0]) {
     await services.settings.update(patch);
     await refresh();
+  }
+
+  async function alignParts() {
+    if (!plan) return;
+    setAlignError(null);
+    try {
+      await services.planner.alignMultiPartAU(plan);
+      await refresh();
+    } catch (e) {
+      setAlignError(msg(e));
+    }
   }
 
   return (
@@ -327,12 +353,20 @@ export function SettingsPage() {
             {rp.csl && (
               <div className="setting">
                 <label className="field">
-                  <span>CSL AU counted in</span>
-                  <select aria-label="CSL AU counted in" value={rp.csl.countedInPart} onChange={(e) => { const part = Number(e.target.value); void saveReq(rp.csl?.instanceId as string, { countedInPart: part }); }}>
+                  <span>{rp.csl.name ?? 'CSL'} AU counted in</span>
+                  <select aria-label={`${rp.csl.name ?? 'CSL'} AU counted in`} value={rp.csl.countedInPart} onChange={(e) => { const part = Number(e.target.value); void saveReq(rp.csl?.instanceId as string, { countedInPart: part }); }}>
                     {Array.from({ length: rp.csl.partCount }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Part {n}</option>)}
                   </select>
                 </label>
-                <div className="hint">Which part of CSL carries its {rp.csl.totalAU} AU. The other parts are 0 AU. CSL modules already in your plan are checked against this, and the recommended schedule uses it when it adds CSL.</div>
+                <div className="hint">Which part of {rp.csl.name ?? 'CSL'} carries its {rp.csl.totalAU} AU. The other parts are 0 AU. Modules already in your plan are checked against this, and the recommended schedule uses it when it adds CSL.</div>
+                {partsOff.length > 0 && (
+                  <div className="alert alert-warn small" role="status" style={{ marginTop: 8 }}>
+                    Your plan has {partsOff.length === 1 ? 'a part' : 'parts'} with different AU: {partsOff.map((w) => `part ${w.part} is ${w.have} AU, it should be ${w.want}`).join('; ')}.{' '}
+                    <button className="btn btn-sm" onClick={() => void alignParts()}>Update my plan</button>
+                    <span className="hint"> Parts you have already completed are left as they are.</span>
+                  </div>
+                )}
+                {alignError && <div className="alert alert-bad small" role="alert">{alignError}</div>}
               </div>
             )}
           </div>

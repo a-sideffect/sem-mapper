@@ -1,5 +1,5 @@
 import { auditSuggestionsRule, bucketMinimumsRule, mpeSlotsRule, specialisationPinsRule, specialisationTargetsRule } from './audit.rules';
-import { cslPartsRule, exchangeEligibilityRule, exchangeLastSemesterRule, exchangeLimitsRule, fypPartsRule, internshipTermRule } from './special.rules';
+import { cslPartsRule, exchangeAllowedRule, exchangeEligibilityRule, exchangeLastSemesterRule, exchangeLimitsRule, fypPartsRule, internshipTermRule } from './special.rules';
 import { honoursStandingRule } from './honours.rules';
 import { offeringMismatchRule } from './offering-mismatch.rule';
 import { requirementChecksRule } from './requirement-checks.rule';
@@ -19,6 +19,7 @@ export function createDefaultRegistry(): RuleRegistry {
     .register(cslPartsRule)
     .register(fypPartsRule)
     .register(exchangeLastSemesterRule)
+    .register(exchangeAllowedRule)
     .register(exchangeEligibilityRule)
     .register(exchangeLimitsRule)
     .register(honoursStandingRule)

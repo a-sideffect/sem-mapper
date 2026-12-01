@@ -1,8 +1,10 @@
 import type { Grade, ModuleDef, Plan, Programme, RegularSlot, Settings, TermMode } from '../../domain/model';
 import { addExchangeMapping, removeExchangeMapping, setTermMode, updateExchangeMapping, type ExchangeInput } from '../../domain/exchange/edit';
+import { multiPartAUMismatches, type PartAUMismatch } from '../../domain/audit';
 import { emptyPlan } from '../../domain/plan/edit';
 import { termLoad, type TermLoad } from '../../domain/plan/load';
-import { manualDefFrom, type ManualDefInput, type ModuleInput } from '../../domain/plan/moduleInput';
+import { inputFromModule, manualDefFrom, type ManualDefInput, type ModuleInput } from '../../domain/plan/moduleInput';
+import { orderTerms } from '../../domain/plan/termOrder';
 import {
   PlanEditError,
   addModule,
@@ -94,6 +96,26 @@ export class PlannerService {
     const readiness: Record<string, Readiness> = {};
     for (const [id, r] of ctx.derived(prereqReadiness)) readiness[id] = r.evaluation.status;
     return { results: this.registry.run(ctx, 'planning'), loads, readiness };
+  }
+
+  /** Parts of the multi-part module (CSL) in the plan whose AU do not match the programme setting. */
+  async multiPartMismatches(plan: Plan, settings: Settings): Promise<PartAUMismatch[]> {
+    const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
+    return multiPartAUMismatches({ plan, terms: orderTerms(plan.terms), catalogue, programme: this.deps.programme, settings });
+  }
+
+  /** Sets the AU of those parts to what the setting says. Completed parts are never changed. */
+  async alignMultiPartAU(current: LoadedPlan): Promise<LoadedPlan> {
+    const { effective } = await this.deps.settings.load();
+    const wrong = await this.multiPartMismatches(current.plan, effective);
+    return this.commit(current, (p) => {
+      let plan = p;
+      for (const w of wrong) {
+        const mod = plan.terms.flatMap((t) => t.modules).find((m) => m.id === w.moduleId);
+        if (mod) plan = updateModule(plan, w.moduleId, { ...inputFromModule(mod), au: w.want });
+      }
+      return plan;
+    });
   }
 
   // ---- saving ---------------------------------------------------------------------------------------------

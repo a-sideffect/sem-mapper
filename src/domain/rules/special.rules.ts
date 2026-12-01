@@ -1,6 +1,8 @@
 import { earnsAU } from '../audit/courses';
+import { exchangeBlock } from '../exchange/barred';
 import { cgpaOf, statsForTerms } from '../gpa';
 import { REGULAR_SLOTS, type ModuleDef, type PlanModule, type Term } from '../model';
+import { lastRegularSlot } from '../plan/template';
 import { orderTerms } from '../plan/termOrder';
 import { degreeAudit } from './audit.rules';
 import { ruleParams } from '../requirements/resolve';
@@ -53,13 +55,14 @@ export const fypPartsRule: Rule = {
   },
 };
 
-/** An exchange in the last regular semester cannot be confirmed before the July convocation, so it delays graduation. */
+/** An exchange in the programme's last regular semester cannot be confirmed before the July convocation, so it delays graduation. */
 export const exchangeLastSemesterRule: Rule = {
   id: 'exchange-last-semester',
   group: 'Exchange',
-  description: 'An exchange in Year 4 Semester 2 delays graduation.',
+  description: 'An exchange in the last semester of the programme delays graduation.',
   evaluate(ctx) {
-    const hits = orderTerms(ctx.plan.terms).filter((t) => t.slot === REGULAR_SLOTS[REGULAR_SLOTS.length - 1] && isExchangeTerm(t, ctx));
+    const last = lastRegularSlot(ctx.programme);
+    const hits = orderTerms(ctx.plan.terms).filter((t) => t.slot === last && isExchangeTerm(t, ctx));
     if (hits.length === 0) return [makeResult('exchange-last-semester', 'pass', 'No exchange in the last semester.')];
     return hits.map((t) =>
       makeResult('exchange-last-semester', 'warn', `Exchange in ${where(t)} will delay your graduation: the exchange results cannot be confirmed in time, because confirmation comes after the year-end convocation in July.`, {
@@ -67,6 +70,28 @@ export const exchangeLastSemesterRule: Rule = {
         fixHint: 'Do the exchange in an earlier semester if you want to graduate on time.',
       }),
     );
+  },
+};
+
+/**
+ * Modules the programme says cannot be done on exchange (its "no-exchange" requirement): one planned in an exchange semester, or an
+ * exchange module mapped to one of them. Warnings only.
+ */
+export const exchangeAllowedRule: Rule = {
+  id: 'exchange-allowed',
+  group: 'Exchange',
+  description: 'Nothing that cannot be done on exchange is planned in an exchange semester or mapped from an exchange module.',
+  evaluate(ctx) {
+    const rp = ruleParams(ctx.programme, ctx.settings);
+    if (!rp.noExchange) return [makeResult('exchange-allowed', 'pass', 'The programme names nothing that cannot be done on exchange.')];
+    const out: RuleResult[] = ruleResultsFor(ctx, 'exchange-allowed', instanceOf(ctx, rp.noExchange.instanceId), '').filter((r) => r.severity !== 'pass');
+    for (const m of ctx.plan.exchangeMappings) {
+      const b = exchangeBlock(ctx.programme, ctx.settings, m.target, ctx.catalogue);
+      if (!b.blocked) continue;
+      const term = ctx.plan.terms.find((t) => t.id === m.termId);
+      out.push(makeResult('exchange-allowed', 'warn', `${m.hostCode}${term ? ` (in ${term.label})` : ''} is mapped to something that cannot be done on exchange: ${b.reason}`, { moduleIds: [m.id], termIds: term ? [term.id] : [], fixHint: 'Map it to an NTU module or a bucket that can be done on exchange, or take the NTU module at NTU.' }));
+    }
+    return out.length > 0 ? out : [makeResult('exchange-allowed', 'pass', 'Nothing that cannot be done on exchange is planned or mapped.')];
   },
 };
 
