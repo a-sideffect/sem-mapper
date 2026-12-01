@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -8,8 +8,8 @@ import type { Settings } from '../src/domain/model';
 
 let tick = 0;
 const clock = { now: () => `2026-03-04T05:06:${String(++tick % 60).padStart(2, '0')}.000Z` };
-const settings = builtInProgramme.defaults;
-const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+const settings = syntheticProgramme.defaults;
+const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
 
 describe('scenarios are named Plan 1, Plan 2, ...', () => {
   it('saves, duplicates and keeps copies with automatic names', async () => {

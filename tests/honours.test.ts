@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -10,10 +10,10 @@ import { createRuleContext } from '../src/domain/rules/Rule';
 import { createDefaultRegistry } from '../src/domain/rules/registrations';
 import type { Grade, HonoursBand, ModuleDef, Plan, PlanModule, Settings, Term } from '../src/domain/model';
 
-const settings = builtInProgramme.defaults;
-const hr = honoursRules(builtInProgramme, settings);
+const settings = syntheticProgramme.defaults;
+const hr = honoursRules(syntheticProgramme, settings);
 const bands = hr.bands;
-const bandsOf = (s: Settings) => honoursRules(builtInProgramme, s).bands;
+const bandsOf = (s: Settings) => honoursRules(syntheticProgramme, s).bands;
 let uid = 0;
 const mod = (code: string, over: Partial<PlanModule> = {}): PlanModule => ({ id: `h${++uid}-${code}`, code, title: code, au: 3, type: 'Core', gradingType: 'letter', status: 'planned', ...over });
 const done = (code: string, grade: Grade, au = 3, over: Partial<PlanModule> = {}) => mod(code, { status: 'completed', grade, au, ...over });
@@ -42,7 +42,7 @@ describe('gradeFor', () => {
 });
 
 describe('FYP grade: the AU-weighted average of its parts', () => {
-  const grade = (modules: PlanModule[], assume?: 'A' | 'D') => fypGrade([plan('Y4S1', ...modules)], builtInProgramme, assume);
+  const grade = (modules: PlanModule[], assume?: 'A' | 'D') => fypGrade([plan('Y4S1', ...modules)], syntheticProgramme, assume);
 
   it('averages the two parts by AU (equal AU: a plain average)', () => {
     const g = grade([done('QA4079', 'B+', 4, { part: 1 }), done('QA4079', 'A-', 4, { part: 2 })]);
@@ -70,9 +70,9 @@ describe('FYP grade: the AU-weighted average of its parts', () => {
 });
 
 describe('classification', () => {
-  const okFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'A-', 4, { part: 2 }))], builtInProgramme);
-  const lowFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'C', 4, { part: 2 }))], builtInProgramme);
-  const partFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }))], builtInProgramme);
+  const okFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'A-', 4, { part: 2 }))], syntheticProgramme);
+  const lowFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }), done('QA4079', 'C', 4, { part: 2 }))], syntheticProgramme);
+  const partFyp = fypGrade([plan('Y4S1', done('QA4079', 'A', 4, { part: 1 }))], syntheticProgramme);
   const cls = (cgpa: number | null, f: ReturnType<typeof fypGrade> | null = okFyp) => classify(cgpa, bands, hr.highestDistinction, f);
 
   it('puts a CGPA in the highest band it reaches, at the boundaries', () => {
@@ -107,7 +107,7 @@ describe('classification', () => {
   });
 
   it('exactly B+ is enough (4.0), and the thresholds come from settings', () => {
-    const exact = fypGrade([plan('Y4S1', done('QA4079', 'B+', 4, { part: 1 }), done('QA4079', 'B+', 4, { part: 2 }))], builtInProgramme);
+    const exact = fypGrade([plan('Y4S1', done('QA4079', 'B+', 4, { part: 1 }), done('QA4079', 'B+', 4, { part: 2 }))], syntheticProgramme);
     expect(cls(4.6, exact).highestDistinction).toBe('yes');
     expect(classify(4.6, bands, { minCGPA: 4.5, minFypGrade: 'A-' }, exact).highestDistinction).toBe('no');
     const custom: HonoursBand[] = [{ label: 'Gold', minCGPA: 3 }, { label: 'Silver', minCGPA: 2 }];
@@ -124,13 +124,13 @@ describe('projected CGPA with best and worst case', () => {
   ];
 
   it('the current CGPA uses completed modules only', () => {
-    const p = projectCGPA(terms(), builtInProgramme, settings);
+    const p = projectCGPA(terms(), syntheticProgramme, settings);
     expect(p.current.cgpa).toBe(29 / 7);
     expect(p.current.au).toBe(7);
   });
 
   it('projected adds the planned modules that have an expected grade', () => {
-    const p = projectCGPA(terms(), builtInProgramme, settings);
+    const p = projectCGPA(terms(), syntheticProgramme, settings);
     // + A x 3 (15) + B+ x 3 (12) = 56 points over 13 AU
     expect(p.projected.cgpa).toBe(56 / 13);
     expect(p.projected.au).toBe(13);
@@ -140,7 +140,7 @@ describe('projected CGPA with best and worst case', () => {
   const noFgo: Settings = { ...settings, fgo: { allowances: settings.fgo.allowances.map((a) => ({ ...a, capAU: 0 })) } };
 
   it('best gives the rest an A, and worst fails them (F) when no FGO allowance is left', () => {
-    const p = projectCGPA(terms(), builtInProgramme, noFgo);
+    const p = projectCGPA(terms(), syntheticProgramme, noFgo);
     expect(p.best.cgpa).toBe(76 / 17); // + A x 4 = 20
     expect(p.worst.cgpa).toBe(56 / 17); // + F x 4 = 0, the 4 AU still count
     expect(p.worst.fgoAbsorbedAU).toBe(0);
@@ -151,7 +151,7 @@ describe('projected CGPA with best and worst case', () => {
   });
 
   it('the free FGO allowance takes over the failed modules first, so a failure that fits does not count', () => {
-    const p = projectCGPA(terms(), builtInProgramme, settings); // 12 AU free in the Core/MPE/ICC allowance
+    const p = projectCGPA(terms(), syntheticProgramme, settings); // 12 AU free in the Core/MPE/ICC allowance
     expect(p.worst.fgoAbsorbedAU).toBe(4);
     expect(p.worst.cgpa).toBe(56 / 13); // the F is turned into a U: no points, no AU
     expect(p.worst.au).toBe(13);
@@ -161,15 +161,15 @@ describe('projected CGPA with best and worst case', () => {
     const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3)), plan('Y4S2', mod('BB1', { au: 3 }), mod('BB2', { au: 3 }), mod('BB3', { au: 4 }))];
     const tight = (cap: number): Settings => ({ ...settings, fgo: { allowances: settings.fgo.allowances.map((a, i) => (i === 0 ? { ...a, capAU: cap } : a)) } });
     // capacity 6: take 3 + 3 (6 AU), leave the 4 AU module failed
-    const six = projectCGPA(t, builtInProgramme, tight(6));
+    const six = projectCGPA(t, syntheticProgramme, tight(6));
     expect(six.worst.fgoAbsorbedAU).toBe(6);
     expect(six.worst.cgpa).toBe(15 / 7); // AA1000 (15 points, 3 AU) + the failed 4 AU module (0 points)
     // capacity 4: the single 4 AU module fits exactly (4 > 3 + nothing better than 4)
-    expect(projectCGPA(t, builtInProgramme, tight(4)).worst.fgoAbsorbedAU).toBe(4);
+    expect(projectCGPA(t, syntheticProgramme, tight(4)).worst.fgoAbsorbedAU).toBe(4);
     // capacity 7: 3 + 4 = 7 beats 3 + 3
-    expect(projectCGPA(t, builtInProgramme, tight(7)).worst.fgoAbsorbedAU).toBe(7);
+    expect(projectCGPA(t, syntheticProgramme, tight(7)).worst.fgoAbsorbedAU).toBe(7);
     // capacity 2: nothing fits
-    expect(projectCGPA(t, builtInProgramme, tight(2)).worst.fgoAbsorbedAU).toBe(0);
+    expect(projectCGPA(t, syntheticProgramme, tight(2)).worst.fgoAbsorbedAU).toBe(0);
   });
 
   it('allowance already used by S/U grades is not available, and BDE modules draw from their own allowance', () => {
@@ -177,7 +177,7 @@ describe('projected CGPA with best and worst case', () => {
       plan('Y1S1', done('AA1000', 'S', 10), done('AA1001', 'A', 3)), // 10 AU of the Core allowance already used
       plan('Y4S2', mod('BB1', { au: 3 }), mod('BB2', { au: 3, type: 'BDE' })),
     ];
-    const w = projectCGPA(t, builtInProgramme, settings).worst;
+    const w = projectCGPA(t, syntheticProgramme, settings).worst;
     // Core allowance has 2 AU left: the 3 AU Core module cannot be absorbed. The BDE allowance is free: the BDE module is.
     expect(w.fgoAbsorbedAU).toBe(3);
     expect(w.cgpa).toBe(15 / 6); // A x 3 (15) + F x 3 (0) over 6 AU
@@ -185,7 +185,7 @@ describe('projected CGPA with best and worst case', () => {
 
   it('the FYP is never given to FGO: a failed FYP part stays an F', () => {
     const t: Term[] = [plan('Y1S1', done('AA1000', 'A', 3)), plan('Y4S1', fyp(1)), plan('Y4S2', fyp(2))];
-    const w = projectCGPA(t, builtInProgramme, settings).worst;
+    const w = projectCGPA(t, syntheticProgramme, settings).worst;
     expect(w.fgoAbsorbedAU).toBe(0);
     expect(w.fypAverage).toBe(0);
     expect(w.cgpa).toBe(15 / 11);
@@ -196,14 +196,14 @@ describe('projected CGPA with best and worst case', () => {
       plan('Y1S1', done('AA1000', 'A', 3)),
       plan('Y4S2', mod('AA1000', { expectedGrade: 'F' }), mod('CC1900', { gradingType: 'pass-fail', expectedGrade: 'Pass' }), mod('DD1000', { expectedGrade: 'S' }), mod('EE1000', { au: 2, expectedGrade: 'B' })),
     ];
-    const p = projectCGPA(t, builtInProgramme, settings);
+    const p = projectCGPA(t, syntheticProgramme, settings);
     expect(p.projected.cgpa).toBe((15 + 7) / 5); // AA1000 (done) + EE1000 B x 2; the repeat, the pass/fail module and the S add nothing
     expect(p.plannedGradedAU).toBe(5); // DD1000 (3, letter-graded though expected S) + EE1000 (2); the repeated AA1000 and pass/fail are excluded
   });
 
   it('applies the retake rule to completed modules, as the Tracker does', () => {
     const t: Term[] = [plan('Y1S1', done('AA1000', 'F', 3)), plan('Y4S1', done('AA1000', 'B', 3))];
-    expect(projectCGPA(t, builtInProgramme, settings).current.cgpa).toBe(3.5); // the failed attempt is dropped from CGPA
+    expect(projectCGPA(t, syntheticProgramme, settings).current.cgpa).toBe(3.5); // the failed attempt is dropped from CGPA
   });
 
   it('carries the FYP into the classification: Highest Distinction can be reached in the best case only', () => {
@@ -212,7 +212,7 @@ describe('projected CGPA with best and worst case', () => {
       plan('Y4S1', done('QA4079', 'A', 4, { part: 1 })),
       plan('Y4S2', fyp(2), mod('ZZ1000', { au: 4 })),
     ];
-    const p = projectCGPA(t, builtInProgramme, settings);
+    const p = projectCGPA(t, syntheticProgramme, settings);
     expect(p.projected.classification.highestDistinction).toBe('unknown'); // FYP part 2 has no expected grade yet
     expect(p.best.classification).toEqual({ band: bands[0], highestDistinction: 'yes' });
     expect(p.worst.classification.highestDistinction).toBe('no'); // (5 + 0) / 2 = 2.5 < 4
@@ -220,7 +220,7 @@ describe('projected CGPA with best and worst case', () => {
   });
 
   it('an empty plan has no CGPA and no error', () => {
-    const p = projectCGPA([], builtInProgramme, settings);
+    const p = projectCGPA([], syntheticProgramme, settings);
     expect([p.current.cgpa, p.projected.cgpa, p.best.cgpa, p.worst.cgpa]).toEqual([null, null, null, null]);
     expect(p.plannedGradedAU).toBe(0);
   });
@@ -295,14 +295,14 @@ describe('what it takes', () => {
 
 function services() {
   const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-  return composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+  return composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
 }
 
 describe('rule: honours standing', () => {
   const catalogue: ModuleDef[] = [];
   const run = async (p: Plan, s: Settings = settings) => {
-    if (catalogue.length === 0) catalogue.push(...(await builtInCatalogueSource().load()));
-    return createDefaultRegistry().run(createRuleContext({ plan: p, programme: builtInProgramme, settings: s, catalogue }), 'audit').filter((r) => r.ruleId === 'honours-standing');
+    if (catalogue.length === 0) catalogue.push(...(await syntheticCatalogueSource().load()));
+    return createDefaultRegistry().run(createRuleContext({ plan: p, programme: syntheticProgramme, settings: s, catalogue }), 'audit').filter((r) => r.ruleId === 'honours-standing');
   };
   const withTerms = (t: Term[]): Plan => ({ ...emptyPlan('main', 'x'), terms: orderTerms(t) });
 

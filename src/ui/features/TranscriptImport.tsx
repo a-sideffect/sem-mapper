@@ -117,7 +117,7 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
           aria-label="Transcript text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={'Code    Course    AU    Grade    Grade Point\nCC0903  MODULE CC0903  2.0  B  3.50\n...'}
+          placeholder={'Code    Course    AU    Grade    Grade Point\nQA1003  EXAMPLE MODULE TITLE  3.0  B  3.50\n...'}
         />
         {error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{error}</div>}
         <div className="row" style={{ marginTop: 10 }}>

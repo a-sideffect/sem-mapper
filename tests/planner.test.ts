@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -34,7 +34,7 @@ import { RuleRegistry } from '../src/domain/rules/RuleRegistry';
 import { createDefaultRegistry } from '../src/domain/rules/registrations';
 import type { ModuleDef, Plan, PlanModule, Settings } from '../src/domain/model';
 
-const settings: Settings = builtInProgramme.defaults;
+const settings: Settings = syntheticProgramme.defaults;
 const ids = () => {
   const g = new CounterIdGenerator();
   return (p: string) => g.next(p);
@@ -52,7 +52,7 @@ const input = (over: Partial<ModuleInput> = {}): ModuleInput => ({
 /** A plan with Y1S1 and Y1S2 and a few modules, ids predictable. */
 function sample(): { plan: Plan; next: (p: string) => string } {
   const next = ids();
-  let plan = emptyPlan('main', builtInProgramme.id);
+  let plan = emptyPlan('main', syntheticProgramme.id);
   plan = addRegularTerm(plan, 'Y1S1', next); // term-1
   plan = addRegularTerm(plan, 'Y1S2', next); // term-2
   plan = addModule(plan, 'term-1', input({ code: 'qa1003', au: 3, status: 'completed', grade: 'A' }), next); // m-3
@@ -357,9 +357,9 @@ describe('recommended schedule', () => {
   const catalogue = new Map<string, ModuleDef>();
 
   it('adds the whole schedule to an empty plan as planned modules, in 8 terms', async () => {
-    const all = await builtInCatalogueSource().load();
+    const all = await syntheticCatalogueSource().load();
     all.forEach((m) => catalogue.set(m.code.toUpperCase(), m));
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const fill = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, settings.typeOverrides, ids());
     expect(fill.plan.terms.map((t) => t.slot)).toEqual(['Y1S1', 'Y1S2', 'Y2S1', 'Y2S2', 'Y3S1', 'Y3S2', 'Y4S1', 'Y4S2']);
     expect(fill.plan.terms.every((t) => t.modules.every((m) => m.status === 'planned'))).toBe(true);
     expect(fill.skippedSlots).toEqual([]);
@@ -367,7 +367,7 @@ describe('recommended schedule', () => {
   });
 
   it('makes the CSL placeholders pass/fail and the elective placeholders letter graded', () => {
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const fill = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, settings.typeOverrides, ids());
     const slots = fill.plan.terms.flatMap((t) => t.modules.filter((m) => m.code === ''));
     const csl = slots.filter((m) => m.title.startsWith('Care, Serve, Learn'));
     // v2: all 3 CSL AU count in part 2 by default (a programme setting), where v1 counted them in part 1.
@@ -376,14 +376,14 @@ describe('recommended schedule', () => {
   });
 
   it('adds up to the programme total and to the sheet per-semester figures', () => {
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const fill = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, settings.typeOverrides, ids());
     const perTerm = fill.plan.terms.map((t) => termAU(t).total);
-    expect(perTerm.reduce((a, b) => a + b, 0)).toBe(builtInProgramme.totalAU);
+    expect(perTerm.reduce((a, b) => a + b, 0)).toBe(syntheticProgramme.totalAU);
     expect(perTerm[0]).toBe(18); // Y1S1 is 18 AU on the sheet
   });
 
   it('makes empty placeholder slots for electives and CSL, and splits the FYP into two parts', () => {
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const fill = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, settings.typeOverrides, ids());
     const y3s1 = fill.plan.terms.find((t) => t.slot === 'Y3S1')?.modules ?? [];
     expect(y3s1.filter((m) => m.code === '').map((m) => [m.type, m.au, m.part ?? null])).toEqual([['MPE', 3, null], ['MPE', 3, null], ['BDE', 3, null], ['BDE', 3, null], ['ICC', 3, 2]]);
     const fyp = fill.plan.terms.flatMap((t) => t.modules.filter((m) => m.code === 'QA4079').map((m) => [t.slot, m.part, m.au]));
@@ -391,20 +391,20 @@ describe('recommended schedule', () => {
   });
 
   it("follows the catalogue (QA1003 is ICC) unless the student's own type table says otherwise", () => {
-    const plain = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, settings.typeOverrides, ids());
+    const plain = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, settings.typeOverrides, ids());
     expect(plain.plan.terms[0]?.modules.find((m) => m.code === 'QA1003')?.type).toBe('ICC');
-    const fill = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, { QA1003: 'Core' }, ids());
+    const fill = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, { QA1003: 'Core' }, ids());
     expect(fill.plan.terms[0]?.modules.find((m) => m.code === 'QA1003')?.type).toBe('Core');
     expect(fill.plan.terms[0]?.modules.find((m) => m.code === 'CC0903')?.type).toBe('ICC');
   });
 
   it('leaves a semester that already has modules alone, and never duplicates a module the plan already has', () => {
     const next = ids();
-    let p = addRegularTerm(emptyPlan('main', builtInProgramme.id), 'Y1S1', next);
+    let p = addRegularTerm(emptyPlan('main', syntheticProgramme.id), 'Y1S1', next);
     p = addModule(p, p.terms[0]!.id, input({ code: 'QA1003', status: 'completed', grade: 'A' }), next);
     p = addRegularTerm(p, 'Y1S2', next);
     p = addModule(p, p.terms[1]!.id, input({ code: 'QA1007', status: 'completed', grade: 'B' }), next);
-    const fill = fillFromTemplate(p, builtInProgramme, catalogue, settings.typeOverrides, next);
+    const fill = fillFromTemplate(p, syntheticProgramme, catalogue, settings.typeOverrides, next);
     expect(fill.skippedSlots).toEqual(['Y1S1', 'Y1S2']);
     expect(fill.plan.terms.find((t) => t.slot === 'Y1S1')?.modules.map((m) => m.code)).toEqual(['QA1003']);
     // Y2S1 onward is filled, and QA1003 / QA1007 are not added again anywhere.
@@ -415,9 +415,9 @@ describe('recommended schedule', () => {
 
   it('does not add a template module the plan already has in a different semester', () => {
     const next = ids();
-    let p = addRegularTerm(emptyPlan('main', builtInProgramme.id), 'Y2S1', next);
+    let p = addRegularTerm(emptyPlan('main', syntheticProgramme.id), 'Y2S1', next);
     p = addModule(p, p.terms[0]!.id, input({ code: 'QA1007', status: 'completed', grade: 'B' }), next); // taken a year late
-    const fill = fillFromTemplate(p, builtInProgramme, catalogue, settings.typeOverrides, next);
+    const fill = fillFromTemplate(p, syntheticProgramme, catalogue, settings.typeOverrides, next);
     expect(fill.alreadyPresent).toContain('QA1007');
     expect(fill.plan.terms.find((t) => t.slot === 'Y1S2')?.modules.some((m) => m.code === 'QA1007')).toBe(false);
   });
@@ -471,7 +471,7 @@ describe('rules', () => {
   function def(code: string, offering: ModuleDef['offering']): ModuleDef {
     return { code, title: code, au: 3, type: 'MPE', bucketId: null, sheetType: null, level: 1, offering, prereq: { raw: '' }, mpeList: true, specialisations: [], source: 'manual' };
   }
-  const ctxFor = (plan: Plan, s: Settings = settings) => createRuleContext({ plan, programme: builtInProgramme, settings: s, catalogue });
+  const ctxFor = (plan: Plan, s: Settings = settings) => createRuleContext({ plan, programme: syntheticProgramme, settings: s, catalogue });
 
   function planWith(slot: 'Y1S1' | 'Y1S2', codes: string[], status: 'planned' | 'completed' = 'planned'): Plan {
     const next = ids();
@@ -551,7 +551,7 @@ describe('PlannerService', () => {
   const clock = { now: () => '2026-03-04T05:06:07.000Z' };
   function setup() {
     const repo = new MemoryRepository(clock);
-    const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    const services = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
     return { repo, services };
   }
 
@@ -589,7 +589,7 @@ describe('PlannerService', () => {
     const found = (await services.catalogue.load()).find((m) => m.code === 'XX4321');
     expect(found?.title).toBe('Special topic');
     // and the offering rule now knows about it: planned in S1 although it is S2 only
-    const r = await services.planner.report(b.plan, builtInProgramme.defaults);
+    const r = await services.planner.report(b.plan, syntheticProgramme.defaults);
     expect(r.results.find((x) => x.ruleId === 'offering-mismatch')?.severity).toBe('warn');
   });
 
@@ -639,11 +639,11 @@ describe('PlannerService', () => {
     let cur = await services.planner.addTerm(null, 'Y1S1');
     const tid = cur.plan.terms[0]!.id;
     for (let i = 0; i < 9; i++) cur = await services.planner.addModule(cur, tid, input({ code: `ZZ100${i}`, au: 3 }));
-    const report = await services.planner.report(cur.plan, builtInProgramme.defaults);
+    const report = await services.planner.report(cur.plan, syntheticProgramme.defaults);
     expect(report.loads[tid]).toMatchObject({ totalAU: 27, baseCap: 24, status: 'over', warn: true });
     expect(report.results.some((r) => r.ruleId === 'term-au-load' && r.severity === 'warn')).toBe(true);
     cur = await services.planner.setOverload(cur, tid, true, 28);
-    const after = await services.planner.report(cur.plan, builtInProgramme.defaults);
+    const after = await services.planner.report(cur.plan, syntheticProgramme.defaults);
     expect(after.loads[tid]?.status).toBe('within-approved');
     expect(after.results.some((r) => r.ruleId === 'term-au-load' && r.severity === 'warn')).toBe(false);
   });
@@ -675,7 +675,7 @@ describe('type overrides are edited as a whole table', () => {
   it('a patch replaces the table, so a default entry can be removed and others added', async () => {
     const clock = { now: () => '2026-03-04T05:06:07.000Z' };
     const repo = new MemoryRepository(clock);
-    const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    const services = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
     expect((await services.settings.load()).effective.typeOverrides).toEqual({});
 
     const added = await services.settings.update({ typeOverrides: { QA1003: 'Core', QA1007: 'BDE' } });
@@ -694,27 +694,27 @@ describe('type overrides are edited as a whole table', () => {
 
   it('other settings still merge as before', async () => {
     const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-    const services = composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    const services = composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
     await services.settings.update({ requirementOverrides: { specialisations: { minAU: 12 } } });
     const s = await services.settings.update({ requirementOverrides: { specialisations: { minCourses: 4 } } });
     expect(s.effective.requirementOverrides).toEqual({ specialisations: { minAU: 12, minCourses: 4 } });
-    expect(ruleParams(builtInProgramme, s.effective).award).toMatchObject({ minAU: 12, minCourses: 4, maxAwards: 2 });
+    expect(ruleParams(syntheticProgramme, s.effective).award).toMatchObject({ minAU: 12, minCourses: 4, maxAwards: 2 });
   });
 });
 
 describe('searchModules', () => {
   const mods = [
-    { code: 'QA1007', title: 'Module QA1007' },
-    { code: 'QA2002', title: 'Module QA2002' },
+    { code: 'QA1007', title: 'Sample Structures & Methods' },
+    { code: 'QA2002', title: 'Sample Design & Practice' },
     { code: 'QA4000', title: 'Machine Learning' },
     { code: 'QB1007', title: 'Something about structures' },
   ] as ModuleDef[];
 
   it('matches words in code or title, code-prefix matches first', () => {
-    expect(searchModules(mods, 'structures').map((m) => m.code)).toEqual(['QB1007', 'QA1007']);
-    expect(searchModules(mods, 'sc20').map((m) => m.code)).toEqual(['QA2002']);
+    expect(searchModules(mods, 'structures').map((m) => m.code)).toEqual(['QA1007', 'QB1007']);
+    expect(searchModules(mods, 'qa20').map((m) => m.code)).toEqual(['QA2002']);
     expect(searchModules(mods, 'machine learn').map((m) => m.code)).toEqual(['QA4000']);
-    expect(searchModules(mods, '1007').map((m) => m.code)).toEqual(['QB1007', 'QA1007']);
+    expect(searchModules(mods, '1007').map((m) => m.code)).toEqual(['QA1007', 'QB1007']);
   });
 
   it('returns nothing for an empty query and respects the limit', () => {

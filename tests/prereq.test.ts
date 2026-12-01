@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -22,7 +22,7 @@ const tree = (raw: string): PrereqNode => {
 
 describe('parsePrereq: reads every prerequisite in the sheet', () => {
   it('parses all of the sheet\'s distinct prerequisite strings (none are left unreadable)', async () => {
-    const mods = await builtInCatalogueSource().load();
+    const mods = await syntheticCatalogueSource().load();
     const distinct = [...new Set(mods.map((m) => m.prereq.raw))];
     expect(distinct.length).toBeGreaterThanOrEqual(40);
     const bad = distinct.map((raw) => parsePrereq(raw)).filter((p) => p.kind === 'unparseable');
@@ -30,7 +30,7 @@ describe('parsePrereq: reads every prerequisite in the sheet', () => {
   });
 
   it('keeps the raw text of everything it parses', async () => {
-    for (const m of await builtInCatalogueSource().load()) expect(parsePrereq(m.prereq.raw).raw).toBe(m.prereq.raw.replace(/\s+/g, ' ').trim());
+    for (const m of await syntheticCatalogueSource().load()) expect(parsePrereq(m.prereq.raw).raw).toBe(m.prereq.raw.replace(/\s+/g, ' ').trim());
   });
 });
 
@@ -108,7 +108,7 @@ describe('parsePrereq: shapes', () => {
   });
 
   it('formats a tree so that reading it back gives the same tree', async () => {
-    for (const m of await builtInCatalogueSource().load()) {
+    for (const m of await syntheticCatalogueSource().load()) {
       const p = parsePrereq(m.prereq.raw);
       if (p.kind !== 'tree') continue;
       const again = parsePrereq(formatNode(p.root));
@@ -246,7 +246,7 @@ describe('evaluatePrereq', () => {
 
 describe('unlocksOf', () => {
   it('lists the modules whose prerequisite mentions the code, with co-req and alternative flags', async () => {
-    const all = await builtInCatalogueSource().load();
+    const all = await syntheticCatalogueSource().load();
     const u = unlocksOf('QA1003', all);
     const by = Object.fromEntries(u.map((x) => [x.code, x]));
     expect(by['QA1004']).toMatchObject({ coreq: true, alternative: false }); // "QA1003 (co-req)"
@@ -257,7 +257,7 @@ describe('unlocksOf', () => {
   });
 
   it('every module that unlocks X really mentions X, and never lists the module itself', async () => {
-    const all = await builtInCatalogueSource().load();
+    const all = await syntheticCatalogueSource().load();
     for (const code of ['QA1007', 'QA2000', 'QB2500']) {
       const u = unlocksOf(code, all);
       expect(u.map((x) => x.code)).not.toContain(code);
@@ -267,7 +267,7 @@ describe('unlocksOf', () => {
   });
 
   it('knows about codes outside the programme (QB2500) because other modules need them', async () => {
-    expect(unlocksOf('QB2500', await builtInCatalogueSource().load()).length).toBeGreaterThan(0);
+    expect(unlocksOf('QB2500', await syntheticCatalogueSource().load()).length).toBeGreaterThan(0);
   });
 });
 
@@ -275,11 +275,11 @@ describe('unlocksOf', () => {
 
 describe('prereq rule and services', () => {
   const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-  const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
-  const planOf = (terms: Term[]): Plan => ({ id: 'main', name: 'p', programmeId: 'ce-ay2025', terms, manualModules: [], bucketOverrides: {}, specialisationOverrides: {}, exchangeMappings: [], gpa: { targetCGPA: null, remainingAU: null } });
+  const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
+  const planOf = (terms: Term[]): Plan => ({ id: 'main', name: 'p', programmeId: 'sample-ay2025', terms, manualModules: [], bucketOverrides: {}, specialisationOverrides: {}, exchangeMappings: [], gpa: { targetCGPA: null, remainingAU: null } });
   const run = async (plan: Plan) => {
-    const catalogue = await builtInCatalogueSource().load();
-    return createDefaultRegistry().run(createRuleContext({ plan, programme: builtInProgramme, settings: builtInProgramme.defaults, catalogue })).filter((r) => r.ruleId === 'prereq-readiness');
+    const catalogue = await syntheticCatalogueSource().load();
+    return createDefaultRegistry().run(createRuleContext({ plan, programme: syntheticProgramme, settings: syntheticProgramme.defaults, catalogue })).filter((r) => r.ruleId === 'prereq-readiness');
   };
 
   it('warns (never fails) for unmet and unchecked prerequisites, only on planned modules', async () => {
@@ -318,7 +318,7 @@ describe('prereq rule and services', () => {
     const base = { title: 'x', au: 3, type: 'Core' as const, gradingType: 'letter' as const, status: 'planned' as const };
     cur = await s.planner.addModule(cur, a, { ...base, code: 'QA1007' });
     cur = await s.planner.addModule(cur, b, { ...base, code: 'QA1003' });
-    let report = await s.planner.report(cur.plan, builtInProgramme.defaults);
+    let report = await s.planner.report(cur.plan, syntheticProgramme.defaults);
     const ids = cur.plan.terms.flatMap((t) => t.modules.map((m) => [m.code, m.id] as const));
     const idOf = (c: string) => ids.find(([code]) => code === c)![1];
     expect(report.readiness[idOf('QA1007')]).toBe('unmet');
@@ -326,7 +326,7 @@ describe('prereq rule and services', () => {
     // moving QA1003 earlier fixes it
     cur = await s.planner.moveModule(cur, idOf('QA1003'), a);
     cur = await s.planner.moveModule(cur, idOf('QA1007'), b);
-    report = await s.planner.report(cur.plan, builtInProgramme.defaults);
+    report = await s.planner.report(cur.plan, syntheticProgramme.defaults);
     expect(report.readiness[idOf('QA1007')]).toBe('met');
   });
 
@@ -374,7 +374,7 @@ describe('prereq rule and services', () => {
   it('every placed module of the recommended schedule is analysed without error, and the schedule mostly satisfies itself', async () => {
     const s = setup();
     const { saved } = await s.planner.applyTemplate(null);
-    const report = await s.planner.report(saved.plan, builtInProgramme.defaults);
+    const report = await s.planner.report(saved.plan, syntheticProgramme.defaults);
     const counts = { met: 0, unknown: 0, unmet: 0 };
     for (const v of Object.values(report.readiness)) counts[v]++;
     expect(counts.met + counts.unknown + counts.unmet).toBeGreaterThan(30);

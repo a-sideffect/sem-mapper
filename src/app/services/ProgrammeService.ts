@@ -9,8 +9,8 @@ export interface ActiveProgramme {
   version: ProgrammeVersion;
   programme: Programme;
   modules: ModuleDef[];
-  /** Revision of the stored document, or null when the programme was not read from storage (built-in data). */
-  revision: number | null;
+  /** Revision of the stored document. */
+  revision: number;
 }
 
 /** Why no programme can be used yet. */
@@ -22,14 +22,7 @@ export type NoProgramme =
 export type ActiveProgrammeResult = { ok: true; active: ActiveProgramme } | ({ ok: false } & NoProgramme);
 
 export class ProgrammeService {
-  /**
-   * @param fallback Programme data that ships with the app, used only when nothing is stored. It goes away once the import
-   *                 pipeline can produce the programme from the user's own files.
-   */
-  constructor(
-    private readonly repo: Repository,
-    private readonly fallback: ProgrammeRecord | null = null,
-  ) {}
+  constructor(private readonly repo: Repository) {}
 
   async list(): Promise<string[]> {
     return this.repo.list('programmes');
@@ -55,9 +48,9 @@ export class ProgrammeService {
   }
 
   /**
-   * Which programme to plan with. The saved plan's programme wins; with no plan, the only stored programme (or the first one);
-   * with nothing stored, the built-in fallback if there is one. A plan whose programme is not available is reported, never
-   * silently switched to another programme.
+   * Which programme to plan with. The saved plan's programme wins; with no plan, the only stored programme (or the first one).
+   * Nothing stored is reported as "none". A plan whose programme is not stored is reported, never silently switched to another
+   * programme.
    */
   async resolveActive(plan: Pick<Plan, 'programmeId'> | null): Promise<ActiveProgrammeResult> {
     const ids = await this.list();
@@ -67,13 +60,11 @@ export class ProgrammeService {
       const loaded = await this.load(pick);
       if (loaded) return this.asResult(loaded.record, loaded.revision);
     }
-    const fb = this.fallback;
-    if (fb && (want === undefined || want === fb.id)) return this.asResult(fb, null);
     if (want !== undefined) return { ok: false, reason: 'plan-programme-missing', programmeId: want };
     return { ok: false, reason: 'none' };
   }
 
-  private asResult(record: ProgrammeRecord, revision: number | null): ActiveProgrammeResult {
+  private asResult(record: ProgrammeRecord, revision: number): ActiveProgrammeResult {
     const version = activeVersion(record);
     if (!version) return { ok: false, reason: 'none' };
     return { ok: true, active: { record, version, programme: version.programme, modules: version.modules, revision } };

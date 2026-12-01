@@ -67,12 +67,6 @@ export function ProgrammeTab() {
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       {error && <div className="alert alert-bad" role="alert">{error}</div>}
 
-      {active.revision === null && (
-        <div className="alert alert-warn">
-          You are using the programme that ships with the app (<b>{active.record.name} {active.record.cohort}</b>); it is not stored on this computer, so it cannot be edited or have versions. Import your own curriculum files below to replace it.
-        </div>
-      )}
-
       <section className="card">
         <h2>Your programmes</h2>
         {!records && <p className="hint">Loading…</p>}
@@ -102,9 +96,6 @@ export function ProgrammeTab() {
             );
           })}
         </div>
-        {!isActiveStored(records, active.record.id) && records && records.length > 0 && (
-          <p className="hint">The programme in use is not in this list, so the app is running on its built-in data.</p>
-        )}
       </section>
 
       <section className="card">
@@ -125,6 +116,3 @@ export function ProgrammeTab() {
   );
 }
 
-function isActiveStored(records: ProgrammeRecord[] | null, id: string): boolean {
-  return !!records?.some((r) => r.id === id);
-}

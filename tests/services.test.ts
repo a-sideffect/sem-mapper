@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { composeServices } from '../src/app/services/compose';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { CompositeCatalogueSource, ManualCatalogueSource, StaticCatalogueSource } from '../src/app/ports/CatalogueSource';
 import { RevisionConflictError } from '../src/app/ports/Repository';
@@ -16,8 +16,8 @@ function setup() {
   const repo = new MemoryRepository(clock);
   const services = composeServices({
     repo,
-    catalogue: builtInCatalogueSource(),
-    programme: builtInProgramme,
+    catalogue: syntheticCatalogueSource(),
+    programme: syntheticProgramme,
     clock,
     ids: new CounterIdGenerator(),
   });
@@ -85,13 +85,13 @@ describe('CatalogueSource', () => {
   });
 
   it('the built-in source loads all 76 modules', async () => {
-    const mods = await builtInCatalogueSource().load();
+    const mods = await syntheticCatalogueSource().load();
     expect(mods).toHaveLength(76);
-    expect(mods.find((m) => m.code === 'QA4000')?.title).toBe('Machine Learning');
+    expect(mods.find((m) => m.code === 'QA4000')?.title).toBe('Module QA4000');
   });
 
   it('returns copies, so callers cannot change the built-in data', async () => {
-    const src = builtInCatalogueSource();
+    const src = syntheticCatalogueSource();
     const first = await src.load();
     (first[0] as ModuleDef).title = 'CHANGED';
     expect((await src.load())[0]?.title).not.toBe('CHANGED');

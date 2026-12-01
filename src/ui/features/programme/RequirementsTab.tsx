@@ -47,7 +47,6 @@ function parse(row: Row): { instance: RequirementInstance | null; problems: stri
 /** Settings → Requirements: edit the active programme's requirements. Saving makes a new version; the earlier one can be restored. */
 export function RequirementsTab() {
   const active = activeProgramme();
-  const stored = active.revision !== null;
   const [rows, setRows] = useState<Row[]>(() => active.programme.requirements.map(toRow));
   const [open, setOpen] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +77,6 @@ export function RequirementsTab() {
         <p className="hint">
           What your plan is checked against. Each one is a kind of requirement (a template) with its settings. Changes are saved as a new version of the programme, so the earlier one can be restored. Every number here can be changed.
         </p>
-        {!stored && <div className="alert alert-warn">The programme in use ships with the app and is not stored, so its requirements cannot be edited here. Import your curriculum files first (Settings → Programme).</div>}
         {error && <div className="alert alert-bad" role="alert">{error}</div>}
         <div className="table-wrap">
           <table className="compact">
@@ -97,15 +95,15 @@ export function RequirementsTab() {
                       {dup(i) && <div className="req-problem">Another requirement has this id.</div>}
                       {open === r.key && (
                         <div style={{ marginTop: 8 }}>
-                          <label className="dlg-field">Name shown<input value={r.label} onChange={(e) => set(r.key, { label: e.target.value })} disabled={!stored} /></label>
-                          <label className="dlg-field">Id<input value={r.id} onChange={(e) => set(r.key, { id: e.target.value })} disabled={!stored} /></label>
-                          <label className="dlg-field">Settings (JSON)<textarea className="req-json" spellCheck={false} value={r.json} onChange={(e) => set(r.key, { json: e.target.value })} disabled={!stored} aria-label={`Settings of ${r.label || r.id}`} /></label>
+                          <label className="dlg-field">Name shown<input value={r.label} onChange={(e) => set(r.key, { label: e.target.value })} /></label>
+                          <label className="dlg-field">Id<input value={r.id} onChange={(e) => set(r.key, { id: e.target.value })} /></label>
+                          <label className="dlg-field">Settings (JSON)<textarea className="req-json" spellCheck={false} value={r.json} onChange={(e) => set(r.key, { json: e.target.value })} aria-label={`Settings of ${r.label || r.id}`} /></label>
                         </div>
                       )}
                     </td>
                     <td className="nowrap">
                       <button className="btn btn-sm" onClick={() => setOpen(open === r.key ? null : r.key)}>{open === r.key ? 'Close' : 'Edit'}</button>{' '}
-                      {stored && <button className="btn btn-sm" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label={`Delete ${r.label || r.id}`}>Delete</button>}
+                      <button className="btn btn-sm" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label={`Delete ${r.label || r.id}`}>Delete</button>
                     </td>
                   </tr>
                 );
@@ -113,33 +111,31 @@ export function RequirementsTab() {
             </tbody>
           </table>
         </div>
-        {stored && (
-          <>
-            <div className="row" style={{ marginTop: 12 }}>
-              <select value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Kind of requirement to add">
-                {registry.all().map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-              <button
-                className="btn btn-sm"
-                onClick={() => {
-                  const base = adding;
-                  let n = 1;
-                  while (rows.some((r) => r.id === `${base}-${n}`)) n++;
-                  const row = toRow({ id: `${base}-${n}`, template: base, label: registry.get(base)?.label ?? base, params: EXAMPLES[base] ?? {} });
-                  setRows((rs) => [...rs, row]);
-                  setOpen(row.key);
-                }}
-              >
-                ＋ Add a requirement
-              </button>
-            </div>
-            <div className="row" style={{ marginTop: 12 }}>
-              <button className="btn btn-primary" disabled={!changed || bad} onClick={() => void save()}>Save as a new version</button>
-              {changed && <button className="btn" onClick={() => { setRows(active.programme.requirements.map(toRow)); setOpen(null); }}>Discard changes</button>}
-              {bad && <span className="hint">Fix the highlighted requirements to save.</span>}
-            </div>
-          </>
-        )}
+        <>
+          <div className="row" style={{ marginTop: 12 }}>
+            <select value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Kind of requirement to add">
+              {registry.all().map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                const base = adding;
+                let n = 1;
+                while (rows.some((r) => r.id === `${base}-${n}`)) n++;
+                const row = toRow({ id: `${base}-${n}`, template: base, label: registry.get(base)?.label ?? base, params: EXAMPLES[base] ?? {} });
+                setRows((rs) => [...rs, row]);
+                setOpen(row.key);
+              }}
+            >
+              ＋ Add a requirement
+            </button>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="btn btn-primary" disabled={!changed || bad} onClick={() => void save()}>Save as a new version</button>
+            {changed && <button className="btn" onClick={() => { setRows(active.programme.requirements.map(toRow)); setOpen(null); }}>Discard changes</button>}
+            {bad && <span className="hint">Fix the highlighted requirements to save.</span>}
+          </div>
+        </>
       </section>
 
       {(notes.curriculum.length > 0 || notes.mpeList.length > 0) && (

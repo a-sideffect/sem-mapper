@@ -1,11 +1,13 @@
 /**
  * Developer helper: writes a realistic mid-degree demo plan into a data directory, for checking the Audit page by eye.
+ * It stores the SYNTHETIC programme the tests use (made-up modules) and a plan on it, so it can be opened in the app.
  * Usage: npx tsx scripts/seed-audit-demo.ts <data-dir>
  * Never run it against the real data/ folder (it overwrites plan.json).
  */
 import { composeServices } from '../src/app/services/compose';
 import { JsonFileRepository } from '../src/infra/json-file/JsonFileRepository';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { ProgrammeService } from '../src/app/services/ProgrammeService';
+import { syntheticCatalogueSource, syntheticProgramme, syntheticRecord } from '../tests/helpers/syntheticProgramme';
 import { CounterIdGenerator, systemClock } from '../src/infra/system/system';
 import { inputFromModule } from '../src/domain/plan/moduleInput';
 
@@ -13,9 +15,10 @@ const dir = process.argv[2];
 if (!dir) throw new Error('Give a data directory.');
 
 const repo = new JsonFileRepository(dir, { clock: systemClock, keepBackups: 10 });
-const s = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: systemClock, ids: new CounterIdGenerator() });
+const s = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock: systemClock, ids: new CounterIdGenerator() });
 
 async function main() {
+  await new ProgrammeService(repo).save(syntheticRecord, null);
   let cur = (await s.planner.applyTemplate(null)).saved;
   // Year 1 and Year 2 Sem 1 done with grades.
   const grades = ['A', 'A-', 'B+', 'B', 'A', 'B+', 'A-'];

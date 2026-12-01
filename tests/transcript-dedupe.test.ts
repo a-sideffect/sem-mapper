@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -8,9 +8,9 @@ import { parseTranscriptText } from '../src/app/import/transcriptParser';
 import type { LoadedPlan } from '../src/app/services/PlanService';
 import { removeTerm } from '../src/domain/plan/planEdit';
 
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
 
 // A transcript shaped like an NTU PDF's text: a summary line after each semester, a page footer and header in the middle, an
 // end-of-results notice at the end, and a course title wrapped over two lines. (The name and matric number are made up.)
@@ -20,7 +20,7 @@ const TRANSCRIPT = [
   'NAME OF STUDENT : A STUDENT',
   'MATRIC NO : U0000000X',
   'PROGRAMME :',
-  'ENGINEERING (COMPUTER ENGINEERING) YEAR OF STUDY 2',
+  'SAMPLE PROGRAMME (SYNTHETIC ENGINEERING) YEAR OF STUDY 2',
   'COURSE CODE COURSE TITLE AU GRADE GRADE POINT',
   'Academic Year 2025-26 Semester 1',
   'QA1003 MODULE QA1003 3.0 A 5.00',
@@ -38,10 +38,10 @@ const TRANSCRIPT = [
   'NAME OF STUDENT : A STUDENT',
   'MATRIC NO : U0000000X',
   'PROGRAMME :',
-  'ENGINEERING (COMPUTER ENGINEERING) YEAR OF STUDY 2',
-  'QA2000 PROBABILITY & STATISTICS',
+  'SAMPLE PROGRAMME (SYNTHETIC ENGINEERING) YEAR OF STUDY 2',
+  'QA2000 SAMPLE MODULE',
   'FOR 3.0 C+ 2.50',
-  'COMPUTING No. of Academic Units Earned : 3 Cumulative Grade Point Average : 2.79',
+  'WRAPPING No. of Academic Units Earned : 3 Cumulative Grade Point Average : 2.79',
   'TOTAL ACADEMIC UNITS EARNED : 19',
   'XXX END OF RESULTS XXX',
   'A COMPLETE TRANSCRIPT WILL BE ISSUED UPON CONFERMENT OF DEGREE.',
@@ -54,7 +54,7 @@ describe('the parser stops at the end of the module table', () => {
   it('the last module does not swallow the footer, the page header or the end-of-results notice', () => {
     const rows = allRows(TRANSCRIPT);
     const last = rows.find((r) => r.code === 'QA2000')!;
-    expect(last.name).toBe('MODULE QA2000');
+    expect(last.name).toBe('SAMPLE MODULE FOR WRAPPING');
     expect(last).toMatchObject({ au: '3.0', grade: 'C+' });
     expect(last.name).not.toMatch(/Academic Units|Cumulative|TRANSCRIPT|NANYANG|MATRIC|Page|computer generated/i);
   });
@@ -66,7 +66,7 @@ describe('the parser stops at the end of the module table', () => {
       ['Academic Year 2025-26 Semester 2', ['QA1006', 'QA1007', 'QA2000']], // page 2 carries on in semester 2
     ]);
     expect(groups[0]!.rows.map((r) => r.name)).toEqual(['MODULE QA1003', 'MODULE QA1004', 'MODULE QA1005']);
-    expect(groups[1]!.rows.map((r) => r.name)).toEqual(['MODULE QA1006', 'MODULE QA1007', 'MODULE QA2000']);
+    expect(groups[1]!.rows.map((r) => r.name)).toEqual(['MODULE QA1006', 'MODULE QA1007', 'SAMPLE MODULE FOR WRAPPING']);
   });
 
   it('the page header is not read as a semester heading, even though it mentions a year', () => {
@@ -75,8 +75,8 @@ describe('the parser stops at the end of the module table', () => {
   });
 
   it('cuts the furniture off in the middle of a line, keeping what came before it', () => {
-    const g = parseTranscriptText(['Semester 1', 'QA1005 DIGITAL', '3.0 B 3.50 LOGIC No. of Academic Units Earned : 3 Cumulative Grade Point Average : 3.50'].join('\n'));
-    expect(g[0]!.rows[0]).toMatchObject({ code: 'QA1005', name: 'MODULE QA1005', au: '3.0', grade: 'B' });
+    const g = parseTranscriptText(['Semester 1', 'QA1005 SAMPLE', '3.0 B 3.50 LOGIC No. of Academic Units Earned : 3 Cumulative Grade Point Average : 3.50'].join('\n'));
+    expect(g[0]!.rows[0]).toMatchObject({ code: 'QA1005', name: 'SAMPLE LOGIC', au: '3.0', grade: 'B' });
   });
 
   it('a transcript with no furniture parses exactly as before', () => {
@@ -143,10 +143,10 @@ describe('duplicates are replaced, never added twice', () => {
 
   it('a replaced module keeps its id, so a bucket choice or pin on it survives', async () => {
     const s = setup();
-    const first = await importText(s, null, 'Semester 1\nQA4000 MACHINE LEARNING 3.0 B 3.50');
+    const first = await importText(s, null, 'Semester 1\nQA4000 MODULE QA4000 3.0 B 3.50');
     const id = first.saved.plan.terms[0]!.modules[0]!.id;
     const pinned = await s.audit.setSpecialisation(await s.audit.setBucket(first.saved, id, 'bde'), id, 'ai');
-    const again = await importText(s, pinned, 'Semester 1\nQA4000 MACHINE LEARNING 3.0 A 5.00');
+    const again = await importText(s, pinned, 'Semester 1\nQA4000 MODULE QA4000 3.0 A 5.00');
     const m = again.saved.plan.terms[0]!.modules[0]!;
     expect(m.id).toBe(id);
     expect(m.grade).toBe('A'); // the new grade

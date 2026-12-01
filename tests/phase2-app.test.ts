@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { composeServices } from '../src/app/services/compose';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { applyTranscript, defaultTargets, rowProblems } from '../src/app/import/transcriptCommit';
 import { parseTranscriptText, type TranscriptRow } from '../src/app/import/transcriptParser';
@@ -17,7 +17,7 @@ const clock = { now: () => '2026-03-04T05:06:07.000Z' };
 function setup() {
   const repo = new MemoryRepository(clock);
   const ids = new CounterIdGenerator();
-  const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids });
+  const services = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids });
   return { repo, ids, services };
 }
 
@@ -52,7 +52,7 @@ const term = (id: string, slot: Term['slot'], modules: PlanModule[] = [], label 
   overloadCap: null,
   modules,
 });
-const planOf = (terms: Term[]): Plan => ({ ...emptyPlan('main', 'ce-ay2025'), terms });
+const planOf = (terms: Term[]): Plan => ({ ...emptyPlan('main', 'sample-ay2025'), terms });
 
 describe('rowProblems (same acceptance rules as the old import)', () => {
   it('accepts a complete row', () => expect(rowProblems(row())).toEqual([]));
@@ -211,7 +211,7 @@ describe('ImportService transcript flow', () => {
   it('uses the extractor when one is configured', async () => {
     const repo = new MemoryRepository(clock);
     const s = composeServices({
-      repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator(),
+      repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator(),
       pdf: { extract: async () => 'QA1003 X 3.0 A' },
     });
     expect(s.imports.canReadPdf).toBe(true);
@@ -305,7 +305,7 @@ describe('term order, grade edits and settings', () => {
   });
 
   it('resolveSettings overlays nested overrides on the programme defaults without changing either', () => {
-    const d = builtInProgramme.defaults;
+    const d = syntheticProgramme.defaults;
     const before = JSON.stringify(d);
     const s = resolveSettings(d, { auCapPerTerm: 26, requirementOverrides: { specialisations: { minAU: 12 } }, theme: 'dark' });
     expect(s.auCapPerTerm).toBe(26);
@@ -327,7 +327,7 @@ describe('term order, grade edits and settings', () => {
     const { services } = setup();
     const first = await services.settings.load();
     expect(first.revision).toBeNull();
-    expect(first.effective).toEqual(builtInProgramme.defaults);
+    expect(first.effective).toEqual(syntheticProgramme.defaults);
     await services.settings.setTheme('dark');
     const after = await services.settings.update({ auCapPerTerm: 27 });
     expect(after.overrides).toEqual({ theme: 'dark', auCapPerTerm: 27 });
@@ -346,7 +346,7 @@ describe('GpaService', () => {
       ...planOf([term('t1', 'Y1S1', [graded('a', 'A1', 'A'), graded('b', 'A2', 'S', 4)]), term('t2', 'Y1S2', [graded('c', 'A3', 'B')])]),
       gpa: { targetCGPA: 4.5, remainingAU: 30 },
     };
-    const s = services.gpa.summarize(plan, builtInProgramme.defaults);
+    const s = services.gpa.summarize(plan, syntheticProgramme.defaults);
     expect(s.cgpa).toBe((15 + 10.5) / 6);
     expect(s.overall.au).toBe(6);
     expect(s.fgo.map((u) => u.usedAU)).toEqual([4, 0]);
@@ -359,7 +359,7 @@ describe('GpaService', () => {
     const { services } = setup();
     const plan = planOf([term('t1', 'Y1S1', [graded('lo', 'L1', 'D'), graded('hi', 'H1', 'A', 4)])]);
     const saved = await services.plans.save(plan, null);
-    const opt = services.gpa.optimize(saved.plan, builtInProgramme.defaults);
+    const opt = services.gpa.optimize(saved.plan, syntheticProgramme.defaults);
     expect(opt.suggestions.map((s) => s.moduleId)).toEqual(['lo']);
     const r = await services.gpa.applyOptimization(saved, opt);
     expect(r.changed).toBe(1);
@@ -367,13 +367,13 @@ describe('GpaService', () => {
     expect(r.saved.plan.terms[0]?.modules[0]?.grade).toBe('S');
     expect(r.saved.plan.terms[0]?.modules[1]?.grade).toBe('A');
     // CGPA improved as promised
-    expect(services.gpa.summarize(r.saved.plan, builtInProgramme.defaults).cgpa).toBe(opt.optimizedCGPA);
+    expect(services.gpa.summarize(r.saved.plan, syntheticProgramme.defaults).cgpa).toBe(opt.optimizedCGPA);
   });
 
   it('applyOptimization skips a module whose grade changed since the suggestion was made', async () => {
     const { services } = setup();
     const saved = await services.plans.save(planOf([term('t1', 'Y1S1', [graded('lo', 'L1', 'D'), graded('hi', 'H1', 'A', 4)])]), null);
-    const opt = services.gpa.optimize(saved.plan, builtInProgramme.defaults);
+    const opt = services.gpa.optimize(saved.plan, syntheticProgramme.defaults);
     const changed = await services.plans.save(withGrades(saved.plan, { lo: 'B' }), saved.revision);
     const r = await services.gpa.applyOptimization(changed, opt);
     expect(r.changed).toBe(0);

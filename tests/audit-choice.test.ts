@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -18,16 +18,16 @@ const mod = (code: string, over: Partial<PlanModule> = {}): PlanModule => ({
 });
 const done = (code: string, grade: Grade) => mod(code, { status: 'completed', grade });
 const term = (...modules: PlanModule[]): Term => ({ id: 't-Y3S1', kind: 'regular', slot: 'Y3S1', label: 'Y3S1', mode: 'normal', overloadApproved: false, overloadCap: null, modules });
-const planOf = (modules: PlanModule[], over: Partial<Plan> = {}): Plan => ({ ...emptyPlan('main', 'ce-ay2025'), terms: [term(...modules)], ...over });
+const planOf = (modules: PlanModule[], over: Partial<Plan> = {}): Plan => ({ ...emptyPlan('main', 'sample-ay2025'), terms: [term(...modules)], ...over });
 
 const catalogue = new Map<string, ModuleDef>();
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 async function audit(plan: Plan) {
-  if (catalogue.size === 0) for (const m of await builtInCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
-  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: builtInProgramme, settings });
+  if (catalogue.size === 0) for (const m of await syntheticCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
+  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: syntheticProgramme, settings });
 }
 const auditRules = (plan: Plan) =>
-  createDefaultRegistry().run(createRuleContext({ plan, programme: builtInProgramme, settings, catalogue: [...catalogue.values()] }), 'audit').filter((r) => r.ruleId === 'specialisation-targets');
+  createDefaultRegistry().run(createRuleContext({ plan, programme: syntheticProgramme, settings, catalogue: [...catalogue.values()] }), 'audit').filter((r) => r.ruleId === 'specialisation-targets');
 
 const ai5 = ['QA4000', 'QA4001', 'QA4002', 'QA4003', 'QA4061'];
 const sec5 = ['QA4010', 'QA4011', 'QA4012', 'QA4013', 'QA4014'];
@@ -68,7 +68,7 @@ describe('the student makes the final call on specialisations', () => {
     const r = auditRules(plan);
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ severity: 'warn' });
-    expect(r[0]?.message).toBe('You are aiming for High-Performance Computing (HPC), but the plan has 0 of 5 courses and 0 of 15 AU for it.');
+    expect(r[0]?.message).toBe('You are aiming for Specialisation Delta, but the plan has 0 of 5 courses and 0 of 15 AU for it.');
   });
 
   it('choosing more than can be awarded is flagged; the best feasible subset of the choice is counted', async () => {
@@ -110,7 +110,7 @@ describe('the student makes the final call on specialisations', () => {
 
   it('is saved through the service and survives a reload', async () => {
     const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-    const s = composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+    const s = composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
     let cur = await s.planner.addTerm(null, 'Y3S1');
     cur = await s.audit.setTargetSpecialisations(cur, ['security']);
     expect((await s.plans.load())?.plan.targetSpecialisations).toEqual(['security']);

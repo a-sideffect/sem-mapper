@@ -67,14 +67,14 @@
   },
   {
    "name": "wrapped titles, data before and after the continuation",
-   "text": "Year 1 Semester 1\nQA1003 INTRODUCTION TO COMPUTATIONAL THINKING\n& PROGRAMMING 3.0 A 5.00\nQA1005 DIGITAL 3.0 B 3.50\nLOGIC\nCC0901 INQUIRY & COMMUNICATION IN AN\nINTERDISCIPLINARY WORLD\n2.0 A- 4.50",
+   "text": "Year 1 Semester 1\nQA1003 SAMPLE TITLE FOR THE FIRST\nMODULE & PROGRAMMING 3.0 A 5.00\nQA1005 SAMPLE 3.0 B 3.50\nTITLE\nCC0901 ANOTHER SAMPLE TITLE FOR AN\nINTERDISCIPLINARY MODULE\n2.0 A- 4.50",
    "expected": [
     {
      "label": "Year 1 Semester 1",
      "rows": [
       {
        "code": "QA1003",
-       "name": "MODULE QA1003",
+       "name": "SAMPLE TITLE FOR THE FIRST MODULE & PROGRAMMING",
        "au": "3.0",
        "grade": "A",
        "type": "Core",
@@ -82,7 +82,7 @@
       },
       {
        "code": "QA1005",
-       "name": "MODULE QA1005",
+       "name": "SAMPLE",
        "au": "3.0",
        "grade": "B",
        "type": "Core",
@@ -90,7 +90,7 @@
       },
       {
        "code": "CC0901",
-       "name": "MODULE CC0901",
+       "name": "ANOTHER SAMPLE TITLE FOR AN INTERDISCIPLINARY MODULE",
        "au": "2.0",
        "grade": "A-",
        "type": "ICC",

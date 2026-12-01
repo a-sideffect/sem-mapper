@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueFile, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueFile, syntheticProgramme } from './helpers/syntheticProgramme';
 import { buildDegreeAudit } from '../src/domain/audit';
 import type { Plan, PlanModule, Programme, Settings, Term } from '../src/domain/model';
 import { emptyPlan } from '../src/domain/plan/edit';
@@ -16,8 +16,8 @@ import { createDefaultRegistry } from '../src/domain/rules/registrations';
  * registry says about the same instances, for the programme the app ships with. These are the numbers the v1 rule code used to
  * hold on its own.
  */
-const catalogue = builtInCatalogueFile.modules;
-const settings: Settings = builtInProgramme.defaults;
+const catalogue = syntheticCatalogueFile.modules;
+const settings: Settings = syntheticProgramme.defaults;
 const registry = createDefaultTemplateRegistry();
 let n = 0;
 const mod = (code: string): PlanModule => {
@@ -25,13 +25,13 @@ const mod = (code: string): PlanModule => {
   return { id: `p${++n}-${code}`, code, title: def.title, au: def.au, type: def.type, gradingType: 'letter', status: 'planned' };
 };
 const term = (slot: Term['slot'], ...modules: PlanModule[]): Term => ({ id: `t-${slot}`, kind: 'regular', slot, label: String(slot), mode: 'normal', overloadApproved: false, overloadCap: null, modules });
-const planOf = (...terms: Term[]): Plan => ({ ...emptyPlan('main', builtInProgramme.id), terms });
+const planOf = (...terms: Term[]): Plan => ({ ...emptyPlan('main', syntheticProgramme.id), terms });
 const codes = (pred: (m: (typeof catalogue)[number]) => boolean) => catalogue.filter(pred).map((m) => m.code);
 const core = codes((m) => m.bucketId === 'core' && m.parts === undefined);
 const mpe4 = codes((m) => m.mpeList && m.type === 'MPE' && m.level === 4 && m.offering.s1 !== 'no');
 const mpe3 = codes((m) => m.mpeList && m.type === 'MPE' && m.level === 3);
 
-function both(plan: Plan, programme: Programme = builtInProgramme, s: Settings = settings) {
+function both(plan: Plan, programme: Programme = syntheticProgramme, s: Settings = settings) {
   const ctx = createRuleContext({ plan, programme, settings: s, catalogue });
   const audit = ctx.derived(degreeAudit);
   const outcomes = registry.evaluateAll(factsFromAudit(audit, ctx.derived(requirementFacts)), ruleParams(programme, s).requirements);
@@ -99,21 +99,21 @@ describe('requirement edits reach the rules', () => {
     const before = both(sixWithThreeAt4).audit.unmet.find((u) => u.kind === 'mpe-slot')?.message;
     expect(before).toContain('At least 4 of the 6 must be QA4xxx (3 so far)');
     const edited: Settings = { ...settings, requirementOverrides: { 'mpe-level-4': { n: 5 }, 'mpe-count': { n: 7 } } };
-    const after = both(sixWithThreeAt4, builtInProgramme, edited).audit.unmet.find((u) => u.kind === 'mpe-slot')?.message;
+    const after = both(sixWithThreeAt4, syntheticProgramme, edited).audit.unmet.find((u) => u.kind === 'mpe-slot')?.message;
     expect(after).toContain('At least 5 of the 7 must be QA4xxx');
-    expect(builtInProgramme.requirements.find((r) => r.id === 'mpe-level-4')?.params).toMatchObject({ n: 4 });
+    expect(syntheticProgramme.requirements.find((r) => r.id === 'mpe-level-4')?.params).toMatchObject({ n: 4 });
   });
 
   it('a bucket minimum edit changes the shortfall', () => {
     const edited: Settings = { ...settings, requirementOverrides: { 'bucket-core': { n: 70 } } };
-    const { audit } = both(planOf(term('Y1S1', ...core.map(mod))), builtInProgramme, edited);
+    const { audit } = both(planOf(term('Y1S1', ...core.map(mod))), syntheticProgramme, edited);
     expect(audit.unmet.find((u) => u.bucketId === 'core')?.message).toContain('of 70 AU planned');
   });
 
   it('a different programme is just different requirement data: no CE number is left in the rule code', () => {
     const other: Programme = {
-      ...builtInProgramme,
-      requirements: builtInProgramme.requirements.map((r) => (r.id === 'mpe-count' ? { ...r, params: { bucket: 'mpe', n: 3 } } : r.id === 'mpe-level-4' ? { ...r, params: { bucket: 'mpe', codePattern: 'QA4*', n: 1 } } : r)),
+      ...syntheticProgramme,
+      requirements: syntheticProgramme.requirements.map((r) => (r.id === 'mpe-count' ? { ...r, params: { bucket: 'mpe', n: 3 } } : r.id === 'mpe-level-4' ? { ...r, params: { bucket: 'mpe', codePattern: 'QA4*', n: 1 } } : r)),
     };
     const { audit } = both(planOf(term('Y4S1', ...mpe4.slice(0, 3).map(mod))), other);
     expect(audit.unmet.some((u) => u.kind === 'mpe-slot')).toBe(true); // the six slots still exist: slots are data too
@@ -134,12 +134,12 @@ describe('requirement-checks: requirements no dedicated rule covers', () => {
       ],
     },
   };
-  const withAlt: Programme = { ...builtInProgramme, requirements: [...builtInProgramme.requirements, alt] };
+  const withAlt: Programme = { ...syntheticProgramme, requirements: [...syntheticProgramme.requirements, alt] };
   const results = (plan: Plan, programme: Programme) =>
     createDefaultRegistry().run(createRuleContext({ plan, programme, settings, catalogue }), 'audit').filter((r) => r.ruleId === 'requirement-checks');
 
   it('passes with a note when the programme has nothing extra', () => {
-    expect(results(planOf(), builtInProgramme).map((r) => r.severity)).toEqual(['pass']);
+    expect(results(planOf(), syntheticProgramme).map((r) => r.severity)).toEqual(['pass']);
   });
 
   it('runs an alternativePaths requirement: fails when no path is met, passes when one is', () => {
@@ -155,7 +155,7 @@ describe('requirement-checks: requirements no dedicated rule covers', () => {
   });
 
   it('warns about a requirement of a kind this app does not know, instead of failing silently', () => {
-    const unknown: Programme = { ...builtInProgramme, requirements: [...builtInProgramme.requirements, { id: 'x', template: 'quantum', label: 'Odd', params: {} }] };
+    const unknown: Programme = { ...syntheticProgramme, requirements: [...syntheticProgramme.requirements, { id: 'x', template: 'quantum', label: 'Odd', params: {} }] };
     const r = results(planOf(), unknown);
     expect(r[0]?.severity).toBe('warn');
     expect(r[0]?.message).toContain('unknown template');

@@ -15,7 +15,7 @@ import {
   statsForTerms,
   termGPA,
 } from '../src/domain/gpa';
-import { builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticProgramme } from './helpers/syntheticProgramme';
 import type { Plan } from '../src/domain/model';
 
 /**
@@ -35,13 +35,13 @@ interface OldInput { semesters: { id: string; name: string; modules: OldModule[]
 function toPlan(input: OldInput): Plan {
   // Name semesters so each lands in its own slot in order; order is preserved.
   const semesters = input.semesters.map((s, i) => ({ ...s, name: `Year ${1 + Math.floor(i / 2)} Semester ${1 + (i % 2)}` }));
-  const r = migrateGpaMapperExport({ ...input, semesters }, { planId: 'main', programmeId: 'ce-ay2025' });
+  const r = migrateGpaMapperExport({ ...input, semesters }, { planId: 'main', programmeId: 'sample-ay2025' });
   expect(r.warnings.filter((w) => w.code !== 'bad-estimator-value')).toEqual([]);
   expect(r.plan.terms.map((t) => t.id)).toEqual(input.semesters.map((s) => s.id));
   return r.plan;
 }
 
-const allowances = builtInProgramme.defaults.fgo.allowances;
+const allowances = syntheticProgramme.defaults.fgo.allowances;
 
 describe('golden: CGPA / GPA / FGO / optimizer match the old gpa mapper app', () => {
   const { cases } = read('gpa-golden.json');

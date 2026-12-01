@@ -7,12 +7,9 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 const mount = createRoot(root);
 
-// Development only: ?no-builtin hides the data that ships with the app, to see the "no programme" screen.
-const useBuiltIn = !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('no-builtin'));
-
 void (async () => {
   try {
-    const result = await bootstrapProgramme({ useBuiltIn });
+    const result = await bootstrapProgramme();
     if (!result.ok) {
       mount.render(
         <StrictMode>

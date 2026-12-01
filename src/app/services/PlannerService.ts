@@ -43,7 +43,8 @@ export interface PlannerDeps {
   settings: SettingsService;
   programme: Programme;
   /** Built-in data only; used to refuse a manual entry that would shadow a real module. */
-  builtIn: CatalogueSource;
+  /** The active programme's own modules, so a module typed in by hand cannot duplicate one of them. */
+  programmeModules: CatalogueSource;
   /** Built-in plus the plan's manual entries. */
   catalogue: CatalogueSource;
   ids: IdGenerator;
@@ -203,8 +204,8 @@ export class PlannerService {
 
   private async withManual(plan: Plan, input: ModuleInput, manual: ManualDefInput): Promise<Plan> {
     const code = input.code.trim().toUpperCase();
-    const builtIn = (await this.deps.builtIn.load()).find((m) => m.code.toUpperCase() === code);
-    if (builtIn) throw new PlanEditError(`${code} is already in the catalogue (${builtIn.title}). Pick it from the catalogue instead of typing it in.`);
+    const known = (await this.deps.programmeModules.load()).find((m) => m.code.toUpperCase() === code);
+    if (known) throw new PlanEditError(`${code} is already in the catalogue (${known.title}). Pick it from the catalogue instead of typing it in.`);
     return upsertManualModule(plan, manualDefFrom(input, manual));
   }
 }

@@ -1,0 +1,592 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-ay2025",
+  "name": "Synthetic Engineering",
+  "cohort": "AY2025",
+  "catalogueId": "sample-ay2025",
+  "totalAU": 136,
+  "source": {
+    "files": [
+      "SAMPLE_CURRICULUM.xlsx",
+      "SAMPLE_LISTS.xlsx"
+    ],
+    "lastUpdated": "01 Jan 2026"
+  },
+  "buckets": [
+    {
+      "id": "core",
+      "label": "Core",
+      "requiredAU": 65
+    },
+    {
+      "id": "mpe",
+      "label": "Major Prescribed Electives (MPE)",
+      "requiredAU": 18
+    },
+    {
+      "id": "icc",
+      "label": "Interdisciplinary Collaborative Core (ICC)",
+      "requiredAU": 33,
+      "children": [
+        {
+          "id": "icc.common",
+          "label": "Common Core",
+          "requiredAU": 14
+        },
+        {
+          "id": "icc.professional",
+          "label": "Professional Series",
+          "requiredAU": 16
+        },
+        {
+          "id": "icc.csl",
+          "label": "Care, Serve, Learn (CSL)",
+          "requiredAU": 3
+        }
+      ]
+    },
+    {
+      "id": "bde",
+      "label": "Broadening & Deepening Electives (BDE)",
+      "requiredAU": 20
+    }
+  ],
+  "typeMap": {
+    "Core": {
+      "type": "Core",
+      "bucketId": "core"
+    },
+    "C-Core": {
+      "type": "ICC",
+      "bucketId": "icc.common"
+    },
+    "P-Series": {
+      "type": "ICC",
+      "bucketId": "icc.professional"
+    },
+    "CSL": {
+      "type": "ICC",
+      "bucketId": "icc.csl"
+    },
+    "BDE": {
+      "type": "BDE",
+      "bucketId": "bde"
+    },
+    "MPE": {
+      "type": "MPE",
+      "bucketId": "mpe"
+    }
+  },
+  "template": [
+    {
+      "slot": "Y1S1",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA1003",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA1004",
+          "au": 4
+        },
+        {
+          "kind": "module",
+          "code": "QA1005",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA1013",
+          "au": 2
+        },
+        {
+          "kind": "module",
+          "code": "QC1001",
+          "au": 2
+        },
+        {
+          "kind": "module",
+          "code": "CC0903",
+          "au": 2
+        },
+        {
+          "kind": "module",
+          "code": "CC0915",
+          "au": 2
+        }
+      ]
+    },
+    {
+      "slot": "Y1S2",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA1006",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA1007",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA1008",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2000",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QB1812",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "CC0901",
+          "au": 2
+        }
+      ]
+    },
+    {
+      "slot": "Y2S1",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA2001",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2002",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2006",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2008",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2107",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "ML0904",
+          "au": 2
+        },
+        {
+          "kind": "module",
+          "code": "CC0907",
+          "au": 3
+        }
+      ]
+    },
+    {
+      "slot": "Y2S2",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA2103",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2005",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA2104",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "QA3102",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "CC0906",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        },
+        {
+          "kind": "csl",
+          "part": 1,
+          "au": 3
+        }
+      ]
+    },
+    {
+      "slot": "Y3S1",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA2079",
+          "au": 4
+        },
+        {
+          "kind": "module",
+          "code": "HW0988",
+          "au": 2
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-1",
+          "au": 3
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-2",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        },
+        {
+          "kind": "csl",
+          "part": 2,
+          "au": 0
+        }
+      ]
+    },
+    {
+      "slot": "Y3S2",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA3920",
+          "au": 10
+        }
+      ]
+    },
+    {
+      "slot": "Y4S1",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA4079",
+          "au": 4,
+          "part": 1
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-3",
+          "au": 3
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-4",
+          "au": 3
+        },
+        {
+          "kind": "module",
+          "code": "ML0915",
+          "au": 1
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        }
+      ]
+    },
+    {
+      "slot": "Y4S2",
+      "items": [
+        {
+          "kind": "module",
+          "code": "QA4079",
+          "au": 4,
+          "part": 2
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-5",
+          "au": 3
+        },
+        {
+          "kind": "mpe-slot",
+          "slotId": "MPE-6",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 3
+        },
+        {
+          "kind": "bde-slot",
+          "au": 2
+        }
+      ]
+    }
+  ],
+  "mpe": {
+    "slots": [
+      {
+        "id": "MPE-1",
+        "allowedLevels": [
+          3,
+          4
+        ]
+      },
+      {
+        "id": "MPE-2",
+        "allowedLevels": [
+          3,
+          4
+        ]
+      },
+      {
+        "id": "MPE-3",
+        "allowedLevels": [
+          4
+        ]
+      },
+      {
+        "id": "MPE-4",
+        "allowedLevels": [
+          4
+        ]
+      },
+      {
+        "id": "MPE-5",
+        "allowedLevels": [
+          4
+        ]
+      },
+      {
+        "id": "MPE-6",
+        "allowedLevels": [
+          4
+        ]
+      }
+    ]
+  },
+  "specialisations": [
+    {
+      "id": "ai",
+      "name": "Specialisation Alpha",
+      "moduleCodes": [
+        "QA3000",
+        "QA4000",
+        "QA4001",
+        "QA4002",
+        "QA4003",
+        "QA4061",
+        "QA4062",
+        "QA4172"
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Specialisation Bravo",
+      "moduleCodes": [
+        "QA3010",
+        "QA4010",
+        "QA4011",
+        "QA4012",
+        "QA4013",
+        "QA4014",
+        "QA4015",
+        "QA4016",
+        "QA4017",
+        "QA4063"
+      ]
+    },
+    {
+      "id": "data-science",
+      "name": "Specialisation Charlie",
+      "moduleCodes": [
+        "QA3020",
+        "QA3021",
+        "QA4000",
+        "QA4002",
+        "QA4020",
+        "QA4021",
+        "QA4022",
+        "QA4023",
+        "QA4024",
+        "QA4025"
+      ]
+    },
+    {
+      "id": "hpc",
+      "name": "Specialisation Delta",
+      "moduleCodes": [
+        "QA3050",
+        "QA4023",
+        "QA4050",
+        "QA4051",
+        "QA4052",
+        "QA4054",
+        "QA4055",
+        "QA4062",
+        "QA4064"
+      ]
+    },
+    {
+      "id": "edge",
+      "name": "Specialisation Echo",
+      "moduleCodes": [
+        "QA3050",
+        "QA3103",
+        "QA4015",
+        "QA4030",
+        "QA4031",
+        "QA4064",
+        "QA4172"
+      ]
+    }
+  ],
+  "special": {
+    "internship": {
+      "code": "QA3920",
+      "au": 10,
+      "graded": true,
+      "defaultSlot": "Y3S2",
+      "allowedTermKinds": [
+        "regular",
+        "special"
+      ],
+      "prereq": "Year 3 Standing & completed 4 semesters"
+    },
+    "fyp": {
+      "code": "QA4079",
+      "parts": [
+        {
+          "slot": "Y4S1",
+          "au": 4
+        },
+        {
+          "slot": "Y4S2",
+          "au": 4
+        }
+      ],
+      "prereq": "Year 4 Standing"
+    },
+    "csl": {
+      "totalAU": 3,
+      "parts": [
+        {
+          "part": 1,
+          "au": 3
+        },
+        {
+          "part": 2,
+          "au": 0
+        }
+      ],
+      "consecutiveRegularTerms": true
+    }
+  },
+  "notes": {
+    "curriculum": [
+      "Note 1: a made-up sentence standing in for the programme note.",
+      "Note 2: a made-up sentence about the distinction."
+    ],
+    "mpeList": [
+      "Note A: a made-up sentence standing in for the list note."
+    ]
+  },
+  "defaults": {
+    "auCapPerTerm": 24,
+    "auCapPerSpecialTerm": null,
+    "fgo": {
+      "allowances": [
+        {
+          "id": "fgo1",
+          "label": "FGO Bucket 1 (Core/MPE/ICC)",
+          "types": [
+            "Core",
+            "MPE",
+            "ICC"
+          ],
+          "capAU": 12
+        },
+        {
+          "id": "fgo2",
+          "label": "FGO Bucket 2 (BDE/General)",
+          "types": [
+            "BDE",
+            "General"
+          ],
+          "capAU": 12
+        }
+      ]
+    },
+    "mpe": {
+      "count": 6,
+      "minLevel4000": 4
+    },
+    "specialisation": {
+      "minCourses": 5,
+      "minAU": 15,
+      "maxAwarded": 2,
+      "maxGenericMPEs": 2,
+      "maxGenericMPEsPerSpecialisation": 1,
+      "maxPassFailMPEsPerSpecialisation": 2
+    },
+    "honours": {
+      "bands": [
+        {
+          "label": "Highest Distinction",
+          "minCGPA": 4.5
+        },
+        {
+          "label": "Distinction",
+          "minCGPA": 4.0
+        },
+        {
+          "label": "Merit",
+          "minCGPA": 3.5
+        },
+        {
+          "label": "Honours",
+          "minCGPA": 3.0
+        },
+        {
+          "label": "Pass",
+          "minCGPA": 2.0
+        }
+      ],
+      "highestDistinction": {
+        "minCGPA": 4.5,
+        "minFypGrade": "B+"
+      }
+    },
+    "exchange": {
+      "minCGPA": null,
+      "minYearOfStudy": null,
+      "minAUCompleted": null
+    },
+    "typeOverrides": {},
+    "backups": {
+      "keep": 10
+    },
+    "theme": null
+  }
+}

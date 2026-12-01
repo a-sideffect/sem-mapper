@@ -8,7 +8,7 @@ import {
 } from '../src/app/import/gpaMapperMigration';
 
 const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'gpa-mapper-sample.json'), 'utf8');
-const opts = { planId: 'main', programmeId: 'ce-ay2025' };
+const opts = { planId: 'main', programmeId: 'sample-ay2025' };
 
 const sem = (name: string, modules: unknown[] = [], id?: string) => ({ id: id ?? `id-${name}`, name, modules });
 const mod = (over: Record<string, unknown> = {}) => ({
@@ -78,7 +78,7 @@ describe('gpa mapper migration: happy path (realistic export)', () => {
   it('fills the rest of the plan with empty defaults', () => {
     expect(r.plan).toMatchObject({
       id: 'main',
-      programmeId: 'ce-ay2025',
+      programmeId: 'sample-ay2025',
       manualModules: [],
       bucketOverrides: {},
       specialisationOverrides: {},

@@ -25,7 +25,7 @@
       "modules": [
         { "id": "m8", "code": "QA2001", "name": "Module QA2001", "au": 3, "type": "Core", "grade": "B", "isPlanned": false },
         { "id": "m9", "code": "QA2002", "name": "Module QA2002", "au": 3, "type": "Core", "grade": "A", "isPlanned": true },
-        { "id": "m10", "code": "QA4000", "name": "Machine Learning", "au": 3, "type": "MPE", "grade": "B+", "isPlanned": true }
+        { "id": "m10", "code": "QA4000", "name": "Module QA4000", "au": 3, "type": "MPE", "grade": "B+", "isPlanned": true }
       ]
     }
   ],

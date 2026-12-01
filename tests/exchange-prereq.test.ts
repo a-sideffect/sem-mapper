@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
 import type { ExchangeInput } from '../src/domain/exchange/edit';
 
 const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-const settings = builtInProgramme.defaults;
-const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+const settings = syntheticProgramme.defaults;
+const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
 const base = { title: 'x', au: 3, type: 'Core' as const, gradingType: 'letter' as const, status: 'planned' as const };
 const ex = (termId: string, over: Partial<ExchangeInput> = {}): ExchangeInput => ({
   termId, hostCode: 'CS101', hostTitle: 'Programming', hostAU: 3, target: { kind: 'equivalent', code: 'QA1003' }, status: 'approved', ...over,

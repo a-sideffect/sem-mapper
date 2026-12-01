@@ -45,11 +45,8 @@ domain  ←  app  ←  ui
 sem-mapper/
 ├─ README.md  LICENSE
 ├─ package.json  tsconfig.json  vite.config.ts  index.html
-├─ programmes/
-│   └─ ce-ay2025/                 everything about one cohort (a new cohort is a new folder)
-│       ├─ programme.json         Programme definition (DATA): buckets, template, rule parameters
-│       ├─ catalogue.json         Built-in module catalogue (core, MPE lists, offerings, prereqs)
-│       └─ extracted-modules.md   generated table of every extracted module, for checking against the sheets
+├─ profiles/
+│   └─ ntu-ccds.json              layout profile (DATA): how a school's curriculum files are laid out (§26)
 ├─ data/                          USER DATA, git-ignored (see §6)
 │   ├─ plan.json
 │   ├─ settings.json
@@ -58,7 +55,7 @@ sem-mapper/
 ├─ docs/
 │   └─ ARCHITECTURE.md            this file
 ├─ scripts/
-│   ├─ extract-xlsx.py            stdlib extractor that produces the two JSON data files and asserts the sheets' own totals
+│   ├─ seed-audit-demo.ts         stores the synthetic programme and a demo plan, for looking at the Audit page
 │   └─ gen-golden.mjs             runs the OLD gpa mapper code (read-only) to produce golden fixtures
 ├─ src/
 │   ├─ domain/                    PURE
@@ -75,7 +72,7 @@ sem-mapper/
 │   │   ├─ json-file/             JsonFileRepository (server only)
 │   │   ├─ http/                  HttpRepository (browser only)
 │   │   ├─ memory/                MemoryRepository (tests)
-│   │   └─ builtin/               ce2025.ts: loads programmes/ce-ay2025/ JSON as typed data
+│   │   └─ builtin/               profiles.ts: loads the layout profile (v1's ce2025.ts went in Phase 5c, §29)
 │   ├─ server/                    index.ts (node:http, Vite middleware in dev, static dist in prod), api.ts (/api/docs routes + guards)
 │   └─ ui/                        main.tsx, App.tsx, features/, components/, theme/
 └─ tests/                         *.test.ts (Vitest); helpers/, fixtures/, golden fixtures in tests/golden/ (Phase 2)
@@ -165,7 +162,7 @@ interface CatalogueSource {
 }
 ```
 
-`CompositeCatalogueSource` merges sources in priority order: the FIRST source wins on a duplicate code, so list manual entries before built-in. Today: a `StaticCatalogueSource` over `programmes/<id>/catalogue.json` (via `infra/builtin`) and `ManualCatalogueSource` (reads `plan.manualModules` on every load). Later: `XlsxCatalogueSource`. See §7.
+`CompositeCatalogueSource` merges sources in priority order: the FIRST source wins on a duplicate code, so list manual entries before built-in. Today: a `StaticCatalogueSource` over the active programme's modules (a stored programme version, §23) and `ManualCatalogueSource` (reads `plan.manualModules` on every load). Later: `XlsxCatalogueSource`. See §7.
 
 ### 3.4 Programme schema (`programmes/<id>/programme.json`, type in `domain/model`)
 
@@ -548,7 +545,7 @@ v2 (`../sem-mapper-build-prompt.md`) replaces the built-in CE AY2025 data with p
 | 0 Plan and scaffold | Done (v1) | Node + Vite + React + TS, JSON repository, git. ARCHITECTURE needs the v2 interfaces (RequirementTemplate, import stages, layout profile, versions). |
 | 1 Domain model | Partial | Plan, module, settings and prereq parser/evaluator exist. Missing: cohort + version history on Programme, slots as first-class, requirement templates and registry (rules currently read fixed CE parameters from `programmes/ce-ay2025/programme.json`). |
 | 2 Port gpa mapper | Done (v1) | Golden tests against the old app; retakes follow the NTU rule (section 14). |
-| 3 Import: Extract | Not started | Curriculum data comes from `scripts/extract-xlsx.py` at dev time. No in-app xlsx reader, no position-based PDF table rebuild (pdf.js is used for transcripts only). |
+| 3 Import: Extract | Not started | Curriculum data came from a v1 dev-time script (removed in Phase 5c). No in-app xlsx reader, no position-based PDF table rebuild (pdf.js is used for transcripts only). |
 | 4 Import: Classify/Map/Normalise/Validate | Not started | No layout profile, type-name table, alternative-path ("135 / 136") handling or total checks. |
 | 5 Settings + import UI | Not started | 9 top-level tabs (Planner, Audit, Graduation, Scenarios, Summary, Tracker, Import, Catalogue, Settings), not grouped. No onboarding wizard, review screen, changes screen, versions, cohort check or setup export. |
 | 6 Planner | Done (v1) | Needs rewiring to read slots and modules from the active imported programme. |
@@ -662,3 +659,15 @@ This is the UI half of Phase 5, plus the service and domain code for editing. Sw
 **Wording.** The changes screen words a changed requirement with its template's description ("At least 65 AU in core" to "At least 68 AU in core"), not as raw settings.
 
 **Not in 5b** (listed in the report): no builder for a recommended schedule or slots by hand (a hand-made programme has none), restoring a backup from the Data section, and choosing which stored programme the plan uses (the plan's programme wins).
+
+---
+
+## 29. v2 Phase 5c: no programme ships with the app (not yet committed)
+
+**The built-in CE AY2025 data is gone.** `programmes/ce-ay2025/` is deleted from the repository and git-ignored (a local copy is kept in the git-ignored `fixtures-local/ce-ay2025/` for the local tests), and `infra/builtin/ce2025.ts` is removed. The app has no programme until the student imports one (§25, §27, §28): `ProgrammeService.resolveActive` returns "none", or "plan-programme-missing" when a saved plan belongs to a programme that is not stored (the plan is untouched). `bootstrapProgramme()` no longer takes a fallback, the development-only `?no-builtin` switch is gone, and `ActiveProgramme.revision` is always a number. The server's backup count is a constant (10).
+
+**A saved v1 plan picks up where it left off.** The plan's `programmeId` is `ce-ay2025`; importing the same curriculum files makes the programme with that id, so the plan resolves to it with no change to the saved data.
+
+**Tests use a synthetic programme.** `tests/helpers/syntheticProgramme.ts` (data in `tests/helpers/synthetic/`) is the same structure a real programme has (buckets, recommended schedule, MPE places, five specialisation lists, internship, a two-part final project, CSL) with invented codes (prefixes `QA`, `QB`, `QC`), titles, specialisation names and notes. The prefixes `CC`, `ML` and `HW` are kept because the transcript importer treats them as ICC (`ICC_PREFIXES`); their digits are invented. `tests/synthetic-programme.test.ts` checks the synthetic data is itself consistent. The real programme's checks (the totals, the student's requirement table, parity with v1, the older PDF's changes) live in the git-ignored `tests-local/`, which reads `fixtures-local/`. The golden files were regenerated from `scripts/gen-golden.mjs` (which reads, never changes, the old gpa mapper) after its inputs were rewritten to the synthetic codes.
+
+**Seed script.** `scripts/seed-audit-demo.ts` now stores the synthetic programme and a plan on it, for looking at the Audit page.

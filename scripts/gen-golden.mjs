@@ -92,9 +92,9 @@ function randomDataset(rand, retakeSafe) {
     const n = Math.floor(rand() * 8);
     const modules = [];
     for (let i = 0; i < n; i++) {
-      let code = `SC${1000 + Math.floor(rand() * 3000)}`;
+      let code = `QA${1000 + Math.floor(rand() * 3000)}`;
       if (retakeSafe && pool.length && rand() < 0.2) code = pool[Math.floor(rand() * pool.length)];
-      else while (pool.includes(code)) code = `SC${1000 + Math.floor(rand() * 3000)}`; // unique unless deliberately reused
+      else while (pool.includes(code)) code = `QA${1000 + Math.floor(rand() * 3000)}`; // unique unless deliberately reused
       const type = TYPES[Math.floor(rand() * TYPES.length)];
       const au = AUS[Math.floor(rand() * AUS.length)];
       const grade = ALL[Math.floor(rand() * ALL.length)];
@@ -230,12 +230,12 @@ QA1007 MODULE QA1007 3.0 B+ 4.00
 CC0915 MODULE CC0915 2.0 CU
 QC1001 MODULE QC1001 2.0 EX`,
   'wrapped titles, data before and after the continuation': `Year 1 Semester 1
-QA1003 INTRODUCTION TO COMPUTATIONAL THINKING
-& PROGRAMMING 3.0 A 5.00
-QA1005 DIGITAL 3.0 B 3.50
-LOGIC
-CC0901 INQUIRY & COMMUNICATION IN AN
-INTERDISCIPLINARY WORLD
+QA1003 SAMPLE TITLE FOR THE FIRST
+MODULE & PROGRAMMING 3.0 A 5.00
+QA1005 SAMPLE 3.0 B 3.50
+TITLE
+CC0901 ANOTHER SAMPLE TITLE FOR AN
+INTERDISCIPLINARY MODULE
 2.0 A- 4.50`,
   'no semester header, code not at line start': `1 QA1003 Intro to Programming 3 A 5.00
 2 QA1004 Linear Algebra 4 B+ 4.00

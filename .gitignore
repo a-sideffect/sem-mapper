@@ -38,3 +38,6 @@ desktop.ini
 # Real curriculum files and local-only tests (never committed)
 fixtures-local/
 tests-local/
+
+# Real programme data (the CE v1 files). The repository holds only the synthetic programme used by the tests.
+programmes/ce-ay2025/

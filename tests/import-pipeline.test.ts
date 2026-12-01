@@ -39,12 +39,12 @@ describe('numbers, markers and text', () => {
     expect(normaliseText(' Core​  Skills \t')).toBe('Core Skills');
     expect(normaliseText('“Specialisation”')).toBe('"Specialisation"');
     expect(normaliseText('QA1003 – Intro')).toBe('QA1003 - Intro');
-    expect(slugify('High-Performance Computing (HPC)')).toBe('high-performance-computing-hpc');
+    expect(slugify('Specialisation Delta (SD)')).toBe('specialisation-delta-sd');
   });
 
   it('tidies capitals in headings but keeps abbreviations', () => {
-    expect(titleCaseKeepingAbbreviations('MODULE QA3000')).toBe('Module QA3000');
-    expect(titleCaseKeepingAbbreviations('HIGH-PERFORMANCE COMPUTING (HPC)')).toBe('High-Performance Computing (HPC)');
+    expect(titleCaseKeepingAbbreviations('SPECIALISATION ALPHA')).toBe('Specialisation Alpha');
+    expect(titleCaseKeepingAbbreviations('SPECIALISATION DELTA (SD)')).toBe('Specialisation Delta (SD)');
     expect(titleCaseKeepingAbbreviations('OTHER MPEs')).toBe('Other MPEs');
   });
 

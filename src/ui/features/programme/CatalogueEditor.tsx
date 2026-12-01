@@ -29,7 +29,6 @@ const blank = (): ModuleDef => ({
  */
 export function CatalogueEditor() {
   const active = activeProgramme();
-  const stored = active.revision !== null;
   const [draft, setDraft] = useState<ModuleDef[]>(() => active.modules.map((m) => ({ ...m, offering: { ...m.offering }, prereq: { ...m.prereq } })));
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<{ index: number | null; m: ModuleDef } | null>(null);
@@ -61,10 +60,6 @@ export function CatalogueEditor() {
     } catch (e) {
       setError(message(e));
     }
-  }
-
-  if (!stored) {
-    return <div className="alert alert-warn">The programme in use ships with the app and is not stored, so its catalogue cannot be edited here. Import your curriculum files first (Settings → Programme).</div>;
   }
 
   const set = (patch: Partial<ModuleDef>) => setEditing((e) => (e ? { ...e, m: { ...e.m, ...patch } } : e));

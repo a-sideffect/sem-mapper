@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -19,20 +19,20 @@ const done = (code: string, grade: Grade, over: Partial<PlanModule> = {}) => mod
 const term = (slot: NonNullable<Term['slot']>, ...modules: PlanModule[]): Term => ({
   id: `t-${slot}`, kind: 'regular', slot, label: slot, mode: 'normal', overloadApproved: false, overloadCap: null, modules,
 });
-const planOf = (terms: Term[], over: Partial<Plan> = {}): Plan => ({ ...emptyPlan('main', 'ce-ay2025'), terms, ...over });
+const planOf = (terms: Term[], over: Partial<Plan> = {}): Plan => ({ ...emptyPlan('main', 'sample-ay2025'), terms, ...over });
 
 const catalogue = new Map<string, ModuleDef>();
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 async function load() {
-  if (catalogue.size === 0) for (const m of await builtInCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
+  if (catalogue.size === 0) for (const m of await syntheticCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
 }
 const audit = async (plan: Plan) => {
   await load();
-  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: builtInProgramme, settings });
+  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: syntheticProgramme, settings });
 };
 const assign = async (terms: Term[], bucketOverrides: Record<string, string> = {}) => {
   await load();
-  return assignBuckets({ terms: orderTerms(terms), catalogue, programme: builtInProgramme, bucketOverrides });
+  return assignBuckets({ terms: orderTerms(terms), catalogue, programme: syntheticProgramme, bucketOverrides });
 };
 const bucketOf = (a: Awaited<ReturnType<typeof assign>>, id: string) => a.modules.find((m) => m.moduleId === id);
 const mpe = (code: string, over: Partial<PlanModule> = {}) => mod(code, { type: 'MPE', ...over });
@@ -88,7 +88,7 @@ describe('assigning buckets', () => {
   });
 
   it('lists the programme\'s leaf buckets', () => {
-    expect(leafBucketIds(builtInProgramme.buckets)).toEqual(['core', 'mpe', 'icc.common', 'icc.professional', 'icc.csl', 'bde']);
+    expect(leafBucketIds(syntheticProgramme.buckets)).toEqual(['core', 'mpe', 'icc.common', 'icc.professional', 'icc.csl', 'bde']);
   });
 });
 
@@ -172,7 +172,7 @@ describe('MPE slots, the level rule and spilling into BDE', () => {
 
 describe('degree audit: minimums, surplus and ICC', () => {
   async function templatePlan(): Promise<Plan> {
-    const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
+    const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
     return (await s.planner.applyTemplate(null)).saved.plan;
   }
 
@@ -185,7 +185,7 @@ describe('degree audit: minimums, surplus and ICC', () => {
       ['bde', 20, 20, 0],
     ]);
     expect(a.buckets[2]?.children?.map((c) => [c.id, c.planned])).toEqual([['icc.common', 14], ['icc.professional', 16], ['icc.csl', 3]]);
-    expect(a.totalPlanned).toBe(136);
+    expect(a.totalPlanned).toBe(syntheticProgramme.totalAU);
     expect(a.unmet.filter((u) => u.hard)).toEqual([]);
     expect(a.totalEarned).toBe(0);
   });
@@ -209,7 +209,7 @@ describe('degree audit: minimums, surplus and ICC', () => {
     expect(bde.shortfall).toBe(0);
     expect(a.totalPlanned).toBe(141);
     expect(a.unmet.filter((u) => u.hard || u.bucketId === 'bde')).toEqual([]);
-    const results = createDefaultRegistry().run(createRuleContext({ plan: bigger, programme: builtInProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
+    const results = createDefaultRegistry().run(createRuleContext({ plan: bigger, programme: syntheticProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
     expect(results.filter((r) => r.severity === 'fail')).toEqual([]);
     expect(results.find((r) => r.ruleId === 'bucket-minimums')?.severity).toBe('pass');
   });
@@ -227,7 +227,7 @@ describe('degree audit: minimums, surplus and ICC', () => {
     const b = await audit(richer);
     expect(b.buckets[0]?.planned).toBe(85);
     expect(b.unmet.filter((u) => u.hard)).toHaveLength(1);
-    const results = createDefaultRegistry().run(createRuleContext({ plan: richer, programme: builtInProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
+    const results = createDefaultRegistry().run(createRuleContext({ plan: richer, programme: syntheticProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
     const fails = results.filter((r) => r.severity === 'fail');
     expect(fails).toHaveLength(1);
     expect(fails[0]).toMatchObject({ ruleId: 'bucket-minimums' });
@@ -258,7 +258,7 @@ describe('degree audit: minimums, surplus and ICC', () => {
   });
 
   it('audit rules do not appear among the planning results', async () => {
-    const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
+    const s = composeServices({ repo: new MemoryRepository({ now: () => 'x' }), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock: { now: () => 'x' }, ids: new CounterIdGenerator() });
     const planning = await s.planner.report(planOf([]), settings);
     expect(planning.results.filter((r) => ['bucket-minimums', 'mpe-slots', 'audit-suggestions', 'specialisation-pins', 'specialisation-targets', 'exchange-limits', 'honours-standing', 'requirement-checks'].includes(r.ruleId))).toEqual([]);
     const report = await s.audit.audit(planOf([]), settings);
@@ -389,7 +389,7 @@ describe('specialisations in the degree audit', () => {
     const bad = await audit(planOf([term('Y3S1', shared)], { specialisationOverrides: { [shared.id]: 'hpc' } }));
     expect(bad.invalidPins).toEqual([{ moduleId: shared.id, code: 'QA4000', specId: 'hpc' }]);
     expect(bad.specs.find((s) => s.id === 'ai')?.standing.count).toBe(1); // the pin is ignored
-    const results = createDefaultRegistry().run(createRuleContext({ plan: planOf([term('Y3S1', shared)], { specialisationOverrides: { [shared.id]: 'hpc' } }), programme: builtInProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
+    const results = createDefaultRegistry().run(createRuleContext({ plan: planOf([term('Y3S1', shared)], { specialisationOverrides: { [shared.id]: 'hpc' } }), programme: syntheticProgramme, settings, catalogue: [...catalogue.values()] }), 'audit');
     expect(results.find((r) => r.ruleId === 'specialisation-pins')).toMatchObject({ severity: 'warn' });
   });
 
@@ -410,7 +410,7 @@ describe('specialisations in the degree audit', () => {
 
 describe('overrides through the service', () => {
   const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-  const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+  const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
   const base = { title: 'x', au: 3, type: 'MPE' as const, gradingType: 'letter' as const, status: 'planned' as const };
 
   it('saves a bucket choice and a pin, and clears them again', async () => {
@@ -422,7 +422,7 @@ describe('overrides through the service', () => {
     expect(cur.plan.bucketOverrides).toEqual({ [id]: 'bde' });
     cur = await s.audit.setSpecialisation(cur, id, 'data-science');
     expect(cur.plan.specialisationOverrides).toEqual({ [id]: 'data-science' });
-    const report = await s.audit.audit(cur.plan, builtInProgramme.defaults);
+    const report = await s.audit.audit(cur.plan, syntheticProgramme.defaults);
     expect(report.audit.assignment.modules[0]).toMatchObject({ bucketId: 'bde', overridden: true });
     cur = await s.audit.setBucket(cur, id, null);
     cur = await s.audit.setSpecialisation(cur, id, null);

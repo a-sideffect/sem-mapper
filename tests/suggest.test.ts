@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -8,14 +8,14 @@ import { offeredIn, semesterOfSlot } from '../src/domain/plan/offering';
 import type { ModuleDef, Plan, Settings } from '../src/domain/model';
 
 const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 const setup = () => {
   const repo = new MemoryRepository(clock);
-  return { repo, s: composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() }) };
+  return { repo, s: composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() }) };
 };
 const catalogue = new Map<string, ModuleDef>();
 async function defs() {
-  if (catalogue.size === 0) for (const m of await builtInCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
+  if (catalogue.size === 0) for (const m of await syntheticCatalogueSource().load()) catalogue.set(m.code.toUpperCase(), m);
   return catalogue;
 }
 const slotOf = (p: Plan, id: string) => p.terms.find((t) => t.id === id)?.slot;
@@ -75,7 +75,7 @@ describe('suggestions for the recommended schedule: its six empty MPE places', (
     const map = await defs();
     const onList = r.suggestions.filter((x) => map.get(x.code)!.specialisations.includes('security')).length;
     expect(onList).toBeGreaterThanOrEqual(4);
-    expect(r.suggestions.find((x) => map.get(x.code)!.specialisations.includes('security'))?.reasons.join(' ')).toMatch(/Security, which you are aiming for/);
+    expect(r.suggestions.find((x) => map.get(x.code)!.specialisations.includes('security'))?.reasons.join(' ')).toMatch(/Specialisation Bravo, which you are aiming for/);
   });
 
   it('finding suggestions changes nothing; the plan only changes when the student applies some', async () => {

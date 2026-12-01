@@ -90,7 +90,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
 
       <section className="card">
         <h1 className="sheet-title">{plan.plan.name}</h1>
-        <p className="hint">NTU {builtInName()} · summary as of {today}</p>
+        <p className="hint">NTU {programmeName()} · summary as of {today}</p>
         <div className={`alert ${check.ready ? 'alert-ok' : 'alert-bad'}`} style={{ marginTop: 10 }}>
           {check.ready ? '✓ The plan meets every requirement.' : `✗ ${check.counts.fail} requirement${check.counts.fail === 1 ? '' : 's'} not met.`} {check.counts.warn} warning{check.counts.warn === 1 ? '' : 's'}.
           {' '}{au(a.totalPlanned)} AU planned ({au(a.totalEarned)} earned) against a minimum of {a.totalRequired}.
@@ -171,6 +171,6 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
   );
 }
 
-function builtInName(): string {
+function programmeName(): string {
   return `${programme.name} ${programme.cohort}`;
 }

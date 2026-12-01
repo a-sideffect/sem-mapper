@@ -56,7 +56,7 @@ export function composeServices(deps: ServiceDeps): Services {
     plans,
     settings,
     gpa: new GpaService(plans),
-    planner: new PlannerService({ plans, settings, programme: deps.programme, builtIn: deps.catalogue, catalogue, ids: deps.ids }),
+    planner: new PlannerService({ plans, settings, programme: deps.programme, programmeModules: deps.catalogue, catalogue, ids: deps.ids }),
     prereqs: new PrereqService(catalogue),
     audit,
     graduation,

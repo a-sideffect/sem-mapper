@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -16,13 +16,13 @@ import { createDefaultRegistry } from '../src/domain/rules/registrations';
 import type { Grade, ModuleDef, Plan, PlanModule, Settings, Term } from '../src/domain/model';
 
 const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-const services = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+const services = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
 const catalogueList: ModuleDef[] = [];
 const catalogue = new Map<string, ModuleDef>();
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 async function init() {
   if (catalogueList.length === 0) {
-    catalogueList.push(...(await builtInCatalogueSource().load()));
+    catalogueList.push(...(await syntheticCatalogueSource().load()));
     catalogueList.forEach((m) => catalogue.set(m.code.toUpperCase(), m));
   }
 }
@@ -30,7 +30,7 @@ const ids = () => { const g = new CounterIdGenerator(); return (p: string) => g.
 const tpl = async (): Promise<Plan> => (await services().planner.applyTemplate(null)).saved.plan;
 const run = async (plan: Plan, ruleId: string, s: Settings = settings) => {
   await init();
-  return createDefaultRegistry().run(createRuleContext({ plan, programme: builtInProgramme, settings: s, catalogue: catalogueList })).filter((r) => r.ruleId === ruleId);
+  return createDefaultRegistry().run(createRuleContext({ plan, programme: syntheticProgramme, settings: s, catalogue: catalogueList })).filter((r) => r.ruleId === ruleId);
 };
 const slot = (p: Plan, s: string) => p.terms.find((t) => t.slot === s) as Term;
 const mod = (code: string, over: Partial<PlanModule> = {}): PlanModule => ({ id: `s-${code}-${Math.random().toString(36).slice(2, 7)}`, code, title: code, au: 3, type: 'MPE', gradingType: 'letter', status: 'planned', ...over });
@@ -44,7 +44,7 @@ const withEx = (p: Plan, inputs: ExchangeInput[]): Plan => {
 };
 const audit = async (plan: Plan) => {
   await init();
-  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: builtInProgramme, settings });
+  return buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: syntheticProgramme, settings });
 };
 const severities = (r: { severity: string }[]) => r.map((x) => x.severity);
 
@@ -232,7 +232,7 @@ describe('specialisation limits on exchange courses', () => {
     const five = ['QA4000', 'QA4001', 'QA4002', 'QA4003', 'QA4061'];
     const p = withEx(p0, five.map((code) => ex(t, { hostCode: code, target: { kind: 'equivalent', code } })));
     await init();
-    const free = buildDegreeAudit({ plan: p, terms: orderTerms(p.terms), catalogue, programme: builtInProgramme, settings: { ...settings, requirementOverrides: { specialisations: { maxPassFailPerList: 99 } } } });
+    const free = buildDegreeAudit({ plan: p, terms: orderTerms(p.terms), catalogue, programme: syntheticProgramme, settings: { ...settings, requirementOverrides: { specialisations: { maxPassFailPerList: 99 } } } });
     expect(free.specs.find((s) => s.id === 'ai')?.achievable).toBe(true);
     const limited = await audit(p); // default: at most 2 pass/fail MPEs per specialisation
     expect(limited.specs.find((s) => s.id === 'ai')?.achievable).toBe(false);
@@ -299,7 +299,7 @@ describe('rule: CSL', () => {
       'CSL part 2 should be 0 AU (all 3 AU count in part 1 and part 2 is 0 AU), but it is 3.',
     ]);
     // a schedule filled in under the Part 1 setting puts the AU in part 1 and passes
-    const built = fillFromTemplate(emptyPlan('main', builtInProgramme.id), builtInProgramme, catalogue, {}, ids(), part1).plan;
+    const built = fillFromTemplate(emptyPlan('main', syntheticProgramme.id), syntheticProgramme, catalogue, {}, ids(), part1).plan;
     expect(cslOf(built).map((c) => [c.m.part, c.m.au])).toEqual([[1, 3], [2, 0]]);
     expect(severities(await run(built, 'csl-parts', part1))).toEqual(['pass']);
   });
@@ -339,7 +339,7 @@ describe('rule: CSL', () => {
   });
 
   it('is quiet until CSL is planned at all', async () => {
-    expect(severities(await run(emptyPlan('main', 'ce-ay2025'), 'csl-parts'))).toEqual(['pass']);
+    expect(severities(await run(emptyPlan('main', 'sample-ay2025'), 'csl-parts'))).toEqual(['pass']);
   });
 });
 
@@ -411,8 +411,8 @@ describe('rule: exchange', () => {
     const r = await run(pins, 'exchange-limits');
     expect(r.map((x) => x.message)).toEqual([
       '3 generic MPEs are planned, but at most 2 can count toward a specialisation.',
-      '3 pass/fail exchange MPEs are pinned to Module QA3000, but at most 2 can count toward one specialisation.',
-      '3 generic MPEs are pinned to Module QA3000, but at most 1 can count toward one specialisation.',
+      '3 pass/fail exchange MPEs are pinned to Specialisation Alpha, but at most 2 can count toward one specialisation.',
+      '3 generic MPEs are pinned to Specialisation Alpha, but at most 1 can count toward one specialisation.',
     ]);
     expect(severities(await run(p0, 'exchange-limits'))).toEqual(['pass']);
   });

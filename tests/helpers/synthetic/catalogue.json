@@ -1,0 +1,1538 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-ay2025",
+  "source": {
+    "files": [
+      "SAMPLE_CURRICULUM.xlsx",
+      "SAMPLE_LISTS.xlsx"
+    ],
+    "lastUpdated": "01 Jan 2026"
+  },
+  "modules": [
+    {
+      "code": "QA1003",
+      "title": "Module QA1003",
+      "au": 3,
+      "type": "ICC",
+      "bucketId": "icc.professional",
+      "sheetType": "P-Series",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1004",
+      "title": "Module QA1004",
+      "au": 4,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1003 (co-req)"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1005",
+      "title": "Module QA1005",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1013",
+      "title": "Module QA1013",
+      "au": 2,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QC1001",
+      "title": "Module QC1001",
+      "au": 2,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "CC0903",
+      "title": "Module CC0903",
+      "au": 2,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "CC0915",
+      "title": "Module CC0915",
+      "au": 2,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1006",
+      "title": "Module QA1006",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1005 (co-req)"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1007",
+      "title": "Module QA1007",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1003"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA1008",
+      "title": "Module QA1008",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1003"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2000",
+      "title": "Module QA2000",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QB1812",
+      "title": "Module QB1812",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 1,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "CC0901",
+      "title": "Module CC0901",
+      "au": 2,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2001",
+      "title": "Module QA2001",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1007 & QB1812"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2002",
+      "title": "Module QA2002",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1003 OR QA1007"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2006",
+      "title": "Module QA2006",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA2002 (co-req)"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2008",
+      "title": "Module QA2008",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA2000 & QA1004"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2107",
+      "title": "Module QA2107",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1006"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "ML0904",
+      "title": "Module ML0904",
+      "au": 2,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "CC0907",
+      "title": "Module CC0907",
+      "au": 3,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2103",
+      "title": "Module QA2103",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1005"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2005",
+      "title": "Module QA2005",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1006 & QA1007"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2104",
+      "title": "Module QA2104",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA1006"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA3102",
+      "title": "Module QA3102",
+      "au": 3,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA1004"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "CC0906",
+      "title": "Module CC0906",
+      "au": 3,
+      "type": "ICC",
+      "bucketId": "icc.common",
+      "sheetType": "C-Core",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA2079",
+      "title": "Module QA2079",
+      "au": 4,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 2,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "QA2001 & QA2006"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "HW0988",
+      "title": "Module HW0988",
+      "au": 2,
+      "type": "ICC",
+      "bucketId": "icc.professional",
+      "sheetType": "P-Series",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "CC0901 & Year 3 standing"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA3920",
+      "title": "Module QA3920",
+      "au": 10,
+      "type": "ICC",
+      "bucketId": "icc.professional",
+      "sheetType": "P-Series",
+      "level": 3,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "Year 3 Standing & completed 4 semesters"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA4079",
+      "title": "Module QA4079",
+      "au": 8,
+      "type": "Core",
+      "bucketId": "core",
+      "sheetType": "Core",
+      "level": 4,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": "Year 4 Standing"
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum",
+      "parts": 2
+    },
+    {
+      "code": "ML0915",
+      "title": "Module ML0915",
+      "au": 1,
+      "type": "ICC",
+      "bucketId": "icc.professional",
+      "sheetType": "P-Series",
+      "level": 0,
+      "offering": {
+        "s1": "unknown",
+        "s2": "unknown"
+      },
+      "prereq": {
+        "raw": ""
+      },
+      "mpeList": false,
+      "specialisations": [],
+      "source": "ce-curriculum"
+    },
+    {
+      "code": "QA3000",
+      "title": "Module QA3000",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "(QA1007 & QA2000) or (QA1007 &QB2500)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4000",
+      "title": "Module QA4000",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "(QA1004 & QA1007 & QA2000) or (QA1007 & QB2500)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai",
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4001",
+      "title": "Module QA4001",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "(QA1004 & QA1007) or (QB2802 & QA1007)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4002",
+      "title": "Module QA4002",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001 or QB1403"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai",
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4003",
+      "title": "Module QA4003",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "(QA1007 & QA2000) or (QA1007 & QB2500)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4061",
+      "title": "Module QA4061",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "Year 3 Standing"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4062",
+      "title": "Module QA4062",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA4001 & QA4002"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai",
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4172",
+      "title": "Module QA4172",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2107"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "ai",
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3010",
+      "title": "Module QA3010",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2005"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4010",
+      "title": "Module QA4010",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2000 or QB2500"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4011",
+      "title": "Module QA4011",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2006"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4012",
+      "title": "Module QA4012",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2002 & QA2005"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4013",
+      "title": "Module QA4013",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2005 & QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4014",
+      "title": "Module QA4014",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA1006 & QA2005"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4015",
+      "title": "Module QA4015",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA1006"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security",
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4016",
+      "title": "Module QA4016",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "Year 3 Standing"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4017",
+      "title": "Module QA4017",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2000 & QA2001"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4063",
+      "title": "Module QA4063",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2005 & QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "security"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3020",
+      "title": "Module QA3020",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2207"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3021",
+      "title": "Module QA3021",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA1003"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4020",
+      "title": "Module QA4020",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001 or QB1403"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4021",
+      "title": "Module QA4021",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2001 or QB1403"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4022",
+      "title": "Module QA4022",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001 or QB1403"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4023",
+      "title": "Module QA4023",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2207"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science",
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4024",
+      "title": "Module QA4024",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "(QA1003 & QB2500) or (QA1003 & QA2000)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4025",
+      "title": "Module QA4025",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2006"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "data-science"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3050",
+      "title": "Module QA3050",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA1006"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc",
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4050",
+      "title": "Module QA4050",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4051",
+      "title": "Module QA4051",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2005 & QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4052",
+      "title": "Module QA4052",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA1004 or QB2802"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4054",
+      "title": "Module QA4054",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA1007 & QA2000"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4055",
+      "title": "Module QA4055",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "(QA1003, QA1004 & QA2000) or (QA1003, QA2000 & QB2802) or (QA1003, QA1004 & QB2500)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4064",
+      "title": "Module QA4064",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2001 & QA2005"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "hpc",
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3103",
+      "title": "Module QA3103",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "TBC (Pending Approval)"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4030",
+      "title": "Module QA4030",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4031",
+      "title": "Module QA4031",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "yes"
+      },
+      "prereq": {
+        "raw": "QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [
+        "edge"
+      ],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3030",
+      "title": "Module QA3030",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2008"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3040",
+      "title": "Module QA3040",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2006"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3060",
+      "title": "Module QA3060",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "Year 2 Standing"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3061",
+      "title": "Module QA3061",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "Year 3 Standing"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3270",
+      "title": "Module QA3270",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001 or QA2301 or (QB1403 & QB1812)"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA3271",
+      "title": "Module QA3271",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 3,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2203 & QB1812 or QA2203 &QA1124 or QA1124 & QB4302 or QB1812 & QB4302"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4040",
+      "title": "Module QA4040",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4053",
+      "title": "Module QA4053",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "yes",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA1007 & QA2001"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4060",
+      "title": "Module QA4060",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "Year 3 Standing"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    },
+    {
+      "code": "QA4242",
+      "title": "Module QA4242",
+      "au": 3,
+      "type": "MPE",
+      "bucketId": "mpe",
+      "sheetType": null,
+      "level": 4,
+      "offering": {
+        "s1": "no",
+        "s2": "no"
+      },
+      "prereq": {
+        "raw": "QA2001 & QA2006"
+      },
+      "mpeList": true,
+      "specialisations": [],
+      "source": "mpe-list"
+    }
+  ]
+}

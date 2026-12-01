@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -11,10 +11,10 @@ import type { Plan, PlanModule } from '../src/domain/model';
 
 let tick = 0;
 const clock = { now: () => `2026-03-04T05:06:${String(++tick % 60).padStart(2, '0')}.000Z` };
-const settings = builtInProgramme.defaults;
+const settings = syntheticProgramme.defaults;
 function setup() {
   const repo = new MemoryRepository(clock);
-  const services = composeServices({ repo, catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
+  const services = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
   return { repo, s: services };
 }
 const tpl = async (s: ReturnType<typeof setup>['s']) => (await s.planner.applyTemplate(null)).saved;
@@ -53,7 +53,7 @@ describe('saving, duplicating, renaming and deleting scenarios', () => {
     let cur = await tpl(s);
     const info = await s.scenarios.saveAs('  Plan A ', cur.plan, 'main');
     expect(info).toMatchObject({ name: 'Plan A', basedOn: 'main', terms: 8 });
-    expect(info.plannedAU).toBe(136);
+    expect(info.plannedAU).toBe(syntheticProgramme.totalAU);
     expect(info.graduation?.slot).toBe('Y4S2');
     cur = await s.planner.removeTerm(cur, slot(cur.plan, 'Y4S2').id);
     const saved = await s.scenarios.get(info.id);
@@ -155,7 +155,7 @@ describe('comparing scenarios side by side', () => {
       settings,
     );
     const [base, a, b] = cols as [(typeof cols)[0], (typeof cols)[0], (typeof cols)[0]];
-    expect(base).toMatchObject({ label: 'Working plan', totalPlanned: 136, hardShortfalls: 0 });
+    expect(base).toMatchObject({ label: 'Working plan', totalPlanned: syntheticProgramme.totalAU, hardShortfalls: 0 });
     expect(base.graduation).toMatchObject({ slot: 'Y4S2', delayed: false });
     expect(base.check.ready).toBe(true);
     expect(base.buckets.map((x) => [x.id, x.depth, x.planned, x.required])).toEqual([

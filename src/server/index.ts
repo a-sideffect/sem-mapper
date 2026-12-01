@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { JsonFileRepository } from '../infra/json-file/JsonFileRepository';
 import { createApiHandler } from './api';
-import { builtInProgramme } from '../infra/builtin/ce2025';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const distDir = path.join(root, 'dist');
@@ -13,6 +12,8 @@ const dataDir = process.env.SEM_MAPPER_DATA_DIR ?? path.join(root, 'data');
 const port = Number(process.env.PORT ?? 5180);
 const host = '127.0.0.1'; // localhost only: never exposed on the network
 const isDev = process.argv.includes('--dev');
+/** Rolling backups kept per document (the stored settings default is the same). */
+const BACKUPS_KEPT = 10;
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -44,7 +45,7 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void 
 async function main(): Promise<void> {
   const repo = new JsonFileRepository(dataDir, {
     clock: { now: () => new Date().toISOString() },
-    keepBackups: builtInProgramme.defaults.backups.keep,
+    keepBackups: BACKUPS_KEPT,
   });
   const api = createApiHandler({
     repo,

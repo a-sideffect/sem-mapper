@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalogueSource, builtInProgramme } from '../src/infra/builtin/ce2025';
+import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { composeServices } from '../src/app/services/compose';
@@ -10,14 +10,14 @@ import type { Plan } from '../src/domain/model';
 
 /** The optimizer, summary and estimator must cope with whatever is in the plan: nothing, only plans, placeholders, a mix. */
 const clock = { now: () => '2026-03-04T05:06:07.000Z' };
-const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: builtInCatalogueSource(), programme: builtInProgramme, clock, ids: new CounterIdGenerator() });
-const settings = builtInProgramme.defaults;
+const setup = () => composeServices({ repo: new MemoryRepository(clock), catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock, ids: new CounterIdGenerator() });
+const settings = syntheticProgramme.defaults;
 const input = (over: Partial<ModuleInput> = {}): ModuleInput => ({ code: 'QA1007', title: 'x', au: 3, type: 'Core', gradingType: 'letter', status: 'planned', ...over });
 
 describe('GPA tools with whatever is in the plan', () => {
   it('an empty plan: no error, nothing to optimize', () => {
     const { gpa } = setup();
-    const plan = emptyPlan('main', builtInProgramme.id);
+    const plan = emptyPlan('main', syntheticProgramme.id);
     expect(() => gpa.optimize(plan, settings)).not.toThrow();
     const opt = gpa.optimize(plan, settings);
     expect(opt.currentCGPA).toBeNull();
@@ -80,9 +80,9 @@ describe('GPA tools with whatever is in the plan', () => {
   it('estimator and what-if cope with no graded modules at all', async () => {
     const { planner, gpa } = setup();
     const { saved } = await planner.applyTemplate(null);
-    const plan: Plan = { ...saved.plan, gpa: { targetCGPA: 4, remainingAU: 136 } };
-    expect(() => gpa.estimate(plan, 4, 136)).not.toThrow();
-    expect(gpa.estimate(plan, 4, 136).required).toBe(4);
+    const plan: Plan = { ...saved.plan, gpa: { targetCGPA: 4, remainingAU: syntheticProgramme.totalAU } };
+    expect(() => gpa.estimate(plan, 4, syntheticProgramme.totalAU)).not.toThrow();
+    expect(gpa.estimate(plan, 4, syntheticProgramme.totalAU).required).toBe(4);
     expect(() => gpa.paceByTerm(plan)).not.toThrow();
   });
 });
