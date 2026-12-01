@@ -135,4 +135,10 @@ describe('API server safety and behaviour', () => {
   it('does not intercept non-API paths', async () => {
     expect((await raw(s, 'GET', '/index.html')).status).toBe(404); // test server's own fall-through, not the API
   });
+
+  it('returns 400 on malformed URL encoding instead of 500', async () => {
+    const r = await raw(s, 'GET', '/api/docs/%E0');
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: 'bad-request' });
+  });
 });

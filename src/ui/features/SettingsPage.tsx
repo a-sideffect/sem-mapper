@@ -244,7 +244,7 @@ export function SettingsPage() {
   const saveReq = (id: string, patch: Record<string, unknown>) => save({ requirementOverrides: { [id]: patch } });
 
   async function save(patch: Parameters<typeof services.settings.update>[0]) {
-    await services.settings.update(patch);
+    await services.settings.update(patch, settings.revision);
     await refresh();
   }
 

@@ -121,6 +121,20 @@ export class ScenarioService {
     return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name));
   }
 
+  /** Ids of saved scenario files that could not be read or failed validation. */
+  async listUnreadable(): Promise<string[]> {
+    const ids = await this.deps.repo.list('scenarios');
+    const bad: string[] = [];
+    for (const id of ids) {
+      try {
+        await this.readPlan(id);
+      } catch {
+        bad.push(id);
+      }
+    }
+    return bad;
+  }
+
   async get(id: string): Promise<Plan> {
     return (await this.readPlan(id)).plan;
   }
@@ -153,19 +167,21 @@ export class ScenarioService {
 
   /** Deletes a scenario (the repository keeps its last version as a backup). */
   async remove(id: string): Promise<void> {
-    await this.readPlan(id).catch(() => undefined);
     await this.deps.repo.remove({ collection: 'scenarios', id });
   }
 
   /**
-   * Makes a scenario the working plan. The working plan it replaces is first saved as a scenario unless `keepCurrentAs` is null or
+   * Makes a scenario the working plan. The working plan it replaces is saved as a scenario unless `keepCurrentAs` is null or
    * false: true names the copy "Plan N", a string names it. The old working plan is also kept as a backup version either way.
    */
   async adopt(id: string, current: LoadedPlan | null, keepCurrentAs: string | boolean | null): Promise<LoadedPlan> {
     const { plan } = await this.readPlan(id);
-    if (current && keepCurrentAs !== null && keepCurrentAs !== false) await this.saveAs(typeof keepCurrentAs === 'string' ? keepCurrentAs : null, current.plan, 'main');
-    const main: Plan = { ...JSON.parse(JSON.stringify(plan)), id: 'main', basedOn: id };
-    return this.deps.plans.save(main, current ? current.revision : null);
+    const main: Plan = { ...structuredClone(plan), id: 'main', basedOn: id };
+    const saved = await this.deps.plans.save(main, current ? current.revision : null);
+    if (current && keepCurrentAs !== null && keepCurrentAs !== false) {
+      await this.saveAs(typeof keepCurrentAs === 'string' ? keepCurrentAs : null, current.plan, 'main');
+    }
+    return saved;
   }
 
   /** Compares plans side by side: graduation term, AU per bucket, projected CGPA, specialisations and the graduation check. */

@@ -27,9 +27,15 @@ const MIME: Record<string, string> = {
 
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = new URL(req.url ?? '/', `http://${host}`);
-  const rel = decodeURIComponent(url.pathname);
+  let rel: string;
+  try {
+    rel = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
   let file = path.normalize(path.join(distDir, rel));
-  if (!file.startsWith(distDir)) {
+  if (file !== distDir && !file.startsWith(distDir + path.sep)) {
     res.writeHead(403).end();
     return;
   }

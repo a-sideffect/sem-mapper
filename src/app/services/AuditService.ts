@@ -9,7 +9,7 @@ import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
 import { requirementOutcomes } from '../../domain/rules/requirement-checks.rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
 import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
-import type { CatalogueSource } from '../ports/CatalogueSource';
+import { loadCatalogueForPlan, type CatalogueSource } from '../ports/CatalogueSource';
 import type { LoadedPlan, PlanService } from './PlanService';
 
 /** A requirement that can be met in more than one way (CSC: 135 AU or 136 AU), with how each way stands. */
@@ -45,7 +45,7 @@ export class AuditService {
   }
 
   async audit(plan: Plan, settings: Settings): Promise<AuditReport> {
-    const catalogueList = await this.deps.catalogue.load();
+    const catalogueList = await loadCatalogueForPlan(this.deps.catalogue, plan);
     const catalogue = new Map(catalogueList.map((m) => [m.code.toUpperCase(), m] as const));
     const audit = buildDegreeAudit({ plan, terms: orderTerms(plan.terms), catalogue, programme: this.deps.programme, settings });
     const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue: catalogueList });

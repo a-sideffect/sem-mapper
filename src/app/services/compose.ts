@@ -1,5 +1,5 @@
 import type { Programme } from '../../domain/model';
-import { CompositeCatalogueSource, ManualCatalogueSource, type CatalogueSource } from '../ports/CatalogueSource';
+import { PlanCatalogue, type CatalogueSource } from '../ports/CatalogueSource';
 import type { Clock } from '../ports/Clock';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { PdfTextExtractor } from '../ports/PdfTextExtractor';
@@ -26,7 +26,7 @@ export interface ServiceDeps {
 
 export interface Services {
   programme: Programme;
-  catalogue: CatalogueSource;
+  catalogue: PlanCatalogue;
   plans: PlanService;
   settings: SettingsService;
   gpa: GpaService;
@@ -44,10 +44,7 @@ export function composeServices(deps: ServiceDeps): Services {
   const plans = new PlanService(deps.repo);
   const settings = new SettingsService(deps.repo, deps.programme);
   // The catalogue the app works with: the student's hand-typed modules first (they win on a clash), then the built-in data.
-  const catalogue = new CompositeCatalogueSource([
-    new ManualCatalogueSource(async () => (await plans.load())?.plan.manualModules ?? []),
-    deps.catalogue,
-  ]);
+  const catalogue = new PlanCatalogue(deps.catalogue, async () => (await plans.load())?.plan ?? null);
   const audit = new AuditService({ plans, programme: deps.programme, catalogue });
   const graduation = new GraduationService({ programme: deps.programme, catalogue, clock: deps.clock });
   return {

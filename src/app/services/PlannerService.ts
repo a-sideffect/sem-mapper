@@ -26,7 +26,7 @@ import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
 import { prereqReadiness } from '../../domain/rules/prereq-readiness.rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
 import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
-import type { CatalogueSource } from '../ports/CatalogueSource';
+import { loadCatalogueForPlan, type CatalogueSource } from '../ports/CatalogueSource';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { LoadedPlan, PlanService } from './PlanService';
 import type { SettingsService } from './SettingsService';
@@ -44,7 +44,6 @@ export interface PlannerDeps {
   plans: PlanService;
   settings: SettingsService;
   programme: Programme;
-  /** Built-in data only; used to refuse a manual entry that would shadow a real module. */
   /** The active programme's own modules, so a module typed in by hand cannot duplicate one of them. */
   programmeModules: CatalogueSource;
   /** Built-in plus the plan's manual entries. */
@@ -89,7 +88,7 @@ export class PlannerService {
 
   /** Runs every registered rule over the plan. Never blocks anything; the results are advice. */
   async report(plan: Plan, settings: Settings): Promise<PlanReport> {
-    const catalogue = await this.deps.catalogue.load();
+    const catalogue = await loadCatalogueForPlan(this.deps.catalogue, plan);
     const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue });
     const loads: Record<string, TermLoad> = {};
     for (const t of plan.terms) loads[t.id] = termLoad(t, settings);
@@ -100,7 +99,7 @@ export class PlannerService {
 
   /** Parts of the multi-part module (CSL) in the plan whose AU do not match the programme setting. */
   async multiPartMismatches(plan: Plan, settings: Settings): Promise<PartAUMismatch[]> {
-    const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
+    const catalogue = new Map((await loadCatalogueForPlan(this.deps.catalogue, plan)).map((m) => [m.code.toUpperCase(), m] as const));
     return multiPartAUMismatches({ plan, terms: orderTerms(plan.terms), catalogue, programme: this.deps.programme, settings });
   }
 
@@ -138,7 +137,7 @@ export class PlannerService {
   /** Adds the recommended schedule as planned modules to empty semesters; see fillFromTemplate. */
   async applyTemplate(current: LoadedPlan | null): Promise<{ saved: LoadedPlan; fill: TemplateFill }> {
     const { effective } = await this.deps.settings.load();
-    const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
+    const catalogue = new Map((await loadCatalogueForPlan(this.deps.catalogue, current?.plan ?? null)).map((m) => [m.code.toUpperCase(), m] as const));
     let fill: TemplateFill | null = null;
     const saved = await this.commit(current, (p) => {
       fill = fillFromTemplate(p, this.deps.programme, catalogue, effective.typeOverrides, this.next, effective);

@@ -3,7 +3,7 @@ import type { Plan, Programme, Settings } from '../../domain/model';
 import { addExchangeMapping } from '../../domain/exchange/edit';
 import { addModule, updateModule } from '../../domain/plan/planEdit';
 import { orderTerms } from '../../domain/plan/termOrder';
-import type { CatalogueSource } from '../ports/CatalogueSource';
+import { loadCatalogueForPlan, type CatalogueSource } from '../ports/CatalogueSource';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { AuditService } from './AuditService';
 import type { LoadedPlan, PlanService } from './PlanService';
@@ -30,7 +30,7 @@ export class SuggestService {
   /** Works out suggestions for `plan`. Pure with respect to storage: nothing is saved. */
   async find(plan: Plan, settings: Settings): Promise<SuggestResult> {
     const { audit } = await this.deps.audit.audit(plan, settings);
-    const catalogue = new Map((await this.deps.catalogue.load()).map((m) => [m.code.toUpperCase(), m] as const));
+    const catalogue = new Map((await loadCatalogueForPlan(this.deps.catalogue, plan)).map((m) => [m.code.toUpperCase(), m] as const));
     return suggestModules({ plan, terms: orderTerms(plan.terms), catalogue, programme: this.deps.programme, settings, audit });
   }
 

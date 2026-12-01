@@ -1,6 +1,6 @@
 import { SETTINGS_SCHEMA_VERSION, type Programme, type Settings, type SettingsOverrides } from '../../domain/model';
 import { mergeOverrides, resolveSettings } from '../../domain/settings/resolve';
-import type { Repository } from '../ports/Repository';
+import { RevisionConflictError, type Repository } from '../ports/Repository';
 
 const KEY = { collection: 'settings', id: 'main' } as const;
 
@@ -26,20 +26,26 @@ export class SettingsService {
   }
 
   /** Lays `patch` over the saved overrides and saves. */
-  async update(patch: SettingsOverrides): Promise<LoadedSettings> {
+  async update(patch: SettingsOverrides, expectedRevision?: number | null): Promise<LoadedSettings> {
     const current = await this.load();
+    if (expectedRevision !== undefined && expectedRevision !== current.revision) {
+      throw new RevisionConflictError('Settings were changed elsewhere. Reload and try again.', current.revision);
+    }
     const next = mergeOverrides(current.overrides, patch);
     const env = await this.repo.write(KEY, next, { expectedRevision: current.revision, schemaVersion: SETTINGS_SCHEMA_VERSION });
     return { overrides: env.data, effective: resolveSettings(this.programme.defaults, env.data), revision: env.revision };
   }
 
-  setTheme(theme: 'light' | 'dark' | null): Promise<LoadedSettings> {
-    return this.update({ theme });
+  setTheme(theme: 'light' | 'dark' | null, expectedRevision?: number | null): Promise<LoadedSettings> {
+    return this.update({ theme }, expectedRevision);
   }
 
   /** Replaces all saved overrides (used when importing a backup file). */
-  async replace(overrides: SettingsOverrides): Promise<LoadedSettings> {
+  async replace(overrides: SettingsOverrides, expectedRevision?: number | null): Promise<LoadedSettings> {
     const current = await this.load();
+    if (expectedRevision !== undefined && expectedRevision !== current.revision) {
+      throw new RevisionConflictError('Settings were changed elsewhere. Reload and try again.', current.revision);
+    }
     const env = await this.repo.write(KEY, overrides, { expectedRevision: current.revision, schemaVersion: SETTINGS_SCHEMA_VERSION });
     return { overrides: env.data, effective: resolveSettings(this.programme.defaults, env.data), revision: env.revision };
   }
