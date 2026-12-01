@@ -65,6 +65,7 @@ function CompareTable({ cols }: { cols: ComparisonColumn[] }) {
 export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
   const { ready, plan, settings, refresh } = useAppData();
   const [list, setList] = useState<ScenarioInfo[]>([]);
+  const [unreadable, setUnreadable] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [cols, setCols] = useState<ComparisonColumn[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,7 +74,9 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
 
   const reload = useCallback(async () => {
     try {
-      setList(await services.scenarios.list());
+      const [items, bad] = await Promise.all([services.scenarios.list(), services.scenarios.listUnreadable()]);
+      setList(items);
+      setUnreadable(bad);
     } catch (e) {
       setError(msg(e));
     }
@@ -154,6 +157,11 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
           <span className="hint">Copies are called Plan 1, Plan 2, and so on. You can rename one later.</span>
         </div>
         {error && <div className="alert alert-bad" style={{ marginTop: 10 }} role="alert">{error}</div>}
+        {unreadable.length > 0 && (
+          <div className="alert alert-bad" style={{ marginTop: 10 }} role="alert">
+            {unreadable.length} scenario file{unreadable.length === 1 ? '' : 's'} could not be read ({unreadable.join(', ')}).
+          </div>
+        )}
         {notice && <div className="alert alert-ok" style={{ marginTop: 10 }} role="status">{notice}</div>}
       </section>
 

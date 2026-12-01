@@ -753,3 +753,10 @@ Scenarios (saved copies of a plan, compared side by side), the suggestions (modu
 ## Where the work stands (end of v2)
 
 All ten phases are built. The repository holds no real curriculum (the tests use a synthetic programme); `docs/HISTORY-CLEANUP.md` lists what to remove from the history, and nothing in it has been run. The extension points for the deferred features are in section 7.
+
+---
+
+## 35. Resetting the FGO optimizer
+
+Applying the FGO optimizer turns letter grades into S, and the old grade used to be lost. `PlanModule` now has an optional `fgoFrom` (the grade before the optimizer's S), set by `withFgoConversions` when "Apply" runs. The GPA tab's "Reset optimizer" button (`GpaService.resetOptimization`, `withoutFgoConversions`) puts those grades back and clears the field; it is disabled when nothing was changed and shows how many modules are affected. Editing a module in the planner drops `fgoFrom` (the module is rebuilt without it), and a module whose grade is no longer S is left as it is. Completed grades only ever change through "Apply" and "Reset". The field is optional and checked by `validatePlan`, so earlier saved plans, exports and backups stay valid and need no migration.
+

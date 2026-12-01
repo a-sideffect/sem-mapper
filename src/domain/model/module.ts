@@ -69,6 +69,11 @@ export interface PlanModule {
   grade?: Grade;
   /** Hypothetical grade (planned modules). */
   expectedGrade?: Grade;
+  /**
+   * The grade this module had before the FGO optimizer turned it into an S. Kept only so the optimizer can be reset; editing the
+   * module clears it, and so does a reset.
+   */
+  fgoFrom?: Grade;
   /** Part number for multi-part modules (FYP, CSL). */
   part?: number;
   /**

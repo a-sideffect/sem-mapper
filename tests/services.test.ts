@@ -6,7 +6,7 @@ import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { syntheticCatalogueSource, syntheticProgramme } from './helpers/syntheticProgramme';
 import { CounterIdGenerator } from '../src/infra/system/system';
 import { CompositeCatalogueSource, ManualCatalogueSource, StaticCatalogueSource } from '../src/app/ports/CatalogueSource';
-import { RevisionConflictError } from '../src/app/ports/Repository';
+import { RepositoryError, RevisionConflictError } from '../src/app/ports/Repository';
 import type { ModuleDef } from '../src/domain/model';
 
 const fixture = fs.readFileSync(path.join(__dirname, 'fixtures', 'gpa-mapper-sample.json'), 'utf8');
@@ -65,6 +65,33 @@ describe('ImportService + PlanService', () => {
     const { repo, services } = setup();
     await repo.write({ collection: 'plan', id: 'main' }, {}, { expectedRevision: null, schemaVersion: 99 });
     await expect(services.plans.load()).rejects.toThrow(/newer than this app/);
+  });
+
+  it('refuses to load a corrupt stored plan', async () => {
+    const { repo, services } = setup();
+    await repo.write({ collection: 'plan', id: 'main' }, { terms: 5 }, { expectedRevision: null, schemaVersion: 1 });
+    await expect(services.plans.load()).rejects.toMatchObject({ code: 'corrupt-document' });
+    await expect(services.plans.load()).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('rejects settings updates with a stale expectedRevision', async () => {
+    const { services } = setup();
+    const first = await services.settings.update({ theme: 'dark' }, null);
+    expect(first.revision).toBe(1);
+    await services.settings.update({ auCapPerTerm: 24 }, first.revision);
+    await expect(services.settings.update({ theme: 'light' }, first.revision)).rejects.toBeInstanceOf(RevisionConflictError);
+  });
+
+  it('creates no orphan scenario when adopt hits a revision conflict', async () => {
+    const { services } = setup();
+    const preview = services.imports.previewGpaMapperImport(fixture);
+    const saved = await services.imports.commitGpaMapperImport(preview, null);
+    const sc = await services.scenarios.saveAs('Alt', saved.plan, 'main');
+    // Advance main plan revision so `saved` is now stale
+    await services.plans.save({ ...saved.plan, name: 'Updated' }, saved.revision);
+    await expect(services.scenarios.adopt(sc.id, saved, 'Backup')).rejects.toBeInstanceOf(RevisionConflictError);
+    const scenarios = await services.scenarios.list();
+    expect(scenarios.map((s) => s.name)).toEqual(['Alt']);
   });
 });
 

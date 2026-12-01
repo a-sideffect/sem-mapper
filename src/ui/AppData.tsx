@@ -57,12 +57,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const toggleTheme = useCallback(async () => {
     try {
-      setSettings(await services.settings.setTheme(theme === 'dark' ? 'light' : 'dark'));
+      setSettings(await services.settings.setTheme(theme === 'dark' ? 'light' : 'dark', settings.revision));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       await refresh();
     }
-  }, [theme, refresh]);
+  }, [theme, settings.revision, refresh]);
 
   const value = useMemo<AppData>(
     () => ({ ready, plan, settings, theme, error, refresh, toggleTheme }),

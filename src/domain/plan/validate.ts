@@ -72,6 +72,7 @@ export function validatePlan(value: unknown): string[] {
       need(m.status === 'completed' || m.status === 'planned', `${mt}.status must be 'completed' or 'planned'`);
       if (m.grade !== undefined) need(isGrade(m.grade), `${mt}.grade is not a recognised grade`);
       if (m.expectedGrade !== undefined) need(isGrade(m.expectedGrade), `${mt}.expectedGrade is not a recognised grade`);
+      if (m.fgoFrom !== undefined) need(isGrade(m.fgoFrom), `${mt}.fgoFrom is not a recognised grade`);
     });
   });
   return errors;

@@ -4,7 +4,7 @@ import { orderTerms } from '../../domain/plan/termOrder';
 import { createRuleContext, type RuleResult } from '../../domain/rules/Rule';
 import { createDefaultRegistry } from '../../domain/rules/registrations';
 import type { RuleRegistry } from '../../domain/rules/RuleRegistry';
-import type { CatalogueSource } from '../ports/CatalogueSource';
+import { loadCatalogueForPlan, type CatalogueSource } from '../ports/CatalogueSource';
 import type { Clock } from '../ports/Clock';
 
 export interface GraduationGroup {
@@ -54,7 +54,7 @@ export class GraduationService {
   }
 
   async run(plan: Plan, settings: Settings): Promise<GraduationReport> {
-    const catalogue = await this.deps.catalogue.load();
+    const catalogue = await loadCatalogueForPlan(this.deps.catalogue, plan);
     const ctx = createRuleContext({ plan, programme: this.deps.programme, settings, catalogue });
     const results = this.registry.run(ctx); // no scope: every rule
     const groupOf = new Map(this.registry.all().map((r) => [r.id, r.group] as const));

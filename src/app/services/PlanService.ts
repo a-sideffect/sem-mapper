@@ -1,4 +1,5 @@
 import { PLAN_SCHEMA_VERSION, type Plan } from '../../domain/model';
+import { validatePlan } from '../../domain/plan/validate';
 import { RepositoryError, type Repository } from '../ports/Repository';
 
 const MAIN = { collection: 'plan', id: 'main' } as const;
@@ -21,6 +22,13 @@ export class PlanService {
       throw new RepositoryError(
         'bad-request',
         `The saved plan uses format ${env.schemaVersion}, newer than this app understands (${PLAN_SCHEMA_VERSION}).`,
+      );
+    }
+    const problems = validatePlan(env.data);
+    if (problems.length > 0) {
+      throw new RepositoryError(
+        'corrupt-document',
+        `The saved plan cannot be read: ${problems[0]} Restore it from data/backups/plan/main.`,
       );
     }
     return { plan: env.data, revision: env.revision, updatedAt: env.updatedAt };

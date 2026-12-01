@@ -21,7 +21,7 @@ import {
   type TermSummary,
 } from '../../domain/gpa';
 import type { Plan, Settings } from '../../domain/model';
-import { withEstimator, withGrades } from '../../domain/plan/edit';
+import { fgoConversions, withEstimator, withFgoConversions, withoutFgoConversions } from '../../domain/plan/edit';
 import type { LoadedPlan, PlanService } from './PlanService';
 
 export interface GpaSummary {
@@ -82,14 +82,26 @@ export class GpaService {
    */
   async applyOptimization(current: LoadedPlan, result: FgoOptimization): Promise<{ saved: LoadedPlan; changed: number }> {
     const byId = new Map(current.plan.terms.flatMap((t) => t.modules.map((m) => [m.id, m] as const)));
-    const changes: Record<string, 'S'> = {};
+    const ids: string[] = [];
     for (const s of result.suggestions) {
       const m = byId.get(s.moduleId);
-      if (m && m.status === 'completed' && m.grade === s.grade) changes[s.moduleId] = 'S';
+      if (m && m.status === 'completed' && m.grade === s.grade) ids.push(s.moduleId);
     }
-    const changed = Object.keys(changes).length;
-    if (changed === 0) return { saved: current, changed: 0 };
-    return { saved: await this.plans.save(withGrades(current.plan, changes), current.revision), changed };
+    if (ids.length === 0) return { saved: current, changed: 0 };
+    return { saved: await this.plans.save(withFgoConversions(current.plan, ids), current.revision), changed: ids.length };
+  }
+
+  /** How many modules the optimizer has turned into S that could be put back. */
+  optimizerChanges(plan: Plan): number {
+    return fgoConversions(plan).length;
+  }
+
+  /** Puts the modules the optimizer changed back to their earlier grades. */
+  async resetOptimization(current: LoadedPlan): Promise<{ saved: LoadedPlan; restored: number }> {
+    const { plan, restored } = withoutFgoConversions(current.plan);
+    const changed = plan.terms.some((t, i) => t.modules.some((m, j) => m !== current.plan.terms[i]?.modules[j]));
+    if (!changed) return { saved: current, restored: 0 };
+    return { saved: await this.plans.save(plan, current.revision), restored };
   }
 
   setEstimator(current: LoadedPlan, targetCGPA: number | null, remainingAU: number | null): Promise<LoadedPlan> {

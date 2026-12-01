@@ -264,8 +264,9 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
 }
 
 export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlanner(): void }) {
-  const { ready, plan, settings, error } = useAppData();
+  const { ready, plan, settings, error, refresh } = useAppData();
   const [optimizing, setOptimizing] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const summary = useMemo(() => (plan ? services.gpa.summarize(plan.plan, settings.effective) : null), [plan, settings]);
 
@@ -284,15 +285,33 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
     );
   }
 
+  const converted = services.gpa.optimizerChanges(plan.plan);
+
+  async function resetOptimizer() {
+    if (!plan || converted === 0) return;
+    if (!window.confirm(`Put ${converted} module${converted === 1 ? '' : 's'} back to the grade ${converted === 1 ? 'it' : 'they'} had before the optimizer changed ${converted === 1 ? 'it' : 'them'} to S? A module whose grade you have changed since is left as it is.`)) return;
+    setResetError(null);
+    try {
+      await services.gpa.resetOptimization(plan);
+    } catch (e) {
+      setResetError(msg(e));
+    }
+    await refresh();
+  }
+
   return (
     <>
       <StatCards summary={summary} />
       <div className="card banner">
         <div>
           <strong>🚀 FGO optimizer</strong>
-          <p className="hint">Find the best combination of S/U conversions to maximize your CGPA within the FGO caps.</p>
+          <p className="hint">Find the best combination of S/U conversions to maximize your CGPA within the FGO caps.{converted > 0 ? ` ${converted} module${converted === 1 ? ' is' : 's are'} currently turned into S by the optimizer.` : ''}</p>
+          {resetError && <div className="alert alert-bad small" role="alert">{resetError}</div>}
         </div>
-        <button className="btn btn-primary" onClick={() => setOptimizing(true)}>Optimize</button>
+        <div className="row">
+          <button className="btn btn-primary" onClick={() => setOptimizing(true)}>Optimize</button>
+          <button className="btn" disabled={converted === 0} title={converted === 0 ? 'The optimizer has not changed any grade' : 'Put the grades the optimizer changed back'} onClick={() => void resetOptimizer()}>Reset optimizer</button>
+        </div>
       </div>
       <div className="grid-2">
         <Estimator plan={plan.plan} key={plan.plan.id} />

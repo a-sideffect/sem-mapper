@@ -91,7 +91,12 @@ export function createApiHandler(opts: ApiOptions) {
         if (origin !== `http://${host}`) throw new RepositoryError('forbidden', 'Cross-origin write rejected');
       }
 
-      const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); // ['api','docs',...]
+      let parts: string[];
+      try {
+        parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); // ['api','docs',...]
+      } catch {
+        throw new RepositoryError('bad-request', 'Malformed URL encoding');
+      }
       if (parts[0] !== 'api' || parts[1] !== 'docs') {
         sendJson(res, 404, { code: 'not-found', message: 'Not found' });
         return true;

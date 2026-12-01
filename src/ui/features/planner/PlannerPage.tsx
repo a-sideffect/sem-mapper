@@ -40,7 +40,9 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   const { ready, plan, settings, error: loadError } = useAppData();
   const editor = useEditor();
   const [catalogue, setCatalogue] = useState<ModuleDef[]>([]);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
   const [report, setReport] = useState<PlanReport | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,7 +54,16 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   // The catalogue includes the plan's hand-typed modules, so it is reloaded when the plan changes.
   useEffect(() => {
     let alive = true;
-    services.catalogue.load().then((m) => alive && setCatalogue(m)).catch(() => undefined);
+    services.catalogue
+      .load()
+      .then((m) => {
+        if (!alive) return;
+        setCatalogue(m);
+        setCatalogueError(null);
+      })
+      .catch((e: unknown) => {
+        if (alive) setCatalogueError(`Module list could not load: ${e instanceof Error ? e.message : String(e)}`);
+      });
     return () => {
       alive = false;
     };
@@ -62,10 +73,20 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
   useEffect(() => {
     if (!plan) {
       setReport(null);
+      setReportError(null);
       return;
     }
     let alive = true;
-    services.planner.report(plan.plan, settings.effective).then((r) => alive && setReport(r)).catch(() => undefined);
+    services.planner
+      .report(plan.plan, settings.effective)
+      .then((r) => {
+        if (!alive) return;
+        setReport(r);
+        setReportError(null);
+      })
+      .catch((e: unknown) => {
+        if (alive) setReportError(`Plan checks could not run: ${e instanceof Error ? e.message : String(e)}`);
+      });
     return () => {
       alive = false;
     };
@@ -218,6 +239,8 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
       </section>
 
       {editor.error && <div className="alert alert-bad" role="alert">{editor.error}</div>}
+      {catalogueError && <div className="alert alert-bad" role="alert">{catalogueError}</div>}
+      {reportError && <div className="alert alert-bad" role="alert">{reportError}</div>}
       {notice && (
         <div className="alert alert-info" role="status">
           {notice} <button className="link-btn" onClick={() => setNotice(null)}>Dismiss</button>
