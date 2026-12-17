@@ -5,6 +5,8 @@ import path from 'node:path';
 import { MemoryRepository } from '../src/infra/memory/MemoryRepository';
 import { JsonFileRepository } from '../src/infra/json-file/JsonFileRepository';
 import { HttpRepository } from '../src/infra/http/HttpRepository';
+import { KeyValueRepository, MemoryKeyValueStore, inProcessLock } from '../src/infra/browser/KeyValueRepository';
+import { chooseStorageMode } from '../src/ui/storageMode';
 import { startApiServer } from './helpers/apiServer';
 import type { Clock } from '../src/app/ports/Clock';
 import { repositoryContract, type RepoHarness } from './helpers/repositoryContract';
@@ -18,6 +20,11 @@ async function tmpDir(): Promise<string> {
 
 repositoryContract('MemoryRepository', async (keep) => ({
   repo: new MemoryRepository(clock, keep),
+  cleanup: async () => undefined,
+}));
+
+repositoryContract('KeyValueRepository (browser storage, in-memory store)', async (keep) => ({
+  repo: new KeyValueRepository(new MemoryKeyValueStore(), clock, inProcessLock(), keep),
   cleanup: async () => undefined,
 }));
 
@@ -167,5 +174,46 @@ describe('MemoryRepository isolation', () => {
     expect(read?.data.list).toEqual([1]);
     read?.data.list.push(3);
     expect((await repo.read<{ list: number[] }>(key))?.data.list).toEqual([1]);
+  });
+});
+
+describe('KeyValueRepository: browser storage behaviour', () => {
+  it('survives a reload: a new repository on the same store sees the saved data and revision', async () => {
+    const store = new MemoryKeyValueStore();
+    const a = new KeyValueRepository(store, clock);
+    await a.write({ collection: 'plan', id: 'main' }, { saved: true }, { expectedRevision: null, schemaVersion: 1 });
+    const b = new KeyValueRepository(store, clock);
+    expect(await b.read({ collection: 'plan', id: 'main' })).toMatchObject({ revision: 1, data: { saved: true } });
+  });
+
+  it('refuses a stored value that is not a document instead of treating it as missing', async () => {
+    const store = new MemoryKeyValueStore();
+    await store.set('doc/plan/main', { not: 'an envelope' });
+    const repo = new KeyValueRepository(store, clock);
+    await expect(repo.read({ collection: 'plan', id: 'main' })).rejects.toMatchObject({ code: 'corrupt-document' });
+  });
+
+  it('keeps one collection out of another when listing (programmes vs a programme-like scenario id)', async () => {
+    const repo = new KeyValueRepository(new MemoryKeyValueStore(), clock);
+    await repo.write({ collection: 'programmes', id: 'p1' }, {}, { expectedRevision: null, schemaVersion: 1 });
+    await repo.write({ collection: 'scenarios', id: 'p1' }, {}, { expectedRevision: null, schemaVersion: 1 });
+    await repo.remove({ collection: 'scenarios', id: 'p1' });
+    expect(await repo.list('programmes')).toEqual(['p1']);
+    expect(await repo.list('scenarios')).toEqual([]);
+  });
+});
+
+describe('storage mode', () => {
+  it('uses the local server only on this computer, and the browser anywhere else', () => {
+    expect(chooseStorageMode('localhost')).toBe('server');
+    expect(chooseStorageMode('127.0.0.1')).toBe('server');
+    expect(chooseStorageMode('[::1]')).toBe('server');
+    expect(chooseStorageMode('sem-mapper.vercel.app')).toBe('browser');
+  });
+
+  it('follows an explicit VITE_STORAGE setting and ignores unknown values', () => {
+    expect(chooseStorageMode('localhost', 'browser')).toBe('browser');
+    expect(chooseStorageMode('example.com', 'server')).toBe('server');
+    expect(chooseStorageMode('example.com', 'cloud')).toBe('browser');
   });
 });

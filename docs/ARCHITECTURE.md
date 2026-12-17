@@ -70,6 +70,7 @@ sem-mapper/
 │   │   └─ import/                transcript text parser, gpa-mapper JSON migration (pure)
 │   ├─ infra/
 │   │   ├─ json-file/             JsonFileRepository (server only)
+│   │   ├─ browser/               KeyValueRepository + IndexedDbStore (hosted copy: data in the visitor's browser)
 │   │   ├─ http/                  HttpRepository (browser only)
 │   │   ├─ memory/                MemoryRepository (tests)
 │   │   └─ builtin/               profiles.ts: loads the layout profile (v1's ce2025.ts went in Phase 5c, §29)
@@ -151,7 +152,7 @@ interface Repository {
 }
 ```
 
-Implementations: `JsonFileRepository` (server), `HttpRepository` (browser, speaks to the server's `/api/docs/...`), `MemoryRepository` (tests). A stale `expectedRevision` is rejected with `RevisionConflictError` rather than silently overwriting. Backup ids are `r<revision>` (e.g. `r000012`), newest first. Over HTTP a missing document is a `200` with JSON `null`, not a 404, so a first run leaves no error in the browser console. A file that is not valid JSON or not a valid envelope raises `corrupt-document` on read AND write and is never overwritten.
+Implementations: `JsonFileRepository` (server), `HttpRepository` (browser, speaks to the server's `/api/docs/...`), `KeyValueRepository` (browser, hosted copy: the same semantics over IndexedDB, with a Web Lock so two tabs cannot both write from one revision), `MemoryRepository` (tests). `ui/bootstrap.ts` picks the server on `localhost` and browser storage on any other address (`ui/storageMode.ts`; `VITE_STORAGE` overrides). A stale `expectedRevision` is rejected with `RevisionConflictError` rather than silently overwriting. Backup ids are `r<revision>` (e.g. `r000012`), newest first. Over HTTP a missing document is a `200` with JSON `null`, not a 404, so a first run leaves no error in the browser console. A file that is not valid JSON or not a valid envelope raises `corrupt-document` on read AND write and is never overwritten.
 
 ### 3.3 CatalogueSource (`app/ports`)
 
@@ -248,7 +249,7 @@ The UI talks only to these. Each service takes ports in its constructor.
 | `ScenarioService` | save, duplicate, compare (Phase 8) |
 | `SettingsService` | read/write overrides, produce `EffectiveSettings` |
 
-Services are plain classes composed in one `composeServices(repo, catalogueSource)` function, called from `ui/main.tsx` (with `HttpRepository`) and from tests (with `MemoryRepository`).
+Services are plain classes composed in one `composeServices(repo, catalogueSource)` function, called from `ui/main.tsx` (with `HttpRepository`, or `KeyValueRepository` in the hosted copy) and from tests (with `MemoryRepository`).
 
 ---
 
