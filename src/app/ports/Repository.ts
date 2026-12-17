@@ -1,4 +1,4 @@
-// Storage port. Implementations: JsonFileRepository (server), HttpRepository (browser), MemoryRepository (tests).
+// Storage port. Implementations: JsonFileRepository (server), HttpRepository (browser, local server), KeyValueRepository (browser, hosted), MemoryRepository (tests).
 
 export type Collection = 'plan' | 'settings' | 'scenarios' | 'programmes';
 

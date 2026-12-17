@@ -1,9 +1,20 @@
 import { ProgrammeService, type ActiveProgramme, type ActiveProgrammeResult } from '../app/services/ProgrammeService';
 import { PlanService } from '../app/services/PlanService';
+import type { Repository } from '../app/ports/Repository';
 import { HttpRepository } from '../infra/http/HttpRepository';
+import { KeyValueRepository } from '../infra/browser/KeyValueRepository';
+import { IndexedDbStore, requestPersistentStorage, webLock } from '../infra/browser/IndexedDbStore';
+import { systemClock } from '../infra/system/system';
+import { chooseStorageMode } from './storageMode';
 
-/** The one storage connection of the browser: the local server over HTTP. */
-export const repo = new HttpRepository();
+/** Where this copy of the app keeps its data: the local server's files, or this browser (the hosted app). */
+export const storageMode = chooseStorageMode(window.location.hostname, import.meta.env.VITE_STORAGE as string | undefined);
+
+/** The one storage connection of the browser. */
+export const repo: Repository =
+  storageMode === 'server' ? new HttpRepository() : new KeyValueRepository(new IndexedDbStore(), systemClock, webLock());
+
+if (storageMode === 'browser') void requestPersistentStorage();
 
 let active: ActiveProgramme | null = null;
 

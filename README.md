@@ -1,10 +1,10 @@
 # Sem Mapper
 
-A local web app for planning a degree semester by semester, built for NTU students. You give it your programme (upload your school's curriculum
+A web app for planning a degree semester by semester, built for NTU students. You give it your programme (upload your school's curriculum
 spreadsheets or PDFs, or build it by hand) and it checks your plan against that programme's requirements, tracks your CGPA, and shows what it takes to graduate.
 
-Everything runs on your own computer. There is no account, no server in the cloud and nothing is uploaded: your plan is saved as
-JSON files in the `data/` folder.
+There is no account and nothing is uploaded. Run it on your own computer and your plan is saved as JSON files in the `data/` folder;
+use the hosted copy and it is saved in your own browser. Either way your plan never leaves your device.
 
 > **Unofficial.** This is a planning aid, not an official NTU tool. The requirements, offerings and prerequisites come from the
 > curriculum files you import and are marked "indicative" there. Always confirm important decisions with your school.
@@ -48,10 +48,37 @@ Two optional settings, as environment variables: `PORT` (default `5180`) and `SE
 
 ## Your data
 
+Where it is saved depends on how you run the app:
+
+| How you run it | Where your data is |
+| --- | --- |
+| `npm start` / `npm run dev` on your computer (`localhost`) | JSON files in `data/`, written by the local server |
+| The hosted copy (any other address, e.g. Vercel) | Your browser's own storage (IndexedDB), on that device and in that browser only. The site that hosts the app only serves its files and never receives your data. |
+
+**On your computer:**
+
 - Saved in `data/`: `plan.json`, `settings.json`, `scenarios/` and `programmes/` (your programmes and their versions). The folder is git-ignored, so your plan never ends up in the repository.
 - Every save is written atomically and the previous version is kept as a backup (the newest 10 per file, in `data/backups/`).
 - Use the **Export** button for a backup file you can keep elsewhere, and **Import** to restore it.
 - The server only listens on `127.0.0.1` and rejects requests from other sites.
+
+**In the hosted copy:**
+
+- Saved in this browser only: another browser, another device or a private window starts empty. Plans do not sync between devices.
+- The newest 10 versions of each document are kept as backups, also in the browser.
+- Clearing this site's data in the browser deletes your plan. The app asks the browser to keep its data, but the browser decides.
+  Use **Export** regularly and keep the file somewhere safe; **Import** restores it, also on another device.
+
+## Hosting it
+
+The app builds to static files, so any static host works (Vercel, Netlify, Cloudflare Pages). On a host there is no Node server: the
+app sees that it is not on `localhost` and stores data in the visitor's browser instead.
+
+On Vercel: import the repository, keep the settings from `vercel.json` (Vite, `npm run build`, output `dist`) and deploy. Every push to
+the production branch redeploys, and visitors get the new version the next time they open the page; their saved data is untouched.
+
+To force a storage mode, set `VITE_STORAGE` to `browser` or `server` when building (for example `VITE_STORAGE=browser npm run build`
+to try the hosted behaviour on your own computer with `npx vite preview`).
 
 ## Project map
 
@@ -70,7 +97,7 @@ sem-mapper/
 │   │   └─ rules/                the rule engine and every rule, registered in one place
 │   ├─ app/                      what the screens call: services, plus the storage and catalogue interfaces
 │   │   ├─ services/  import/  ports/
-│   ├─ infra/                    implementations: JSON files, HTTP, in-memory (tests), the spreadsheet and PDF readers, the layout profile
+│   ├─ infra/                    implementations: JSON files, HTTP, browser storage (hosted), in-memory (tests), the spreadsheet and PDF readers, the layout profile
 │   ├─ server/                   the small local API that reads and writes the JSON files
 │   └─ ui/                       the React app: one file per tab in features/, shared pieces in components/
 ├─ profiles/                     the layout profile: how a school's curriculum files are laid out (data, not code)
