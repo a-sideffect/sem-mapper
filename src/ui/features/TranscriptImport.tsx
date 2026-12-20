@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
 import { ALL_GRADES, MODULE_TYPES, REGULAR_SLOTS, isRegularSlot, type RegularSlot } from '../../domain/model';
 import { rowProblems, type TranscriptTarget } from '../../app/import/transcriptCommit';
@@ -106,7 +107,7 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
           anything is added.
         </p>
         <div className="row" style={{ marginTop: 10 }}>
-          <label className="btn btn-primary file-label">
+          <label className="btn file-label">
             Upload PDF
             <input type="file" accept="application/pdf" onChange={(e) => { void onPdf(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
@@ -178,7 +179,7 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
                     const check = checks[gi]?.[ri];
                     return (
                       <tr key={r.id}>
-                        <td className="check"><input type="checkbox" aria-label={`Include ${r.code}`} checked={r.include} onChange={(e) => updateRow(gi, ri, { include: e.target.checked })} /></td>
+                        <td className="cell-check"><input type="checkbox" aria-label={`Include ${r.code}`} checked={r.include} onChange={(e) => updateRow(gi, ri, { include: e.target.checked })} /></td>
                         <td><input type="text" aria-label="Code" value={r.code} onChange={(e) => updateRow(gi, ri, { code: e.target.value })} /></td>
                         <td><input type="text" aria-label="Name" value={r.name} onChange={(e) => updateRow(gi, ri, { name: e.target.value })} /></td>
                         <td><input type="number" aria-label="AU" min={0} step={0.5} className="num-input" value={r.au} onChange={(e) => updateRow(gi, ri, { au: e.target.value })} /></td>
@@ -224,7 +225,7 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
       )}
       {error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{error}</div>}
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" onClick={() => setStage('paste')}>← Back</button>
+        <button className="btn btn-quiet" onClick={() => setStage('paste')}><Icon name="arrowLeft" size={16} />Back</button>
         <button className="btn btn-primary" disabled={!preview || preview.imported === 0} onClick={() => void commit()}>
           Import {preview?.imported ?? 0} module{preview?.imported === 1 ? '' : 's'}
         </button>

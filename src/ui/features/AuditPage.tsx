@@ -6,6 +6,7 @@ import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 import { SuggestPanel } from './SuggestPanel';
 import { useEditor } from './planner/useEditor';
+import { Icon } from '../components/Icon';
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -19,8 +20,8 @@ function BucketRow({ b, depth = 0 }: { b: BucketProgress; depth?: number }) {
       <div className={`bucket-row ${depth ? 'bucket-child' : ''}`}>
         <div className="bucket-head">
           <b>{b.label}</b>
-          <span className={met ? 'text-ok' : 'text-bad'}>
-            {met ? '✓ ' : ''}
+          <span className={`bucket-figure ${met ? 'text-ok' : 'text-bad'}`}>
+            {met && <Icon name="check" size={15} />}
             {fmt(b.planned)} / {fmt(b.required)} AU{over ? ' (above the minimum, which is fine)' : ''}
             {!met && ` · ${fmt(b.shortfall)} AU short`}
           </span>
@@ -80,7 +81,7 @@ function ChoiceCard({ c }: { c: ChoiceStatus }) {
       <ul className="plain choice-paths">
         {c.paths.map((p) => (
           <li key={p.id} className={`choice-path${p.met ? ' met' : ''}`}>
-            <span aria-hidden="true">{p.met ? '✓' : '○'}</span>{' '}
+            <span className={`choice-mark ${p.met ? 'text-ok' : ''}`} aria-hidden="true">{p.met ? <Icon name="check" size={15} /> : '○'}</span>{' '}
             <b>{p.label}</b>
             {p.met && c.chosen === p.id && <span className="hint"> · met</span>}
             {!met && c.closest === p.id && <span className="pill"> closest</span>}
@@ -156,29 +157,40 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
 
   return (
     <>
-      <section className="card">
-        <h2>Degree audit</h2>
-        <p className="hint">
-          {fmt(audit.totalPlanned)} AU counted with your plan ({fmt(audit.totalEarned)} earned) against a minimum of {audit.totalRequired}
-          {(audit.rules.alternativeAU.get('*')?.length ?? 0) > 1 ? ` (${(audit.rules.alternativeAU.get('*') ?? []).join(' or ')}, depending on the way you meet it: see below)` : ''}
-          {above ? '. Being above the minimum is fine.' : '.'} Each bucket needs its own minimum: extra AU in one bucket never makes up for a shortfall in another.{iccSentence}
-        </p>
-        {hard.length === 0 ? (
-          <div className="alert alert-ok" style={{ marginTop: 10 }}>✓ Your plan meets every bucket minimum.</div>
-        ) : (
-          <div className="alert alert-bad" style={{ marginTop: 10 }}>
-            <b>{hard.length} requirement{hard.length === 1 ? '' : 's'} not met by the plan:</b>
-            <ul className="plain">{hard.map((u, i) => <li key={i}>{u.message} {u.hint && <span className="hint">{u.hint}</span>}</li>)}</ul>
-          </div>
-        )}
-        {soft.length > 0 && (
-          <details style={{ marginTop: 10 }}>
-            <summary><b>{soft.length} suggestion{soft.length === 1 ? '' : 's'}</b> <span className="hint">(these do not stop graduation)</span></summary>
-            <ul className="plain">{soft.map((u, i) => <li key={i}>{u.message} {u.hint && <span className="hint">{u.hint}</span>}</li>)}</ul>
-          </details>
-        )}
-        {editor.error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{editor.error}</div>}
+      <section className="page-head audit-head">
+        <div className="page-head-text">
+          <h2 className="page-title">Degree audit</h2>
+          <p className="hint audit-lede">
+            {fmt(audit.totalPlanned)} AU counted with your plan ({fmt(audit.totalEarned)} earned) against a minimum of {audit.totalRequired}
+            {(audit.rules.alternativeAU.get('*')?.length ?? 0) > 1 ? ` (${(audit.rules.alternativeAU.get('*') ?? []).join(' or ')}, depending on the way you meet it: see below)` : ''}
+            {above ? '. Being above the minimum is fine.' : '.'} Each bucket needs its own minimum: extra AU in one bucket never makes up for a shortfall in another.{iccSentence}
+          </p>
+        </div>
       </section>
+
+      {hard.length === 0 ? (
+        <div className="issues issues-ok">
+          <p className="issues-line"><span className="text-ok"><Icon name="check" size={16} /></span><b>Your plan meets every bucket minimum.</b></p>
+        </div>
+      ) : (
+        <div className="issues issues-bad" role="status">
+          <p className="issues-line">
+            <span className="text-bad"><Icon name="alert" size={16} /></span>
+            <b>{hard.length} requirement{hard.length === 1 ? '' : 's'} not met by the plan</b>
+          </p>
+          <ul className="plain issue-list">{hard.map((u, i) => <li key={i}>{u.message} {u.hint && <span className="hint">{u.hint}</span>}</li>)}</ul>
+        </div>
+      )}
+      {soft.length > 0 && (
+        <details className="issues">
+          <summary className="issues-line">
+            <span className="text-warn"><Icon name="alert" size={16} /></span>
+            <span><b>{soft.length} suggestion{soft.length === 1 ? '' : 's'}</b> <span className="hint">These do not stop graduation.</span></span>
+          </summary>
+          <ul className="plain issue-list">{soft.map((u, i) => <li key={i}>{u.message} {u.hint && <span className="hint">{u.hint}</span>}</li>)}</ul>
+        </details>
+      )}
+      {editor.error && <div className="alert alert-bad">{editor.error}</div>}
 
       {report.choices.length > 0 && (
         <section className="card">
@@ -259,8 +271,12 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
 
       <SuggestPanel />
 
-      <section className="card">
-        <h2>How each module is counted</h2>
+      <details className="card disclosure">
+        <summary>
+          <h2>How each module is counted</h2>
+          <span className="hint">{audit.assignment.modules.length} modules. Open to change which bucket or specialisation a module counts for.</span>
+          <span className="disclosure-icon"><Icon name="chevronDown" /></span>
+        </summary>
         <p className="hint">The bucket is chosen automatically from the module. Change it if you disagree, and pin a course that is on several specialisation lists to the one you want it to count for.</p>
         <div className="table-wrap">
           <table className="editable">
@@ -324,7 +340,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
             <ul className="plain">{audit.assignment.ignored.map((i) => <li key={i.module.id}><b>{i.module.code || i.module.title}</b> in {i.term.label}: {i.reason}</li>)}</ul>
           </details>
         )}
-      </section>
+      </details>
     </>
   );
 }

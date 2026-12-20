@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon';
+import { Menu } from '../../components/Menu';
 import { useEffect, useMemo, useState } from 'react';
 import { REGULAR_SLOTS, type ExchangeMapping, type ExchangeStatus, type Grade, type ModuleDef, type PlanModule, type RegularSlot, type Term } from '../../../domain/model';
 import { orderTerms } from '../../../domain/plan/termOrder';
@@ -187,7 +189,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         <div className="row" style={{ marginTop: 12 }}>
           {hasSchedule && <button className="btn btn-primary" disabled={busy} onClick={() => void fillTemplate()}>Start from the recommended schedule</button>}
           <button className={hasSchedule ? 'btn' : 'btn btn-primary'} disabled={busy} onClick={() => void run((cur) => services.planner.startBlank(cur))}>Start with empty semesters</button>
-          <button className="btn" onClick={goImport}>Import a transcript</button>
+          <button className="btn btn-quiet" onClick={goImport}>Import a transcript</button>
         </div>
         {editor.error && <div className="alert alert-bad" style={{ marginTop: 10 }}>{editor.error}</div>}
       </section>
@@ -212,13 +214,16 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
 
   return (
     <>
-      <section className="card planner-head" data-tour="planner-head">
-        <div>
-          <h2 style={{ marginBottom: 2 }}>Semester planner</h2>
+      <section className="page-head planner-head" data-tour="planner-head">
+        <div className="page-head-text">
+          <h2 className="page-title">Your plan</h2>
           <p className="hint">
-            {terms.length} semester{terms.length === 1 ? '' : 's'} · {all} AU placed of {programme.totalAU} · {done} AU completed. Use "Add a module" or a semester's own button to add one. Drag a module onto another semester to move it, or use ✎ to
-            choose a semester.
+            {all} of {programme.totalAU} AU placed · {done} AU completed · {terms.length} semester{terms.length === 1 ? '' : 's'}. Drag a module to move it.
           </p>
+          <div className="progress page-progress" role="img" aria-label={`${all} of ${programme.totalAU} AU placed, ${done} completed`}>
+            <div className="progress-fill" style={{ width: `${Math.min(100, (all / Math.max(1, programme.totalAU)) * 100)}%`, opacity: 0.35 }} />
+            <div className="progress-fill progress-over" style={{ width: `${Math.min(100, (done / Math.max(1, programme.totalAU)) * 100)}%` }} />
+          </div>
         </div>
         <div className="row">
           <button
@@ -227,14 +232,17 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
             title={terms.length === 0 ? 'Add a semester first' : 'Add a module to any semester'}
             onClick={() => setDialog({ mode: 'add', termId: (orderedTerms.find((t) => t.slot) ?? orderedTerms[0])?.id ?? '' })}
           >
-            ＋ Add a module
+            <Icon name="plus" size={16} />
+            Add a module
           </button>
-          <button className="btn btn-primary" disabled={busy} onClick={() => setSpecialDialog({})} title="Add a special term between two semesters">＋ Add a special term</button>
-          {hasSchedule && (
-            <button className="btn" disabled={busy} onClick={() => void fillTemplate()} title="Adds the recommended modules as planned modules to semesters that are still empty">
-              Fill empty semesters from the recommended schedule
-            </button>
-          )}
+          <Menu
+            label="More planning options"
+            items={[
+              { label: 'Add a special term…', onSelect: () => setSpecialDialog({}), disabled: busy },
+              ...(hasSchedule ? [{ label: 'Fill empty semesters from the recommended schedule', onSelect: () => void fillTemplate(), disabled: busy }] : []),
+              { label: 'Import a transcript…', onSelect: goImport },
+            ]}
+          />
         </div>
       </section>
 
@@ -247,19 +255,27 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         </div>
       )}
 
-      <section className="card issues" aria-label="Plan checks" data-tour="checks">
+      <section className={`issues ${problems.length === 0 ? 'issues-ok' : ''}`} aria-label="Plan checks" data-tour="checks">
         {problems.length === 0 ? (
-          <p className="text-ok"><b>✓ No load, offering or prerequisite problems.</b> <span className="hint">The full degree check is on the Audit tab.</span></p>
+          <p className="issues-line">
+            <span className="text-ok"><Icon name="check" size={16} /></span>
+            <span><b>No load, offering or prerequisite problems.</b> <span className="hint">The full degree check is on the Audit tab.</span></span>
+          </p>
         ) : (
-          <details open>
-            <summary>
-              <b>{problems.length} thing{problems.length === 1 ? '' : 's'} to look at</b>{' '}
-              <span className="hint">({problems.filter((p) => p.severity === 'fail').length} problem{problems.filter((p) => p.severity === 'fail').length === 1 ? '' : 's'}, {problems.filter((p) => p.severity === 'warn').length} warning{problems.filter((p) => p.severity === 'warn').length === 1 ? '' : 's'}). Nothing here blocks you.</span>
+          <details open={problems.some((p) => p.severity === 'fail')}>
+            <summary className="issues-line">
+              <span className={problems.some((p) => p.severity === 'fail') ? 'text-bad' : 'text-warn'}><Icon name="alert" size={16} /></span>
+              <span>
+                <b>{problems.length} thing{problems.length === 1 ? '' : 's'} to look at</b>{' '}
+                <span className="hint">
+                  {problems.filter((p) => p.severity === 'fail').length} problem{problems.filter((p) => p.severity === 'fail').length === 1 ? '' : 's'}, {problems.filter((p) => p.severity === 'warn').length} warning{problems.filter((p) => p.severity === 'warn').length === 1 ? '' : 's'}. Nothing here blocks you.
+                </span>
+              </span>
             </summary>
             <ul className="plain issue-list">
               {problems.map((r, i) => (
-                <li key={i} className={r.severity === 'fail' ? 'text-bad' : 'text-warn'}>
-                  <b>{r.severity === 'fail' ? 'Problem' : 'Warning'}:</b> {r.message}
+                <li key={i}>
+                  <b className={r.severity === 'fail' ? 'text-bad' : 'text-warn'}>{r.severity === 'fail' ? 'Problem' : 'Warning'}:</b> {r.message}
                   {r.fixHint && <span className="hint"> {r.fixHint}</span>}
                 </li>
               ))}
@@ -274,7 +290,8 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
           if (e.kind === 'empty') {
             return (
               <button key={e.slot} className="term-empty" disabled={busy} onClick={() => void run((cur) => services.planner.addTerm(cur, e.slot))}>
-                ＋ Add Year {e.slot[1]} Semester {e.slot[3]}
+                <Icon name="plus" size={16} />
+                Add Year {e.slot[1]} Semester {e.slot[3]}
               </button>
             );
           }

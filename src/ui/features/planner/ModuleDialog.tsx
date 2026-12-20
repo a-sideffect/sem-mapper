@@ -105,7 +105,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn-quiet" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={saving || !showFields} onClick={() => void submit()}>
             {editing ? 'Save changes' : 'Add module'}
           </button>
@@ -113,9 +113,9 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
       }
     >
       {!editing && (
-        <div className="seg" role="tablist" aria-label="How to add">
-          <button className="seg-btn" role="tab" aria-selected={source === 'catalogue'} onClick={() => setSource('catalogue')}>From the catalogue</button>
-          <button className="seg-btn" role="tab" aria-selected={source === 'manual'} onClick={() => { setSource('manual'); setPicked(true); }}>Type it in</button>
+        <div className="seg" role="group" aria-label="How to add">
+          <button className="seg-btn" aria-pressed={source === 'catalogue'} onClick={() => setSource('catalogue')}>From the catalogue</button>
+          <button className="seg-btn" aria-pressed={source === 'manual'} onClick={() => { setSource('manual'); setPicked(true); }}>Type it in</button>
         </div>
       )}
 
@@ -124,7 +124,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
           {slotMode && <p className="hint">This is an empty {slot?.kind === 'mpe' ? 'MPE' : slot?.kind === 'bde' ? 'BDE' : 'CSL'} place in your schedule. Pick the module that fills it, or type its code below. A module that does not fit is flagged, never blocked.</p>}
           <label className="field">
             <span>Search by code or title</span>
-            <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. SC2002 or machine learning" />
+            <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. QA2002 or machine learning" />
           </label>
           {query.trim() !== '' && (
             <ul className="pick-list" aria-label="Search results">
@@ -165,7 +165,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
         <div className="form-grid">
           <label className="field">
             <span>Code</span>
-            <input value={form.code} onChange={(e) => set('code', e.target.value)} readOnly={!typedManually && !editing && picked} placeholder="e.g. SC2002" />
+            <input value={form.code} onChange={(e) => set('code', e.target.value)} readOnly={!typedManually && !editing && picked} placeholder="e.g. QA2002" />
           </label>
           <label className="field wide">
             <span>Title</span>
@@ -230,7 +230,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
               </label>
               <label className="field wide">
                 <span>Prerequisites (as written, optional)</span>
-                <input value={prereq} onChange={(e) => setPrereq(e.target.value)} placeholder="e.g. SC1003 AND (SC1004 OR MH1810)" />
+                <input value={prereq} onChange={(e) => setPrereq(e.target.value)} placeholder="e.g. QA1003 AND (QA1004 OR QB1810)" />
               </label>
             </>
           )}

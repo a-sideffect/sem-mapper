@@ -71,7 +71,7 @@ export function SuggestPanel() {
         approve it.</b>
       </p>
       <div className="row" style={{ marginTop: 10 }}>
-        <button className="btn btn-primary" disabled={working || editor.busy} onClick={() => void find()}>{working ? 'Looking…' : result ? 'Look again' : 'Find suggestions'}</button>
+        <button className={result ? 'btn' : 'btn btn-primary'} disabled={working || editor.busy} onClick={() => void find()}>{working ? 'Looking…' : result ? 'Look again' : 'Find suggestions'}</button>
         {result && result.suggestions.length > 0 && (
           <>
             <button className="btn btn-sm" onClick={() => setPicked(new Set(visible.map((s) => s.id)))}>Tick {showAll || result.suggestions.length <= SHOWN ? 'all' : 'these'}</button>

@@ -14,9 +14,9 @@ const SECTIONS: readonly (readonly [AuditSection, string])[] = [
 export function AuditHub({ section, onSection, goPlanner }: { section: AuditSection; onSection(s: AuditSection): void; goPlanner(): void }) {
   return (
     <>
-      <nav className="seg sub-tabs no-print" role="tablist" aria-label="Audit sections" data-tour="audit-tabs">
+      <nav className="seg sub-tabs no-print" aria-label="Audit sections" data-tour="audit-tabs">
         {SECTIONS.map(([id, label]) => (
-          <button key={id} className="seg-btn" role="tab" aria-selected={section === id} onClick={() => onSection(id)}>{label}</button>
+          <button key={id} className="seg-btn" aria-current={section === id ? 'page' : undefined} onClick={() => onSection(id)}>{label}</button>
         ))}
       </nav>
       {section === 'audit' && <AuditPage goPlanner={goPlanner} />}

@@ -1,3 +1,5 @@
+import { Icon } from '../components/Icon';
+import { Menu } from '../components/Menu';
 import { useCallback, useEffect, useState } from 'react';
 import type { ComparisonColumn, ScenarioInfo } from '../../app/services/ScenarioService';
 import { honoursRules } from '../../domain/honours';
@@ -140,22 +142,23 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
 
   return (
     <>
-      <section className="card" data-tour="scenarios">
-        <h2>Scenarios</h2>
-        <p className="hint">
-          A scenario is a saved copy of a plan (Plan 1, Plan 2, ...) for trying "what if" alternatives. Save your working plan, keep editing it, save again, and compare. To change a saved scenario,
-          make it the working plan.
-        </p>
-        <div className="row" style={{ marginTop: 10 }}>
-          <button
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={() => void act(async () => { const info = await services.scenarios.saveAs(null, current.plan, 'main'); return `Saved a copy of your working plan as ${info.name}.`; })}
-          >
-            Save the working plan as a new plan
-          </button>
-          <span className="hint">Copies are called Plan 1, Plan 2, and so on. You can rename one later.</span>
+      <section className="page-head" data-tour="scenarios">
+        <div className="page-head-text">
+          <h2 className="page-title">Scenarios</h2>
+          <p className="hint">
+            Save copies of your plan to try “what if” alternatives side by side. To change a saved copy, make it the working plan.
+          </p>
         </div>
+        <button
+          className="btn btn-primary"
+          disabled={busy}
+          onClick={() => void act(async () => { const info = await services.scenarios.saveAs(null, current.plan, 'main'); return `Saved a copy of your working plan as ${info.name}.`; })}
+        >
+          <Icon name="plus" size={16} />
+          Save a copy of my plan
+        </button>
+      </section>
+      <div className="stack-alerts">
         {error && <div className="alert alert-bad" style={{ marginTop: 10 }} role="alert">{error}</div>}
         {unreadable.length > 0 && (
           <div className="alert alert-bad" style={{ marginTop: 10 }} role="alert">
@@ -163,7 +166,7 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
           </div>
         )}
         {notice && <div className="alert alert-ok" style={{ marginTop: 10 }} role="status">{notice}</div>}
-      </section>
+      </div>
 
       <section className="card">
         <h2>Your plans</h2>
@@ -180,17 +183,23 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
                 Saved {when(s.updatedAt)} · {au(s.plannedAU)} AU · ends {s.graduation ? s.graduation.label : 'with nothing planned'}{s.graduation?.delayed ? ' (delays graduation)' : ''}
                 {s.basedOn ? ` · copied from ${s.basedOn === 'main' ? 'the working plan' : (list.find((x) => x.id === s.basedOn)?.name ?? 'a scenario')}` : ''}
               </div>
-              <div className="row" style={{ marginTop: 4 }}>
-                <button className="btn btn-sm" disabled={busy} onClick={() => void act(async () => { const info = await services.scenarios.duplicate(s.id); return `Duplicated as ${info.name}.`; })}>Duplicate</button>
-                <button className="btn btn-sm" disabled={busy} onClick={() => void act(async () => { const n = window.prompt('New name:', s.name); if (n === null) return; await services.scenarios.rename(s.id, n); })}>Rename</button>
+              <div className="row scenario-actions">
                 <button className="btn btn-sm" disabled={busy} onClick={() => void adopt(s)}>Make it the working plan</button>
-                <button className="btn btn-sm" disabled={busy} onClick={() => void act(async () => { if (!window.confirm(`Delete "${s.name}"? Its last version is kept as a backup file.`)) return; await services.scenarios.remove(s.id); setSelected((x) => { const n = new Set(x); n.delete(s.id); return n; }); setCols(null); return 'Deleted.'; })}>Delete</button>
+                <Menu
+                  label={`More for ${s.name}`}
+                  items={[
+                    { label: 'Duplicate', disabled: busy, onSelect: () => void act(async () => { const info = await services.scenarios.duplicate(s.id); return `Duplicated as ${info.name}.`; }) },
+                    { label: 'Rename…', disabled: busy, onSelect: () => void act(async () => { const n = window.prompt('New name:', s.name); if (n === null) return; await services.scenarios.rename(s.id, n); }) },
+                    { kind: 'separator' },
+                    { label: 'Delete', danger: true, disabled: busy, onSelect: () => void act(async () => { if (!window.confirm(`Delete "${s.name}"? Its last version is kept as a backup file.`)) return; await services.scenarios.remove(s.id); setSelected((x) => { const n = new Set(x); n.delete(s.id); return n; }); setCols(null); return 'Deleted.'; }) },
+                  ]}
+                />
               </div>
             </li>
           ))}
         </ul>
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn btn-primary" disabled={busy || selected.size < 2} onClick={() => void compare()}>Compare {selected.size >= 2 ? `${selected.size} plans` : 'selected plans'}</button>
+          <button className="btn" disabled={busy || selected.size < 2} onClick={() => void compare()}>Compare {selected.size >= 2 ? `${selected.size} plans` : 'selected plans'}</button>
           {selected.size < 2 && <span className="hint">Tick at least two plans to compare.</span>}
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useMemo, useState } from 'react';
 import { MODULE_TYPES, type ModuleDef, type ModuleType, type OfferingFlag } from '../../../domain/model';
 import { levelOfCode } from '../../../domain/plan/moduleInput';
@@ -73,7 +74,7 @@ export function CatalogueEditor() {
       {error && <div className="alert alert-bad" role="alert">{error}</div>}
       <div className="row" style={{ marginTop: 10 }}>
         <input type="search" placeholder="Search code or title" aria-label="Search the catalogue to edit" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button className="btn btn-sm" onClick={() => { setFormError(null); setEditing({ index: null, m: blank() }); }}>＋ Add a module</button>
+        <button className="btn btn-sm" onClick={() => { setFormError(null); setEditing({ index: null, m: blank() }); }}><Icon name="plus" size={16} />Add a module</button>
         <span className="hint">{shown.length} of {draft.length} modules{shown.length > SHOWN ? `, showing ${SHOWN}` : ''}</span>
       </div>
       <div className="table-wrap">
@@ -86,7 +87,7 @@ export function CatalogueEditor() {
                 <td className="num">{m.au}</td>
                 <td className="nowrap">
                   <button className="btn btn-sm" onClick={() => { setFormError(null); setEditing({ index, m: { ...m, offering: { ...m.offering }, prereq: { ...m.prereq } } }); }} aria-label={`Edit ${m.code}`}>Edit</button>{' '}
-                  <button className="btn btn-sm" onClick={() => { if (window.confirm(`Remove ${m.code} from the catalogue? (It comes back if you restore the earlier version.)`)) setDraft((d) => d.filter((_, i) => i !== index)); }} aria-label={`Remove ${m.code}`}>Remove</button>
+                  <button className="btn btn-sm btn-danger" onClick={() => { if (window.confirm(`Remove ${m.code} from the catalogue? (It comes back if you restore the earlier version.)`)) setDraft((d) => d.filter((_, i) => i !== index)); }} aria-label={`Remove ${m.code}`}>Remove</button>
                 </td>
               </tr>
             ))}
@@ -103,7 +104,7 @@ export function CatalogueEditor() {
         <Modal
           title={editing.index === null ? 'Add a module' : `Edit ${editing.m.code}`}
           onClose={() => setEditing(null)}
-          footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary" onClick={apply}>Apply</button></>}
+          footer={<><button className="btn btn-quiet" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary" onClick={apply}>Apply</button></>}
         >
           {formError && <div className="alert alert-bad" role="alert">{formError}</div>}
           <label className="dlg-field">Code<input value={editing.m.code} onChange={(e) => set({ code: e.target.value })} /></label>

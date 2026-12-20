@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, type ReactNode } from 'react';
 
 interface ModalProps {
@@ -23,7 +24,7 @@ export function Modal({ title, onClose, children, footer }: ModalProps) {
         <div className="modal-header">
           <h2>{title}</h2>
           <button className="icon-btn" aria-label="Close" onClick={onClose}>
-            ✕
+            <Icon name="x" />
           </button>
         </div>
         <div className="modal-body">{children}</div>

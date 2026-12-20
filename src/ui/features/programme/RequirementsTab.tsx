@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useMemo, useState } from 'react';
 import type { RequirementInstance } from '../../../domain/requirements';
 import { createDefaultTemplateRegistry } from '../../../domain/requirements';
@@ -103,7 +104,7 @@ export function RequirementsTab() {
                     </td>
                     <td className="nowrap">
                       <button className="btn btn-sm" onClick={() => setOpen(open === r.key ? null : r.key)}>{open === r.key ? 'Close' : 'Edit'}</button>{' '}
-                      <button className="btn btn-sm" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label={`Delete ${r.label || r.id}`}>Delete</button>
+                      <button className="btn btn-sm btn-danger" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label={`Delete ${r.label || r.id}`}>Delete</button>
                     </td>
                   </tr>
                 );
@@ -127,7 +128,8 @@ export function RequirementsTab() {
                 setOpen(row.key);
               }}
             >
-              ＋ Add a requirement
+              <Icon name="plus" size={16} />
+              Add a requirement
             </button>
           </div>
           <div className="row" style={{ marginTop: 12 }}>

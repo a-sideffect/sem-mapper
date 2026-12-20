@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useEffect, useState } from 'react';
 import type { PartAUMismatch } from '../../domain/audit';
 import { honoursProblems, honoursRules, withHonours, type DistinctionInput, type HonoursEdit } from '../../domain/honours';
@@ -92,7 +93,7 @@ function TypeOverrides({ table, onSave }: { table: Record<string, ModuleType>; o
   async function add() {
     const c = code.trim().toUpperCase();
     if (!/^[A-Z]{2,3}\d{3,4}[A-Z]?$/.test(c)) {
-      setError('Enter a module code such as SC1003.');
+      setError('Enter a module code such as QA1003.');
       return;
     }
     await apply({ ...table, [c]: type });
@@ -112,7 +113,7 @@ function TypeOverrides({ table, onSave }: { table: Record<string, ModuleType>; o
         ))}
       </ul>
       <div className="row" style={{ marginTop: 10 }}>
-        <input aria-label="Module code" placeholder="Code, e.g. SC1003" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} style={{ width: 170 }} />
+        <input aria-label="Module code" placeholder="Code, e.g. QA1003" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} style={{ width: 170 }} />
         <select aria-label="Category" value={type} onChange={(e) => setType(e.target.value as ModuleType)}>
           {MODULE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
@@ -159,8 +160,8 @@ function HonoursBands({ bands, onSave }: { bands: HonoursBand[]; onSave(next: Ho
         </div>
       ))}
       <div className="row">
-        <button className="btn btn-sm" onClick={() => setRows([...rows, { label: '', min: '' }])}>＋ Add a class</button>
-        <button className="btn btn-sm btn-primary" onClick={() => void save()}>Save classes</button>
+        <button className="btn btn-quiet btn-sm" onClick={() => setRows([...rows, { label: '', min: '' }])}><Icon name="plus" size={16} />Add a class</button>
+        <button className="btn btn-sm" onClick={() => void save()}>Save classes</button>
         {status && <span className={status.kind === 'ok' ? 'text-ok' : 'text-bad'}>{status.text}</span>}
       </div>
     </>
@@ -191,7 +192,7 @@ function DistinctionForm({ onAdd }: { onAdd(d: DistinctionInput): Promise<void> 
         <label className="field"><span>Module code</span><input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="the module's code" aria-label="Distinction module code" /></label>
         <label className="field"><span>Lowest grade in it</span><select value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Distinction minimum grade">{LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label>
       </div>
-      <div className="row"><button className="btn btn-sm btn-primary" onClick={() => void add()}>Add this rule</button></div>
+      <div className="row"><button className="btn btn-sm" onClick={() => void add()}>Add this rule</button></div>
       {error && <div className="alert alert-bad small" role="alert" style={{ marginTop: 8 }}>{error}</div>}
     </div>
   );
@@ -273,9 +274,9 @@ export function SettingsPage() {
   }
 
   return (
-    <>
-      <section className="card">
-        <h2>Semester load</h2>
+    <div className="settings-list">
+      <details className="card disclosure">
+        <summary><h2>Semester load</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">Going above a limit is a warning in the planner, never a block.</p>
         <div className="settings-grid">
           <NumberField
@@ -297,9 +298,9 @@ export function SettingsPage() {
             onSave={(n) => save({ auCapPerSpecialTerm: n })}
           />
         </div>
-      </section>
-      <section className="card">
-        <h2>FGO limits</h2>
+      </details>
+      <details className="card disclosure">
+        <summary><h2>FGO limits</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">Modules of the listed categories draw from each allowance.</p>
         <div className="settings-grid">
           {s.fgo.allowances.map((a, i) => (
@@ -315,9 +316,9 @@ export function SettingsPage() {
             />
           ))}
         </div>
-      </section>
-      <section className="card">
-        <h2>Honours</h2>
+      </details>
+      <details className="card disclosure">
+        <summary><h2>Honours</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">
           Classes by minimum CGPA, highest first. {hasBands ? "These are your programme's classes; change them if your school's differ." : 'This programme has no classes yet. Saving adds them to the programme as a new version (you can go back to the earlier one in Settings, Programme).'}
         </p>
@@ -353,14 +354,14 @@ export function SettingsPage() {
             <ModuleCodeField value={rp.honours.distinction.moduleCode} onSave={(code) => saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id as string, { moduleCode: code })} />
             {hasDistinction && (
               <div className="setting">
-                <button className="btn btn-sm" onClick={() => { if (window.confirm(`Remove the ${names.distinctionName} rule from the programme? This is saved as a new version, and the earlier one can be restored.`)) void changeProgramme({ distinction: null }); }}>Remove this rule</button>
+                <button className="btn btn-sm btn-danger" onClick={() => { if (window.confirm(`Remove the ${names.distinctionName} rule from the programme? This is saved as a new version, and the earlier one can be restored.`)) void changeProgramme({ distinction: null }); }}>Remove this rule</button>
               </div>
             )}
           </div>
         )}
-      </section>
-      <section className="card">
-        <h2>Exchange eligibility</h2>
+      </details>
+      <details className="card disclosure">
+        <summary><h2>Exchange eligibility</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">
           Left blank on purpose: enter your school's figures and the planner will check each exchange semester against them, using what you have before it. Nothing is
           assumed, and a blank field is not checked.
@@ -396,10 +397,10 @@ export function SettingsPage() {
             onSave={(n) => save({ exchange: { minAUCompleted: n } })}
           />
         </div>
-      </section>
+      </details>
       {rp.award && dp.award && rp.awardInstanceId && (
-        <section className="card">
-          <h2>Specialisation rules</h2>
+        <details className="card disclosure">
+          <summary><h2>Specialisation rules</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
           <p className="hint">Used by the Audit page.</p>
           <div className="settings-grid">
             <NumberField label="Courses needed per specialisation" value={rp.award.minCourses} allowBlank={false} min={1} step={1} defaultValue={dp.award.minCourses} onSave={(n) => saveReq(rp.awardInstanceId as string, { minCourses: n as number })} />
@@ -409,11 +410,11 @@ export function SettingsPage() {
             <NumberField label="Most generic MPEs in total" value={rp.award.maxGenericTotal ?? 0} allowBlank={false} min={0} step={1} defaultValue={dp.award.maxGenericTotal ?? 0} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxGenericTotal: n as number })} />
             <NumberField label="Most generic MPEs per specialisation" value={rp.award.maxGenericPerList ?? 0} allowBlank={false} min={0} step={1} defaultValue={dp.award.maxGenericPerList ?? 0} onSave={(n) => saveReq(rp.awardInstanceId as string, { maxGenericPerList: n as number })} />
           </div>
-        </section>
+        </details>
       )}
       {(rp.slotRule || rp.csl) && (
-        <section className="card">
-          <h2>Course requirements</h2>
+        <details className="card disclosure">
+          <summary><h2>Course requirements</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
           <p className="hint">These come from your programme. Change them only if your school's figures differ.</p>
           <div className="settings-grid">
             {rp.slotRule && dp.slotRule && (
@@ -450,15 +451,15 @@ export function SettingsPage() {
               </div>
             )}
           </div>
-        </section>
+        </details>
       )}
-      <section className="card">
-        <h2>Module types you treat differently</h2>
+      <details className="card disclosure">
+        <summary><h2>Module types you treat differently</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">
           Modules listed here are given this category when you add or import them, whatever the sheet says. The sheet's own totals are not changed.
         </p>
         <TypeOverrides table={s.typeOverrides} onSave={(next) => save({ typeOverrides: next })} />
-      </section>
-    </>
+      </details>
+    </div>
   );
 }

@@ -71,7 +71,7 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn-quiet" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={saving} onClick={() => void submit()}>{editing ? 'Save changes' : 'Add exchange module'}</button>
         </>
       }
@@ -80,7 +80,7 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
       <div className="form-grid">
         <label className="field">
           <span>Host module code</span>
-          <input value={hostCode} onChange={(e) => setHostCode(e.target.value)} placeholder="e.g. CS3210" autoFocus />
+          <input value={hostCode} onChange={(e) => setHostCode(e.target.value)} placeholder="e.g. HX3210" autoFocus />
         </label>
         <label className="field">
           <span>AU credited at NTU</span>
@@ -102,7 +102,7 @@ export function ExchangeDialog({ target, terms, catalogue, onSubmit, onClose }: 
         {choice === 'equivalent' && (
           <label className="field wide">
             <span>NTU module it is equivalent to</span>
-            <input list="exchange-codes" value={equivalent} onChange={(e) => setEquivalent(e.target.value)} placeholder="e.g. SC4001" />
+            <input list="exchange-codes" value={equivalent} onChange={(e) => setEquivalent(e.target.value)} placeholder="e.g. QA4001" />
             <datalist id="exchange-codes">{catalogue.map((m) => <option key={m.code} value={m.code}>{m.title}</option>)}</datalist>
             <span className="hint">{equivalentDef ? `${equivalentDef.code}: ${equivalentDef.title} (${equivalentDef.type})` : equivalent.trim() ? 'Not in the catalogue: it will count as a General (unrestricted) elective.' : ''}</span>
           </label>

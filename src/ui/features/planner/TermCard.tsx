@@ -6,6 +6,8 @@ import type { PaceComparison, PlannedGpa } from '../../../domain/gpa';
 import type { RuleResult } from '../../../domain/rules/Rule';
 import type { Readiness } from '../../../domain/prereq';
 import { READINESS_ICON, READINESS_WORD } from '../../components/PrereqDialog';
+import { Icon } from '../../components/Icon';
+import { Menu, type MenuItem } from '../../components/Menu';
 
 export interface TermCardProps {
   term: Term;
@@ -66,8 +68,7 @@ function paceText(p: PaceComparison): { kind: 'ok' | 'bad' | 'hint'; text: strin
 }
 
 function loadText(load: TermLoad): string {
-  const cap = load.effectiveCap === null ? 'no limit set' : `limit ${load.effectiveCap}`;
-  return `${load.totalAU} AU · ${cap}`;
+  return load.effectiveCap === null ? `${load.totalAU} AU` : `${load.totalAU} / ${load.effectiveCap} AU`;
 }
 
 function ModuleRow(props: {
@@ -92,6 +93,14 @@ function ModuleRow(props: {
   const gradeOptions = ALL_GRADES.filter((g) => (m.gradingType === 'pass-fail' ? g === 'Pass' || g === 'Fail' || g === 'LOA' || g === 'MC' || g === 'Exempted' : g !== 'Pass' && g !== 'Fail'));
   const sem = term.kind === 'regular' && term.slot ? semesterOfSlot(term.slot) : null;
   const offerFlag = def && sem ? offeredIn(def.offering, sem) : null;
+  const others = props.allTerms.filter((t) => t.id !== term.id);
+  const moduleMenu: MenuItem[] = [
+    { label: 'Edit…', onSelect: props.onEdit, disabled: busy },
+    ...(props.readiness ? [{ label: 'Prerequisites…', onSelect: props.onShowPrereq }] : []),
+    ...(others.length ? [{ kind: 'heading' as const, label: 'Move to' }, ...others.map((t) => ({ label: t.label, onSelect: () => props.onMove(t.id), disabled: busy }))] : []),
+    { kind: 'separator' },
+    { label: 'Remove', onSelect: props.onRemove, danger: true, disabled: busy },
+  ];
   return (
     <li
       className={`mod ${planned ? 'mod-planned' : 'mod-done'} ${props.dragging === m.id ? 'mod-dragging' : ''} ${flagged ? (flagged.severity === 'fail' ? 'mod-fail' : 'mod-warn') : ''}`}
@@ -105,41 +114,39 @@ function ModuleRow(props: {
       onDragEnd={() => props.onDragModule(null)}
       data-module-id={m.id}
     >
-      <span className="grip" aria-hidden="true" title="Drag to another semester">⋮⋮</span>
+      <span className="grip" aria-hidden="true" title="Drag to another semester"><Icon name="grip" size={16} /></span>
       <div className="mod-main">
         <div className="mod-top">
-          <b className="mod-code">{m.code || '—'}</b>
-          <span className="mod-title">{m.title || (m.code ? '' : 'Empty slot')}</span>
+          <b className="mod-code">{m.code || 'Empty slot'}</b>
+          {m.title && <span className="mod-title">{m.title}</span>}
         </div>
         <div className="mod-meta">
-          <span className="pill">{m.au} AU</span>
-          <span className="pill">{m.type}</span>
-          {m.part !== undefined && <span className="pill">part {m.part}</span>}
-          {m.gradingType === 'pass-fail' && <span className="pill">pass/fail</span>}
-          {planned && def && choiceOfOffering(def.offering) !== 'unknown' && <span className={`pill ${offerFlag === 'no' ? 'pill-bad' : offerFlag === 'tbc' ? 'pill-warn' : ''}`} title="Offering according to the catalogue (indicative)">{describeOffering(def.offering)}</span>}
-          {m.typeAssumed && <span className="tag-warn" title="The type was not recognised on import. Edit the module to choose one.">⚠ type assumed</span>}
-          {!planned && <span className="pill pill-done">{m.grade ?? '—'}</span>}
-          {props.readiness && (
+          <span>{m.au} AU</span>
+          <span>{m.type}</span>
+          {m.part !== undefined && <span>part {m.part}</span>}
+          {m.gradingType === 'pass-fail' && <span>pass/fail</span>}
+          {planned && def && offerFlag && offerFlag !== 'yes' && choiceOfOffering(def.offering) !== 'unknown' && (
+            <span className={`pill ${offerFlag === 'no' ? 'pill-bad' : 'pill-warn'}`} title="Offering according to the catalogue (indicative)">{describeOffering(def.offering)}</span>
+          )}
+          {m.typeAssumed && <span className="tag-warn" title="The type was not recognised on import. Edit the module to choose one.">type assumed</span>}
+          {props.readiness && props.readiness !== 'met' && (
             <button className={`ready ready-${props.readiness}`} onClick={props.onShowPrereq} aria-label={`${READINESS_WORD[props.readiness]}: ${m.code}. Show prerequisites`} title={`${READINESS_WORD[props.readiness]}. Click for details`}>
-              {READINESS_ICON[props.readiness]} prereqs
+              {READINESS_ICON[props.readiness]} prerequisites
             </button>
           )}
         </div>
         {flagged && <div className={`mod-flag ${flagged.severity === 'fail' ? 'text-bad' : 'text-warn'}`}>{flagged.message}</div>}
       </div>
       <div className="mod-actions">
-        {planned && (
+        {planned ? (
           <select aria-label={`Expected grade for ${m.code || m.title}`} className="grade-select" value={expected} disabled={busy} onChange={(e) => props.onExpectedGrade(e.target.value as Grade | '')}>
-            <option value="">Grade?</option>
+            <option value="">Grade</option>
             {gradeOptions.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
+        ) : (
+          <span className="grade-done" title="Completed">{m.grade ?? ''}</span>
         )}
-        <select aria-label={`Move ${m.code || m.title} to another semester`} className="move-select" value="" disabled={busy} onChange={(e) => e.target.value && props.onMove(e.target.value)}>
-          <option value="">Move…</option>
-          {props.allTerms.filter((t) => t.id !== term.id).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-        <button className="icon-btn" aria-label={`Edit ${m.code || m.title}`} title="Edit" onClick={props.onEdit} disabled={busy}>✎</button>
-        <button className="icon-btn" aria-label={`Remove ${m.code || m.title}`} title="Remove" onClick={props.onRemove} disabled={busy}>✕</button>
+        <Menu label={`More for ${m.code || m.title || 'this module'}`} items={moduleMenu} />
       </div>
     </li>
   );
@@ -162,6 +169,21 @@ export function TermCard(p: TermCardProps) {
 
   const pct = load && load.effectiveCap ? Math.min(100, (load.totalAU / load.effectiveCap) * 100) : 0;
   const droppable = p.dragging !== null;
+
+  const termMenu: MenuItem[] = [
+    { label: 'Rename…', onSelect: () => setRenaming(true), disabled: p.busy },
+    { kind: 'heading', label: 'Semester type' },
+    { kind: 'check', label: 'Normal', checked: term.mode === 'normal', onSelect: () => p.onSetMode(term.id, 'normal'), disabled: p.busy },
+    ...((p.internshipName !== null || term.mode === 'internship')
+      ? [{ kind: 'check' as const, label: `Internship (holds only ${p.internshipName ?? 'the internship'})`, checked: term.mode === 'internship', onSelect: () => p.onSetMode(term.id, 'internship'), disabled: p.busy }]
+      : []),
+    { kind: 'check', label: 'Exchange', checked: term.mode === 'exchange', onSelect: () => p.onSetMode(term.id, 'exchange'), disabled: p.busy },
+    { kind: 'separator' },
+    { kind: 'check', label: 'Overload approved', checked: term.overloadApproved, onSelect: () => p.onOverload(term.id, !term.overloadApproved, term.overloadCap), disabled: p.busy },
+    { label: 'Add a special term after this', onSelect: () => p.onAddSpecial(term.id), disabled: p.busy },
+    { kind: 'separator' },
+    { label: 'Delete semester', onSelect: () => p.onRemoveTerm(term), danger: true, disabled: p.busy },
+  ];
 
   function commitCap() {
     const n = capText.trim() === '' ? null : Number(capText);
@@ -206,68 +228,53 @@ export function TermCard(p: TermCardProps) {
             >
               <input aria-label="Term name" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setRenaming(false)} />
               <button className="btn btn-primary btn-sm" type="submit">Save</button>
+              <button className="btn btn-quiet btn-sm" type="button" onClick={() => setRenaming(false)}>Cancel</button>
             </form>
           ) : (
             <h3>{term.label}</h3>
           )}
-          <span className="pill">{term.slot ?? 'Special term'}</span>
-          {term.mode !== 'normal' && <span className="pill pill-warn">{term.mode === 'exchange' ? 'Exchange semester' : 'Internship semester'}</span>}
+          {term.kind === 'special' && <span className="pill">Special term</span>}
+          {term.mode !== 'normal' && <span className="pill pill-mode">{term.mode === 'exchange' ? 'Exchange' : 'Internship'}</span>}
         </div>
         <div className="term-tools">
-          <button className="btn btn-sm" aria-label={`Rename ${term.label}`} title="Rename this semester" onClick={() => setRenaming((r) => !r)} disabled={p.busy}>Rename</button>
-          <button className="btn btn-sm" aria-label={`Add a special term after ${term.label}`} title="Add a special term after this semester" onClick={() => p.onAddSpecial(term.id)} disabled={p.busy}>＋ Special term</button>
-          <button className="btn btn-sm" aria-label={`Delete ${term.label}`} title="Delete this semester" onClick={() => p.onRemoveTerm(term)} disabled={p.busy}>Delete</button>
+          {load && <span className={`term-load ${load.warn ? 'text-bad' : ''}`}>{loadText(load)}</span>}
+          <Menu label={`Options for ${term.label}`} items={termMenu} />
         </div>
       </header>
 
       {load && (
         <div className="load">
-          <div className="load-line">
-            <b className={load.warn ? 'text-bad' : ''}>{loadText(load)}</b>
-            <span className="hint">{load.completedAU} completed · {load.plannedAU} planned</span>
-          </div>
           {load.effectiveCap !== null && (
             <div className="progress" aria-hidden="true">
               <div className={`progress-fill ${load.warn ? 'bad' : ''}`} style={{ width: `${pct}%` }} />
             </div>
           )}
-          <div className="overload">
-            <label className="check">
-              <input type="checkbox" checked={term.overloadApproved} disabled={p.busy} onChange={(e) => p.onOverload(term.id, e.target.checked, term.overloadCap)} />
-              Overload approved
-            </label>
-            {term.overloadApproved && (
-              <label className="cap">
-                <span>Approved cap (AU)</span>
-                <input
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={capText}
-                  placeholder="not set"
-                  disabled={p.busy}
-                  onChange={(e) => setCapText(e.target.value)}
-                  onBlur={commitCap}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget.blur())}
-                />
-              </label>
-            )}
+          <div className="load-line hint">
+            <span>{load.completedAU} AU completed · {load.plannedAU} AU planned</span>
+            {term.overloadApproved && <span>Overload approved</span>}
           </div>
+          {term.overloadApproved && (
+            <label className="cap">
+              <span>Approved limit (AU)</span>
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={capText}
+                placeholder="not set"
+                disabled={p.busy}
+                onChange={(e) => setCapText(e.target.value)}
+                onBlur={commitCap}
+                onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget.blur())}
+              />
+            </label>
+          )}
         </div>
       )}
 
       {termLevel.map((r, i) => (
         <div key={i} className="alert alert-warn small" role="status">{r.message}{r.fixHint ? ` ${r.fixHint}` : ''}</div>
       ))}
-
-      <label className="mode-row">
-        <span>Semester type</span>
-        <select aria-label={`Semester type for ${term.label}`} value={term.mode} disabled={p.busy} onChange={(e) => p.onSetMode(term.id, e.target.value as TermMode)}>
-          <option value="normal">Normal</option>
-          {(p.internshipName !== null || term.mode === 'internship') && <option value="internship">Internship (holds only {p.internshipName ?? 'the internship'})</option>}
-          <option value="exchange">Exchange</option>
-        </select>
-      </label>
 
       {(term.mode === 'exchange' || p.exchange.length > 0) && (
         <div className="exchange-box" aria-label={`Exchange modules in ${term.label}`}>
@@ -295,22 +302,24 @@ export function TermCard(p: TermCardProps) {
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                   </select>
-                  <button className="icon-btn" aria-label={`Edit ${x.hostCode}`} title="Edit" onClick={() => p.onEditExchange(x)} disabled={p.busy}>✎</button>
-                  <button className="icon-btn" aria-label={`Remove ${x.hostCode}`} title="Remove" onClick={() => p.onRemoveExchange(x)} disabled={p.busy}>✕</button>
+                  <Menu
+                    label={`More for ${x.hostCode}`}
+                    items={[
+                      { label: 'Edit…', onSelect: () => p.onEditExchange(x), disabled: p.busy },
+                      { kind: 'separator' },
+                      { label: 'Remove', onSelect: () => p.onRemoveExchange(x), danger: true, disabled: p.busy },
+                    ]}
+                  />
                 </div>
               </li>
             ))}
           </ul>
-          <button className="btn btn-sm" onClick={() => p.onAddExchange(term.id)} disabled={p.busy}>＋ Add exchange module</button>
+          <button className="btn btn-quiet btn-sm" onClick={() => p.onAddExchange(term.id)} disabled={p.busy}><Icon name="plus" size={16} />Add exchange module</button>
         </div>
       )}
 
-      <div className="term-add-top">
-        <button className="btn btn-sm btn-primary" onClick={() => p.onAdd(term.id)} disabled={p.busy}>＋ Add module</button>
-      </div>
-
       <ul className="mods" aria-label={`Modules in ${term.label}`}>
-        {term.modules.length === 0 && <li className="mods-empty hint">{droppable ? 'Drop here' : 'No modules yet.'}</li>}
+        {term.modules.length === 0 && <li className="mods-empty hint">{droppable ? 'Drop here' : 'No modules yet'}</li>}
         {term.modules.map((m) => (
           <ModuleRow
             key={m.id}
@@ -334,9 +343,10 @@ export function TermCard(p: TermCardProps) {
 
       {pace && pace.text && <div className={`pace ${pace.kind === 'ok' ? 'alert alert-ok small' : pace.kind === 'bad' ? 'alert alert-bad small' : 'hint'}`}>{pace.text}</div>}
 
-      <footer className="term-foot">
-        <button className="btn btn-sm" onClick={() => p.onAdd(term.id)} disabled={p.busy}>＋ Add module</button>
-      </footer>
+      <button className="term-add" onClick={() => p.onAdd(term.id)} disabled={p.busy} aria-label={`Add a module to ${term.label}`}>
+        <Icon name="plus" size={16} />
+        Add module
+      </button>
     </section>
   );
 }

@@ -33,7 +33,7 @@ export function SpecialTermDialog({ terms, initialAfter, onSubmit, onClose }: Pr
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn-quiet" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={saving || terms.length === 0} onClick={() => void submit()}>Add special term</button>
         </>
       }

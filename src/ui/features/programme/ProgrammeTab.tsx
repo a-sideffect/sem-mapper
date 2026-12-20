@@ -100,10 +100,10 @@ export function ProgrammeTab() {
 
       <section className="card">
         <h2>Add or update a programme</h2>
-        <div className="seg" role="tablist" aria-label="Add a programme">
-          <button className="seg-btn" role="tab" aria-selected={mode === 'import'} onClick={() => setMode(mode === 'import' ? 'none' : 'import')}>Import curriculum files</button>
-          <button className="seg-btn" role="tab" aria-selected={mode === 'setup'} onClick={() => setMode(mode === 'setup' ? 'none' : 'setup')}>Use a setup file</button>
-          <button className="seg-btn" role="tab" aria-selected={mode === 'manual'} onClick={() => setMode(mode === 'manual' ? 'none' : 'manual')}>Build by hand</button>
+        <div className="seg" role="group" aria-label="Add a programme">
+          <button className="seg-btn" aria-pressed={mode === 'import'} onClick={() => setMode(mode === 'import' ? 'none' : 'import')}>Import curriculum files</button>
+          <button className="seg-btn" aria-pressed={mode === 'setup'} onClick={() => setMode(mode === 'setup' ? 'none' : 'setup')}>Use a setup file</button>
+          <button className="seg-btn" aria-pressed={mode === 'manual'} onClick={() => setMode(mode === 'manual' ? 'none' : 'manual')}>Build by hand</button>
         </div>
         <p className="hint" style={{ marginTop: 8 }}>
           Importing a file for a programme and cohort you already have shows what changed, item by item. Nothing is overwritten: accepted changes become a new version, so the earlier one can be restored.
