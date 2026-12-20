@@ -21,7 +21,7 @@ const SECTIONS: readonly (readonly [SettingsSection, string])[] = [
 export function SettingsHub({ section, onSection }: { section: SettingsSection; onSection(s: SettingsSection): void }) {
   return (
     <>
-      <nav className="seg sub-tabs" role="tablist" aria-label="Settings sections">
+      <nav className="seg sub-tabs" role="tablist" aria-label="Settings sections" data-tour="settings-tabs">
         {SECTIONS.map(([id, label]) => (
           <button key={id} className="seg-btn" role="tab" aria-selected={section === id} onClick={() => onSection(id)}>{label}</button>
         ))}

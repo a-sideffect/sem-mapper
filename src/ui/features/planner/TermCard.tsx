@@ -177,6 +177,7 @@ export function TermCard(p: TermCardProps) {
       className={`term-card ${over && droppable ? 'term-over' : ''} ${term.kind === 'special' ? 'term-special' : ''} ${load?.warn ? 'term-warn' : ''}`}
       aria-label={term.label}
       data-term-id={term.id}
+      data-tour="term"
       onDragOver={(e) => {
         if (!droppable && !e.dataTransfer.types.includes('text/plain')) return;
         e.preventDefault();

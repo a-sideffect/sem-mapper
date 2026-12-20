@@ -212,7 +212,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
 
   return (
     <>
-      <section className="card planner-head">
+      <section className="card planner-head" data-tour="planner-head">
         <div>
           <h2 style={{ marginBottom: 2 }}>Semester planner</h2>
           <p className="hint">
@@ -247,7 +247,7 @@ export function PlannerPage({ goImport }: { goImport(): void }) {
         </div>
       )}
 
-      <section className="card issues" aria-label="Plan checks">
+      <section className="card issues" aria-label="Plan checks" data-tour="checks">
         {problems.length === 0 ? (
           <p className="text-ok"><b>✓ No load, offering or prerequisite problems.</b> <span className="hint">The full degree check is on the Audit tab.</span></p>
         ) : (

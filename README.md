@@ -21,6 +21,13 @@ use the hosted copy and it is saved in your own browser. Either way your plan ne
 
 Prerequisites, offerings and AU limits only ever **warn**: you can always place a module anywhere.
 
+### Demo and guide
+
+- **Try the demo** (on the setup screen, or open the app's address with `?demo` at the end) opens a made-up programme with a
+  part-completed sample plan, so every tab has something to show. Its codes, titles and grades are invented. It is stored in its
+  own browser database, apart from your own plan; **Reset the demo** starts it over and **Set up my own plan** leaves it.
+- **❔ Guide** in the header walks through each tab in ten short steps. It opens by itself the first time someone starts the demo.
+
 ## Getting started
 
 You need [Node.js](https://nodejs.org/) (developed and tested on Node 24).
@@ -101,7 +108,7 @@ sem-mapper/
 │   ├─ server/                   the small local API that reads and writes the JSON files
 │   └─ ui/                       the React app: one file per tab in features/, shared pieces in components/
 ├─ profiles/                     the layout profile: how a school's curriculum files are laid out (data, not code)
-├─ tests/                        the test suite, built on a synthetic programme with made-up modules, plus golden tests against the old gpa mapper
+├─ tests/                        the test suite, built on the synthetic programme (also the demo's data, in src/ui/demo/data/) with made-up modules, plus golden tests against the old gpa mapper
 ├─ scripts/                      helper tools (golden-fixture generator, demo plan seeder)
 ├─ docs/
 │   └─ ARCHITECTURE.md           the full design and the decisions behind the rules

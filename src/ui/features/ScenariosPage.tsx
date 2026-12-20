@@ -140,7 +140,7 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
 
   return (
     <>
-      <section className="card">
+      <section className="card" data-tour="scenarios">
         <h2>Scenarios</h2>
         <p className="hint">
           A scenario is a saved copy of a plan (Plan 1, Plan 2, ...) for trying "what if" alternatives. Save your working plan, keep editing it, save again, and compare. To change a saved scenario,

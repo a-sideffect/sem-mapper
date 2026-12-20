@@ -7,6 +7,9 @@ import { SettingsHub, type SettingsSection } from './features/settings/SettingsH
 import { TrackerPage } from './features/TrackerPage';
 import { programme, services } from './services';
 import { download, takeAfterSetup } from './setup';
+import { demoMode, resetDemo } from './bootstrap';
+import { leaveDemo } from './demo/demoMode';
+import { Tour, tourSteps, type TourStep } from './demo/Tour';
 import './styles.css';
 import './planner.css';
 import './programme.css';
@@ -23,6 +26,7 @@ const TABS: readonly (readonly [Tab, string])[] = [
 
 /** Where the student was, kept for this browser tab only so a reload (after saving a programme edit) returns to the same place. */
 const NAV_KEY = 'sem-mapper-nav';
+const TOUR_SEEN_KEY = 'sem-mapper-demo-tour-seen';
 interface Nav {
   tab: Tab;
   audit: AuditSection;
@@ -57,6 +61,25 @@ function Shell() {
   }, [tab, auditSection, settingsSection]);
   const [exportError, setExportError] = useState<string | null>(null);
   const { ready, plan, theme, toggleTheme, refresh } = useAppData();
+
+  // The guide: opened from the header, and once per browser tab when the demo starts.
+  const [touring, setTouring] = useState(false);
+  const [steps] = useState(() => tourSteps(demoMode));
+  useEffect(() => {
+    if (!ready || !demoMode) return;
+    try {
+      if (sessionStorage.getItem(TOUR_SEEN_KEY)) return;
+      sessionStorage.setItem(TOUR_SEEN_KEY, '1');
+    } catch {
+      /* without session storage the guide simply opens each time */
+    }
+    setTouring(true);
+  }, [ready]);
+  const showStep = (step: TourStep) => {
+    setTab(step.tab);
+    if (step.audit) setAuditSection(step.audit);
+    if (step.settings) setSettingsSection(step.settings);
+  };
 
   const goPlanner = () => setTab('planner');
   const goImport = () => {
@@ -100,14 +123,17 @@ function Shell() {
             <p className="subtitle">NTU {programme.name} semester planner</p>
           </div>
           <div className="header-actions">
-            <nav className="tabs" role="tablist" aria-label="Sections">
+            <nav className="tabs" role="tablist" aria-label="Sections" data-tour="tabs">
               {TABS.map(([id, label]) => (
                 <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
                   {label}
                 </button>
               ))}
             </nav>
-            <button className="btn" onClick={() => void onExport()} disabled={!plan} title={plan ? 'Download your plan as a JSON file' : 'Nothing to export yet'}>
+            <button className="btn" onClick={() => setTouring(true)} data-tour="guide" title="A short guide to each tab">
+              ❔ Guide
+            </button>
+            <button className="btn" data-tour="export" onClick={() => void onExport()} disabled={!plan} title={plan ? 'Download your plan as a JSON file' : 'Nothing to export yet'}>
               ⬇ Export
             </button>
             <button className="btn btn-icon" onClick={() => void toggleTheme()} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
@@ -117,6 +143,18 @@ function Shell() {
         </div>
       </header>
       <main className="container">
+        {demoMode && (
+          <div className="demo-bar no-print" role="status" data-tour="demo-bar">
+            <span>
+              <b>Demo.</b> A made-up programme with sample grades. Changes stay in the demo and never touch your own plan.
+            </span>
+            <span className="row">
+              <button className="btn" onClick={() => setTouring(true)}>Take the guide</button>
+              <button className="btn" onClick={() => void resetDemo()}>Reset the demo</button>
+              <button className="btn btn-primary" onClick={leaveDemo}>Set up my own plan</button>
+            </span>
+          </div>
+        )}
         {exportError && <div className="alert alert-bad">{exportError}</div>}
         {tab === 'planner' && <PlannerPage goImport={goImport} />}
         {tab === 'audit' && <AuditHub section={auditSection} onSection={setAuditSection} goPlanner={goPlanner} />}
@@ -124,6 +162,7 @@ function Shell() {
         {tab === 'scenarios' && <ScenariosPage goPlanner={goPlanner} />}
         {tab === 'settings' && <SettingsHub section={settingsSection} onSection={setSettingsSection} />}
       </main>
+      {touring && <Tour steps={steps} onNavigate={showStep} onClose={() => setTouring(false)} />}
     </>
   );
 }
