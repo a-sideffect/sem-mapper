@@ -25,9 +25,9 @@ export function AppearanceTab() {
     <section className="card">
       <h2>Appearance</h2>
       {error && <div className="alert alert-bad" role="alert">{error}</div>}
-      <div className="seg" role="radiogroup" aria-label="Theme">
+      <div className="seg" role="group" aria-label="Theme">
         {(['system', 'light', 'dark'] as const).map((c) => (
-          <button key={c} className="seg-btn" role="radio" aria-checked={current === c} onClick={() => void choose(c)}>
+          <button key={c} type="button" className="seg-btn" aria-pressed={current === c} onClick={() => void choose(c)}>
             {c === 'system' ? 'Same as the system' : c === 'light' ? 'Light' : 'Dark'}
           </button>
         ))}

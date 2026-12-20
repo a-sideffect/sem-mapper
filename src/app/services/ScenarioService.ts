@@ -88,6 +88,12 @@ export class ScenarioService {
   private async readPlan(id: string): Promise<{ plan: Plan; revision: number; updatedAt: string }> {
     const env = await this.deps.repo.read<Plan>({ collection: 'scenarios', id });
     if (!env) throw new RepositoryError('not-found', 'That scenario no longer exists.');
+    if (env.schemaVersion > PLAN_SCHEMA_VERSION) {
+      throw new RepositoryError(
+        'bad-request',
+        `That scenario uses format ${env.schemaVersion}, newer than this app understands (${PLAN_SCHEMA_VERSION}).`,
+      );
+    }
     const problems = validatePlan(env.data);
     if (problems.length > 0) throw new RepositoryError('corrupt-document', `That scenario cannot be read: ${problems[0]}`);
     return { plan: env.data, revision: env.revision, updatedAt: env.updatedAt };
@@ -176,10 +182,16 @@ export class ScenarioService {
    */
   async adopt(id: string, current: LoadedPlan | null, keepCurrentAs: string | boolean | null): Promise<LoadedPlan> {
     const { plan } = await this.readPlan(id);
+    const backupName =
+      current && keepCurrentAs !== null && keepCurrentAs !== false
+        ? typeof keepCurrentAs === 'string'
+          ? cleanName(keepCurrentAs)
+          : null
+        : undefined;
     const main: Plan = { ...structuredClone(plan), id: 'main', basedOn: id };
     const saved = await this.deps.plans.save(main, current ? current.revision : null);
-    if (current && keepCurrentAs !== null && keepCurrentAs !== false) {
-      await this.saveAs(typeof keepCurrentAs === 'string' ? keepCurrentAs : null, current.plan, 'main');
+    if (current && backupName !== undefined) {
+      await this.saveAs(backupName, current.plan, 'main');
     }
     return saved;
   }

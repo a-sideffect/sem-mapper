@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProgrammeRecord } from '../../../domain/model';
 import { useAppData } from '../../AppData';
 import { activeProgramme } from '../../bootstrap';
@@ -28,12 +28,22 @@ export function ProgrammeTab() {
     return s;
   }, [plan]);
 
+  const reloadTimer = useRef<number | null>(null);
   useEffect(() => {
+    let alive = true;
     (async () => {
       const ids = await programmeStore.list();
       const loaded = await Promise.all(ids.map((id) => programmeStore.load(id)));
+      if (!alive) return;
       setRecords(loaded.flatMap((l) => (l ? [l.record] : [])));
-    })().catch((e: unknown) => setError(message(e)));
+      setError(null);
+    })().catch((e: unknown) => {
+      if (alive) setError(message(e));
+    });
+    return () => {
+      alive = false;
+      if (reloadTimer.current !== null) window.clearTimeout(reloadTimer.current);
+    };
   }, []);
 
   async function restore(r: ProgrammeRecord, versionId: string, number: number) {
@@ -58,8 +68,16 @@ export function ProgrammeTab() {
   }
 
   const saved = (r: ProgrammeRecord, how: 'created' | 'new-version') => {
+    if (how === 'created' && plan && plan.plan.programmeId !== r.id) {
+      setNotice(`Saved ${r.name} ${r.cohort} alongside your active programme (${active.programme.name} ${active.record.cohort}). Your current plan stays on ${active.programme.name}.`);
+      setMode('none');
+      programmeStore.load(r.id).then((loaded) => {
+        if (loaded) setRecords((prev) => (prev ? [...prev.filter((x) => x.id !== r.id), loaded.record] : [loaded.record]));
+      }).catch((e: unknown) => setError(message(e)));
+      return;
+    }
     setNotice(`${how === 'created' ? 'Created' : 'Saved a new version of'} ${r.name} ${r.cohort}. Reloading…`);
-    window.setTimeout(() => reloadAfterSetup(null), 700);
+    reloadTimer.current = window.setTimeout(() => reloadAfterSetup(null), 700);
   };
 
   return (

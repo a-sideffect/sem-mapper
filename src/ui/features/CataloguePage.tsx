@@ -65,10 +65,20 @@ export function CataloguePage() {
   }
 
   useEffect(() => {
+    let alive = true;
     services.catalogue
       .load()
-      .then(setModules)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .then((list) => {
+        if (!alive) return;
+        setModules(list);
+        setError(null);
+      })
+      .catch((e: unknown) => {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      alive = false;
+    };
   }, [revision]);
 
   const shown = useMemo(() => {

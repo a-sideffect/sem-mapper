@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import type { LoadedPlan } from '../../../app/services/PlanService';
+import { errorMessage } from '../../format';
 import { useAppData } from '../../AppData';
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const messageOf = errorMessage;
 
 /**
  * Runs plan edits one at a time, each against the newest saved plan, then reloads the app data.
@@ -12,18 +13,20 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function useEditor() {
   const { plan, refresh } = useAppData();
   const current = useRef<LoadedPlan | null>(plan);
-  // Keep the newest plan seen; never step back to an older revision while a refresh is still in flight.
+  // Keep the newest plan seen (or switch cleanly if the plan id changed); never step back to an older revision while a refresh is in flight.
   if (!plan) current.current = null;
-  else if (!current.current || plan.revision >= current.current.revision) current.current = plan;
+  else if (!current.current || plan.plan.id !== current.current.plan.id || plan.revision >= current.current.revision) current.current = plan;
 
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const run = useCallback(
     (change: (cur: LoadedPlan | null) => Promise<LoadedPlan>, opts: { silent?: boolean } = {}): Promise<string | null> => {
+      pending.current += 1;
+      setBusy(true);
       const job = chain.current.then(async (): Promise<string | null> => {
-        setBusy(true);
         try {
           current.current = await change(current.current);
           setError(null);
@@ -32,10 +35,12 @@ export function useEditor() {
         } catch (e) {
           const message = messageOf(e);
           if (!opts.silent) setError(message);
+          current.current = null;
           await refresh();
           return message;
         } finally {
-          setBusy(false);
+          pending.current -= 1;
+          if (pending.current === 0) setBusy(false);
         }
       });
       chain.current = job;

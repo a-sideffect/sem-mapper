@@ -36,6 +36,7 @@ export function decodeOoxmlEscapes(s: string): string {
 }
 
 const local = (name: string) => name.slice(name.indexOf(':') + 1);
+const MAX_XML_DEPTH = 256;
 
 export function parseXml(source: string): XmlNode {
   if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw new ExtractError('corrupt-file', 'This workbook contains XML declarations the importer does not accept.');
@@ -67,6 +68,10 @@ export function parseXml(source: string): XmlNode {
     } else if (source.startsWith('</', lt)) {
       const end = source.indexOf('>', lt + 2);
       if (end < 0 || stack.length < 2) throw new ExtractError('corrupt-file', 'An XML part of this workbook is damaged.');
+      const closeName = local(source.slice(lt + 2, end).trim());
+      if (closeName !== top.name) {
+        throw new ExtractError('corrupt-file', 'An XML part of this workbook has mismatched tags.');
+      }
       stack.pop();
       i = end + 1;
     } else {
@@ -97,7 +102,12 @@ export function parseXml(source: string): XmlNode {
       }
       const node: XmlNode = { name, attrs, children: [], text: '' };
       top.children.push(node);
-      if (!selfClosing) stack.push(node);
+      if (!selfClosing) {
+        if (stack.length >= MAX_XML_DEPTH) {
+          throw new ExtractError('corrupt-file', 'An XML part of this workbook is nested too deeply.');
+        }
+        stack.push(node);
+      }
       i = j + 1;
     }
   }

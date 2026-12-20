@@ -4,6 +4,7 @@ import { inputFromModule, validateModuleInput, type ModuleInput } from '../../..
 import { OFFERING_CHOICES, OFFERING_CHOICE_LABELS, choiceOfOffering, offeringFromChoice, type OfferingChoice } from '../../../domain/plan/offering';
 import type { PlaceholderKind, SlotFit } from '../../../domain/plan/slotFit';
 import { searchModules } from '../../../app/services/PlannerService';
+import { gradeOptionsFor } from '../../format';
 import { Modal } from '../../components/Modal';
 
 export type DialogTarget =
@@ -97,7 +98,7 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
   const title = editing ? `Edit ${editing.code || editing.title || 'module'}` : 'Add a module';
   const showFields = editing !== null || picked || typedManually;
   const isCompleted = form.status === 'completed';
-  const gradeOptions = ALL_GRADES.filter((g) => (form.gradingType === 'pass-fail' ? g === 'Pass' || g === 'Fail' || g === 'LOA' || g === 'MC' || g === 'Exempted' : g !== 'Pass' && g !== 'Fail'));
+  const gradeOptions = gradeOptionsFor(form.gradingType);
 
   return (
     <Modal
@@ -183,7 +184,20 @@ export function ModuleDialog({ target, terms, catalogue, typeOverrides, manualDe
           </label>
           <label className="field">
             <span>Grading type</span>
-            <select value={form.gradingType} onChange={(e) => set('gradingType', e.target.value as GradingType)}>
+            <select
+              value={form.gradingType}
+              onChange={(e) => {
+                const nextType = e.target.value as GradingType;
+                const isAllowed = (g: Grade | '' | undefined) =>
+                  !g || (nextType === 'pass-fail' ? g === 'Pass' || g === 'Fail' || g === 'LOA' || g === 'MC' || g === 'Exempted' : g !== 'Pass' && g !== 'Fail');
+                setForm((f) => ({
+                  ...f,
+                  gradingType: nextType,
+                  grade: isAllowed(f.grade) ? f.grade : '',
+                  expectedGrade: isAllowed(f.expectedGrade) ? f.expectedGrade : '',
+                }));
+              }}
+            >
               <option value="letter">Letter graded</option>
               <option value="pass-fail">Pass / fail</option>
             </select>

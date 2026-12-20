@@ -4,6 +4,8 @@
  * Usage: npx tsx scripts/seed-audit-demo.ts <data-dir>
  * Never run it against the real data/ folder (it overwrites plan.json).
  */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { composeServices } from '../src/app/services/compose';
 import { JsonFileRepository } from '../src/infra/json-file/JsonFileRepository';
 import { ProgrammeService } from '../src/app/services/ProgrammeService';
@@ -11,8 +13,12 @@ import { syntheticCatalogueSource, syntheticProgramme, syntheticRecord } from '.
 import { CounterIdGenerator, systemClock } from '../src/infra/system/system';
 import { inputFromModule } from '../src/domain/plan/moduleInput';
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = process.argv[2];
 if (!dir) throw new Error('Give a data directory.');
+if (path.resolve(dir) === path.resolve(root, 'data') && !process.argv.includes('--force')) {
+  throw new Error('Refusing to overwrite the real data/ folder. Pass a separate folder (or --force if you really mean it).');
+}
 
 const repo = new JsonFileRepository(dir, { clock: systemClock, keepBackups: 10 });
 const s = composeServices({ repo, catalogue: syntheticCatalogueSource(), programme: syntheticProgramme, clock: systemClock, ids: new CounterIdGenerator() });
@@ -42,4 +48,7 @@ async function main() {
   cur = await s.planner.addModule(cur, last.id, { ...base, code: 'ZZ2001', type: 'BDE' });
   await s.planner.addModule(cur, last.id, { ...base, code: 'ZZ2002', type: 'BDE' });
 }
-void main();
+main().catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
+});

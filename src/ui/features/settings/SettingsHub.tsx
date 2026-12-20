@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CataloguePage } from '../CataloguePage';
 import { ImportPage } from '../ImportPage';
 import { SettingsPage } from '../SettingsPage';
@@ -17,6 +18,23 @@ const SECTIONS: readonly (readonly [SettingsSection, string])[] = [
   ['appearance', 'Appearance'],
 ];
 
+function CatalogueSection() {
+  const [mode, setMode] = useState<'browse' | 'edit'>('browse');
+  return (
+    <>
+      <div className="seg" role="group" aria-label="Catalogue view" style={{ alignSelf: 'flex-start' }}>
+        <button type="button" className="seg-btn" aria-pressed={mode === 'browse'} onClick={() => setMode('browse')}>
+          Browse &amp; prerequisites
+        </button>
+        <button type="button" className="seg-btn" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>
+          Edit programme catalogue
+        </button>
+      </div>
+      {mode === 'browse' ? <CataloguePage /> : <CatalogueEditor />}
+    </>
+  );
+}
+
 /** Settings, grouped: the programme and what it requires, the catalogue, the app's own rules, your data, appearance. */
 export function SettingsHub({ section, onSection }: { section: SettingsSection; onSection(s: SettingsSection): void }) {
   return (
@@ -28,12 +46,7 @@ export function SettingsHub({ section, onSection }: { section: SettingsSection; 
       </nav>
       {section === 'programme' && <ProgrammeTab />}
       {section === 'requirements' && <RequirementsTab />}
-      {section === 'catalogue' && (
-        <>
-          <CataloguePage />
-          <CatalogueEditor />
-        </>
-      )}
+      {section === 'catalogue' && <CatalogueSection />}
       {section === 'rules' && <SettingsPage />}
       {section === 'data' && <ImportPage />}
       {section === 'appearance' && <AppearanceTab />}

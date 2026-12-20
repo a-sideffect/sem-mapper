@@ -53,7 +53,7 @@ const targetLabel = (x: ExchangeMapping): string => (x.target.kind === 'equivale
 function paceText(p: PaceComparison): { kind: 'ok' | 'bad' | 'hint'; text: string } {
   switch (p.kind) {
     case 'no-target':
-      return { kind: 'hint', text: 'Set a target CGPA and remaining AU in the Tracker to compare this term with the pace you need.' };
+      return { kind: 'hint', text: 'Set a target CGPA and remaining AU in the GPA tab to compare this term with the pace you need.' };
     case 'no-grades':
       return { kind: 'hint', text: 'Pick expected grades for the planned modules to see how this term compares with the pace you need.' };
     case 'no-points':

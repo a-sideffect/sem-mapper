@@ -33,7 +33,7 @@ export function tourSteps(demo: boolean): TourStep[] {
       tab: 'planner',
       target: 'term',
       title: 'A semester',
-      body: 'Each semester shows its AU against the limit. Mark a module completed with its grade, or planned with an expected grade. Click a module to change it, or mark the semester as an internship or exchange.',
+      body: 'Each semester shows its AU against the limit. Mark a module completed with its grade, or planned with an expected grade. Use the ⋯ menu on a module to change it, or on a semester to mark it as an internship or exchange.',
     },
     {
       tab: 'planner',
@@ -129,8 +129,18 @@ export function Tour({ steps, onNavigate, onClose }: TourProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') setI((n) => Math.min(n + 1, steps.length - 1));
+      // Do not close the tour underneath a modal dialog, and do not hijack arrow keys while typing.
+      if (e.key === 'Escape') {
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        onClose();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target !== null &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+      if (inField) return;
+      if (e.key === 'ArrowRight') setI((n) => Math.min(n + 1, steps.length - 1));
       else if (e.key === 'ArrowLeft') setI((n) => Math.max(n - 1, 0));
     };
     window.addEventListener('keydown', onKey);

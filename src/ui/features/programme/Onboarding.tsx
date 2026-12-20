@@ -85,11 +85,21 @@ export function Onboarding({ why }: { why: NoProgramme }) {
           <h2>Your programme is ready</h2>
           <p><b>{saved.name} {saved.cohort}</b> is saved. Where next?</p>
           <div className="row">
-            <button className="btn btn-primary" onClick={() => reloadAfterSetup('fill')}>{hasSchedule ? 'Open the planner with the recommended schedule' : 'Open the planner'}</button>
+            <button className="btn btn-primary" onClick={() => reloadAfterSetup('fill')}>
+              {why.reason === 'plan-programme-missing'
+                ? 'Open my plan with this programme'
+                : hasSchedule
+                  ? 'Open the planner with the recommended schedule'
+                  : 'Open the planner'}
+            </button>
             <button className="btn btn-quiet" onClick={() => reloadAfterSetup('data')}>Import a transcript first</button>
           </div>
           <p className="hint" style={{ marginTop: 8 }}>
-            {hasSchedule ? 'The recommended schedule is added as planned modules; you can change anything. ' : 'This programme has no recommended schedule, so the planner starts empty. '}
+            {why.reason === 'plan-programme-missing'
+              ? 'Your existing plan is kept as it is. '
+              : hasSchedule
+                ? 'The recommended schedule is added as planned modules; you can change anything. '
+                : 'This programme has no recommended schedule, so the planner starts empty. '}
             Importing a transcript or a gpa mapper file is in Settings → Data.
           </p>
         </section>

@@ -22,9 +22,50 @@ export function validatePlan(value: unknown): string[] {
       need(v === null || (typeof v === 'number' && Number.isFinite(v)), `plan.gpa.${k} must be a number or null`);
     }
   }
-  for (const k of ['manualModules', 'exchangeMappings'] as const) need(Array.isArray(value[k]), `plan.${k} must be a list`);
+  if (!Array.isArray(value.manualModules)) {
+    errors.push('plan.manualModules must be a list');
+  } else {
+    value.manualModules.forEach((m: unknown, i: number) => {
+      const at = `manualModules[${i}]`;
+      if (!isRec(m)) {
+        errors.push(`${at} is not an object`);
+        return;
+      }
+      need(typeof m.code === 'string' && m.code.trim() !== '', `${at}.code must be a non-empty string`);
+      need(typeof m.title === 'string', `${at}.title must be a string`);
+      need(typeof m.au === 'number' && Number.isFinite(m.au) && m.au >= 0, `${at}.au must be a number >= 0`);
+      need((MODULE_TYPES as readonly unknown[]).includes(m.type), `${at}.type is not a valid type`);
+    });
+  }
+  if (!Array.isArray(value.exchangeMappings)) {
+    errors.push('plan.exchangeMappings must be a list');
+  } else {
+    value.exchangeMappings.forEach((m: unknown, i: number) => {
+      const at = `exchangeMappings[${i}]`;
+      if (!isRec(m)) {
+        errors.push(`${at} is not an object`);
+        return;
+      }
+      need(typeof m.id === 'string' && m.id !== '', `${at}.id must be a non-empty string`);
+      need(typeof m.termId === 'string' && m.termId !== '', `${at}.termId must be a non-empty string`);
+      need(typeof m.hostCode === 'string', `${at}.hostCode must be a string`);
+      need(typeof m.hostTitle === 'string', `${at}.hostTitle must be a string`);
+      need(typeof m.hostAU === 'number' && Number.isFinite(m.hostAU) && m.hostAU >= 0, `${at}.hostAU must be a number >= 0`);
+      need(isRec(m.target) && (m.target.kind === 'equivalent' || m.target.kind === 'bucket'), `${at}.target is not valid`);
+      need(m.status === 'approved' || m.status === 'pending' || m.status === 'rejected', `${at}.status is not valid`);
+    });
+  }
   if (value.targetSpecialisations !== undefined) need(Array.isArray(value.targetSpecialisations) && value.targetSpecialisations.every((s) => typeof s === 'string'), 'plan.targetSpecialisations must be a list of ids');
-  for (const k of ['bucketOverrides', 'specialisationOverrides'] as const) need(isRec(value[k]), `plan.${k} must be an object`);
+  for (const k of ['bucketOverrides', 'specialisationOverrides'] as const) {
+    const rec = value[k];
+    if (!isRec(rec)) {
+      errors.push(`plan.${k} must be an object`);
+    } else {
+      for (const [key, v] of Object.entries(rec)) {
+        need(typeof v === 'string', `plan.${k}.${key} must be a string`);
+      }
+    }
+  }
 
   if (!Array.isArray(value.terms)) {
     errors.push('plan.terms must be a list');
@@ -48,7 +89,7 @@ export function validatePlan(value: unknown): string[] {
     need(typeof t.label === 'string', `${at}.label must be a string`);
     need(t.mode === 'normal' || t.mode === 'internship' || t.mode === 'exchange', `${at}.mode is not valid`);
     need(typeof t.overloadApproved === 'boolean', `${at}.overloadApproved must be true or false`);
-    need(t.overloadCap === null || typeof t.overloadCap === 'number', `${at}.overloadCap must be a number or null`);
+    need(t.overloadCap === null || (typeof t.overloadCap === 'number' && Number.isFinite(t.overloadCap) && t.overloadCap >= 0), `${at}.overloadCap must be a finite number >= 0 or null`);
     if (!Array.isArray(t.modules)) {
       errors.push(`${at}.modules must be a list`);
       return;

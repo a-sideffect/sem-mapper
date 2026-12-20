@@ -64,9 +64,16 @@ export class ImportService {
    * (currently only the theme) into the saved settings.
    * `expectedPlanRevision` is the revision of the plan being replaced, or null when there is none.
    */
-  async commitGpaMapperImport(result: MigrationResult, expectedPlanRevision: number | null): Promise<LoadedPlan> {
+  async commitGpaMapperImport(result: MigrationResult, expectedPlanRevision: number | null, expectedSettingsRevision?: number | null): Promise<LoadedPlan> {
     const saved = await this.plans.save(result.plan, expectedPlanRevision);
-    if (Object.keys(result.settingsOverrides).length > 0) await this.settings.update(result.settingsOverrides);
+    if (Object.keys(result.settingsOverrides).length > 0) {
+      try {
+        await this.settings.update(result.settingsOverrides, expectedSettingsRevision);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        throw new Error(`Your plan was imported, but your settings could not be updated: ${msg}`);
+      }
+    }
     return saved;
   }
 
@@ -135,9 +142,14 @@ export class ImportService {
   }
 
   /** Replaces the saved plan and settings with the contents of an export file. */
-  async commitBundle(bundle: Bundle, expectedPlanRevision: number | null): Promise<LoadedPlan> {
+  async commitBundle(bundle: Bundle, expectedPlanRevision: number | null, expectedSettingsRevision?: number | null): Promise<LoadedPlan> {
     const saved = await this.plans.save(bundle.plan, expectedPlanRevision);
-    await this.settings.replace(bundle.settings satisfies SettingsOverrides);
+    try {
+      await this.settings.replace(bundle.settings satisfies SettingsOverrides, expectedSettingsRevision);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Your plan was restored, but your settings could not be updated: ${msg}`);
+    }
     return saved;
   }
 }

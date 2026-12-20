@@ -1,5 +1,6 @@
 import type { ExchangeInfo } from '../exchange/effective';
-import type { BucketDef, ModuleDef, Programme, Term } from '../model';
+import { findBucket, leafBucketIds, type BucketDef, type ModuleDef, type Programme, type Settings, type Term } from '../model';
+export { leafBucketIds };
 import { levelOfCode } from '../plan/moduleInput';
 import { patternLabel, ruleParams } from '../requirements/resolve';
 import { selectCountable, type CountState, type IgnoredModule } from './courses';
@@ -65,11 +66,8 @@ export interface AssignInput {
   bucketOverrides: Readonly<Record<string, string>>;
   /** Approved exchange host modules among `terms`, by module id (see withExchangeModules). */
   exchange?: ReadonlyMap<string, ExchangeInfo>;
-}
-
-/** Leaf bucket ids of the programme (buckets with no children). */
-export function leafBucketIds(buckets: readonly BucketDef[]): string[] {
-  return buckets.flatMap((b) => (b.children && b.children.length > 0 ? leafBucketIds(b.children) : [b.id]));
+  /** Optional student settings so requirementOverrides (e.g. CSL bucket, MPE spill) are respected. */
+  settings?: { requirementOverrides?: Settings['requirementOverrides'] };
 }
 
 const levelOf = (code: string, def: ModuleDef | undefined): number | null => def?.level ?? levelOfCode(code);
@@ -78,15 +76,6 @@ const levelOf = (code: string, def: ModuleDef | undefined): number | null => def
 export const plainLabel = (label: string): string => label.replace(/\s*\([^)]*\)\s*$/, '');
 /** The abbreviation in a bucket label when it has one: "Major Prescribed Electives (MPE)" becomes "MPE"; otherwise the label. */
 export const shortLabel = (label: string): string => /\(([^)]+)\)\s*$/.exec(label)?.[1] ?? label;
-
-function findBucket(buckets: readonly BucketDef[], id: string): BucketDef | undefined {
-  for (const b of buckets) {
-    if (b.id === id) return b;
-    const hit = b.children ? findBucket(b.children, id) : undefined;
-    if (hit) return hit;
-  }
-  return undefined;
-}
 
 function parentOf(buckets: readonly BucketDef[], id: string): BucketDef | undefined {
   for (const b of buckets) {
@@ -117,9 +106,9 @@ export interface BucketRoles {
   iccParts: string[];
 }
 
-export function bucketRoles(programme: Programme): BucketRoles {
+export function bucketRoles(programme: Programme, settings: { requirementOverrides?: Settings['requirementOverrides'] } = {}): BucketRoles {
   const tb = typeBuckets(programme);
-  const csl = ruleParams(programme, {}).csl?.bucket ?? null;
+  const csl = ruleParams(programme, settings).csl?.bucket ?? null;
   const iccLeaf = csl ?? Object.values(programme.typeMap).find((t) => t.type === 'ICC')?.bucketId ?? null;
   const parent = iccLeaf ? parentOf(programme.buckets, iccLeaf) : undefined;
   return {
@@ -145,7 +134,7 @@ export function assignBuckets(input: AssignInput): Assignment {
   const leaves = new Set(leafBucketIds(programme.buckets));
   const { counted, ignored } = selectCountable(terms);
   const slots: MpeSlotState[] = programme.slots.filter((s) => s.kind === 'mpe').map((s) => ({ slotId: s.id, allowedLevels: s.allowedLevels ?? ANY_LEVEL, occupant: null }));
-  const rp = ruleParams(programme, {});
+  const rp = ruleParams(programme, input.settings ?? {});
   const tb = typeBuckets(programme);
   const slotBucket = programme.slots.find((s) => s.kind === 'mpe')?.bucketId ?? tb.mpe;
   const spillBucket = rp.slotRule?.spillTo ?? tb.bde;

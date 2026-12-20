@@ -228,6 +228,7 @@ export function SettingsPage() {
   // parts of the multi-part module in the plan whose AU no longer match the setting
   const [partsOff, setPartsOff] = useState<PartAUMismatch[]>([]);
   const [alignError, setAlignError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
     if (!plan) {
       setPartsOff([]);
@@ -245,8 +246,14 @@ export function SettingsPage() {
   const saveReq = (id: string, patch: Record<string, unknown>) => save({ requirementOverrides: { [id]: patch } });
 
   async function save(patch: Parameters<typeof services.settings.update>[0]) {
-    await services.settings.update(patch, settings.revision);
-    await refresh();
+    setActionError(null);
+    try {
+      await services.settings.update(patch, settings.revision);
+      await refresh();
+    } catch (e) {
+      await refresh();
+      throw e;
+    }
   }
 
   // The honours classes and the distinction rule are part of the programme. Where it has them, the student's edits are laid over them;
@@ -275,6 +282,7 @@ export function SettingsPage() {
 
   return (
     <div className="settings-list">
+      {actionError && <div className="alert alert-bad" role="alert">{actionError}</div>}
       <details className="card disclosure">
         <summary><h2>Semester load</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
         <p className="hint">Going above a limit is a warning in the planner, never a block.</p>
@@ -344,7 +352,10 @@ export function SettingsPage() {
                 <select
                   aria-label="Minimum grade in the distinction module"
                   value={rp.honours.distinction.minGrade}
-                  onChange={(e) => { const chosen = e.target.value; void saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id ?? 'distinction', { minGrade: chosen }); }}
+                  onChange={(e) => {
+                    const chosen = e.target.value;
+                    saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id ?? 'distinction', { minGrade: chosen }).catch((err: unknown) => setActionError(msg(err)));
+                  }}
                 >
                   {LETTER_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
@@ -354,7 +365,17 @@ export function SettingsPage() {
             <ModuleCodeField value={rp.honours.distinction.moduleCode} onSave={(code) => saveReq(rp.requirements.find((r) => r.template === 'distinction')?.id as string, { moduleCode: code })} />
             {hasDistinction && (
               <div className="setting">
-                <button className="btn btn-sm btn-danger" onClick={() => { if (window.confirm(`Remove the ${names.distinctionName} rule from the programme? This is saved as a new version, and the earlier one can be restored.`)) void changeProgramme({ distinction: null }); }}>Remove this rule</button>
+                <button
+                  className="btn btn-sm btn-danger"
+                  onClick={() => {
+                    if (window.confirm(`Remove the ${names.distinctionName} rule from the programme? This is saved as a new version, and the earlier one can be restored.`)) {
+                      setActionError(null);
+                      changeProgramme({ distinction: null }).catch((err: unknown) => setActionError(msg(err)));
+                    }
+                  }}
+                >
+                  Remove this rule
+                </button>
               </div>
             )}
           </div>
@@ -435,7 +456,14 @@ export function SettingsPage() {
               <div className="setting">
                 <label className="field">
                   <span>{rp.csl.name ?? 'CSL'} AU counted in</span>
-                  <select aria-label={`${rp.csl.name ?? 'CSL'} AU counted in`} value={rp.csl.countedInPart} onChange={(e) => { const part = Number(e.target.value); void saveReq(rp.csl?.instanceId as string, { countedInPart: part }); }}>
+                  <select
+                    aria-label={`${rp.csl.name ?? 'CSL'} AU counted in`}
+                    value={rp.csl.countedInPart}
+                    onChange={(e) => {
+                      const part = Number(e.target.value);
+                      saveReq(rp.csl?.instanceId as string, { countedInPart: part }).catch((err: unknown) => setActionError(msg(err)));
+                    }}
+                  >
                     {Array.from({ length: rp.csl.partCount }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Part {n}</option>)}
                   </select>
                 </label>

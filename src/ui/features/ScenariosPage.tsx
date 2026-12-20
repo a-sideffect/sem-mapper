@@ -1,20 +1,23 @@
+import { honoursRules } from '../../domain/honours';
+import type { Settings } from '../../domain/model';
 import { Icon } from '../components/Icon';
 import { Menu } from '../components/Menu';
+import { Modal } from '../components/Modal';
 import { useCallback, useEffect, useState } from 'react';
 import type { ComparisonColumn, ScenarioInfo } from '../../app/services/ScenarioService';
-import { honoursRules } from '../../domain/honours';
+import { errorMessage, fmtAU, fmtGpa } from '../format';
 import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2));
-const au = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const msg = errorMessage;
+const fmt = fmtGpa;
+const au = fmtAU;
 const when = (iso: string) => iso.replace('T', ' ').slice(0, 16);
 
 type Row = { label: string; cells: string[]; indent?: number; bad?: boolean[] };
 
 /** One row per thing compared; a cell that differs from the first column is highlighted. */
-function rowsFor(cols: ComparisonColumn[]): Row[] {
+function rowsFor(cols: ComparisonColumn[], settings: Settings): Row[] {
   const rows: Row[] = [];
   rows.push({ label: 'Graduation semester', cells: cols.map((c) => (c.graduation ? `${c.graduation.label}${c.graduation.delayed ? ' (delays graduation)' : ''}` : 'Nothing planned')) });
   rows.push({ label: 'AU planned (earned)', cells: cols.map((c) => `${au(c.totalPlanned)} (${au(c.totalEarned)}) of ${c.totalRequired}`) });
@@ -34,14 +37,14 @@ function rowsFor(cols: ComparisonColumn[]): Row[] {
   rows.push({ label: 'CGPA best / worst case', cells: cols.map((c) => `${fmt(c.cgpa.best)} / ${fmt(c.cgpa.worst)}`) });
   rows.push({ label: 'Class (expected grades)', cells: cols.map((c) => c.classes.projected ?? '—') });
   rows.push({ label: 'Class best / worst', cells: cols.map((c) => `${c.classes.best ?? '—'} / ${c.classes.worst ?? '—'}`) });
-  rows.push({ label: `${honoursRules(programme, {}).distinctionName} (expected / best)`, cells: cols.map((c) => `${c.highestDistinction.projected === 'unknown' ? 'not decided' : c.highestDistinction.projected} / ${c.highestDistinction.best === 'unknown' ? 'not decided' : c.highestDistinction.best}`) });
+  rows.push({ label: `${honoursRules(programme, settings).distinctionName} (expected / best)`, cells: cols.map((c) => `${c.highestDistinction.projected === 'unknown' ? 'not decided' : c.highestDistinction.projected} / ${c.highestDistinction.best === 'unknown' ? 'not decided' : c.highestDistinction.best}`) });
   rows.push({ label: 'Specialisations counted', cells: cols.map((c) => (c.specialisations.names.length > 0 ? `${c.specialisations.names.join(' + ')}${c.specialisations.chosen ? ' (your choice)' : ' (suggested)'}` : 'none yet')) });
   rows.push({ label: 'Graduation check', cells: cols.map((c) => `${c.check.ready ? 'Ready' : 'Not ready'}, ${c.check.warn} warning${c.check.warn === 1 ? '' : 's'}`), bad: cols.map((c) => !c.check.ready) });
   return rows;
 }
 
-function CompareTable({ cols }: { cols: ComparisonColumn[] }) {
-  const rows = rowsFor(cols);
+function CompareTable({ cols, settings }: { cols: ComparisonColumn[]; settings: Settings }) {
+  const rows = rowsFor(cols, settings);
   return (
     <div className="table-wrap">
       <table className="compare">
@@ -70,6 +73,7 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
   const [unreadable, setUnreadable] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [cols, setCols] = useState<ComparisonColumn[] | null>(null);
+  const [adopting, setAdopting] = useState<ScenarioInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -131,14 +135,14 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
     }
   }
 
-  const adopt = (s: ScenarioInfo) =>
-    act(async () => {
-      if (!window.confirm(`Make "${s.name}" your working plan? It replaces the plan you are editing now. The current plan is kept as a backup version.`)) return;
-      const keep = window.confirm('Also save your current working plan as a new plan first, so you can come back to it? (OK = save it, Cancel = do not)');
-      await services.scenarios.adopt(s.id, await services.plans.load(), keep);
+  const adopt = (s: ScenarioInfo, keepCurrent: boolean) => {
+    setAdopting(null);
+    void act(async () => {
+      await services.scenarios.adopt(s.id, await services.plans.load(), keepCurrent);
       await refresh();
       return `"${s.name}" is now your working plan.`;
     });
+  };
 
   return (
     <>
@@ -184,7 +188,7 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
                 {s.basedOn ? ` · copied from ${s.basedOn === 'main' ? 'the working plan' : (list.find((x) => x.id === s.basedOn)?.name ?? 'a scenario')}` : ''}
               </div>
               <div className="row scenario-actions">
-                <button className="btn btn-sm" disabled={busy} onClick={() => void adopt(s)}>Make it the working plan</button>
+                <button className="btn btn-sm" disabled={busy} onClick={() => setAdopting(s)}>Make it the working plan</button>
                 <Menu
                   label={`More for ${s.name}`}
                   items={[
@@ -208,8 +212,25 @@ export function ScenariosPage({ goPlanner }: { goPlanner(): void }) {
         <section className="card">
           <h2>Side by side</h2>
           <p className="hint">Cells that differ from the first column are highlighted. Figures use the same rules as the Audit and Graduation tabs.</p>
-          <CompareTable cols={cols} />
+          <CompareTable cols={cols} settings={settings.effective} />
         </section>
+      )}
+      {adopting && (
+        <Modal
+          title={`Switch to "${adopting.name}"?`}
+          onClose={() => setAdopting(null)}
+          footer={
+            <>
+              <button type="button" className="btn btn-quiet" onClick={() => setAdopting(null)}>Cancel</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => adopt(adopting, false)}>Replace without saving copy</button>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => adopt(adopting, true)}>Save a copy first &amp; switch</button>
+            </>
+          }
+        >
+          <p>
+            This makes <b>{adopting.name}</b> the plan you edit in the Planner. You can save your current working plan (<b>{current.plan.name}</b>) as a new scenario first so you can come back to it easily.
+          </p>
+        </Modal>
       )}
     </>
   );

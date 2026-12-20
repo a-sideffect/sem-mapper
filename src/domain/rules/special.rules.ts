@@ -1,7 +1,6 @@
-import { earnsAU } from '../audit/courses';
 import { exchangeBlock } from '../exchange/barred';
 import { cgpaOf, statsForTerms } from '../gpa';
-import { REGULAR_SLOTS, type ModuleDef, type PlanModule, type Term } from '../model';
+import { REGULAR_SLOTS, type Term } from '../model';
 import { lastRegularSlot } from '../plan/template';
 import { orderTerms } from '../plan/termOrder';
 import { degreeAudit } from './audit.rules';
@@ -114,8 +113,9 @@ export const exchangeEligibilityRule: Rule = {
     const out: RuleResult[] = [];
     for (const term of exchangeTerms) {
       const before = ordered.slice(0, ordered.findIndex((t) => t.id === term.id));
-      const cgpa = cgpaOf(statsForTerms(before));
-      const aus = before.reduce((n, t) => n + t.modules.filter((m) => m.status === 'completed' && earnsAU(m.grade)).reduce((a, m) => a + m.au, 0), 0);
+      const beforeStats = statsForTerms(before);
+      const cgpa = cgpaOf(beforeStats);
+      const aus = beforeStats.completedAU;
       const year = term.slot ? REGULAR_SLOTS.indexOf(term.slot) >> 1 : null;
       const yearOfStudy = year === null ? null : year + 1;
       const problems: string[] = [];

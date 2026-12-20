@@ -1,33 +1,42 @@
 import type { PdfTextExtractor } from '../../app/ports/PdfTextExtractor';
-import { pdfPagesToText, type PdfTextItem } from '../../app/import/transcriptParser';
-import { browserPdfJs } from '../import/pdf/PdfJsPageReader';
+import { pdfPagesToText } from '../../app/import/transcriptParser';
+import { MAX_PDF_PAGES, PdfJsPageReader, browserPdfJs, type PdfJsLike } from '../import/pdf/PdfJsPageReader';
 
 /**
  * Reads a PDF in the browser with pdf.js (loaded on first use, so it costs nothing until a PDF is chosen).
- * Everything stays on this device; the file is never uploaded.
+ * Delegates page reading to PdfJsPageReader so text and table importers share the same pdf.js safeguards.
  */
 export class PdfJsTextExtractor implements PdfTextExtractor {
+  private readonly reader: PdfJsPageReader;
+
+  constructor(load: () => Promise<PdfJsLike> = browserPdfJs) {
+    this.reader = new PdfJsPageReader(load);
+  }
+
   async extract(pdf: ArrayBuffer): Promise<string> {
-    const pdfjs = await browserPdfJs();
-    const task = pdfjs.getDocument({ data: new Uint8Array(pdf), isEvalSupported: false });
+    let pages;
     try {
-      const doc = await task.promise;
-      const pages: PdfTextItem[][] = [];
-      for (let p = 1; p <= doc.numPages; p++) {
-        const page = await doc.getPage(p);
-        const content = await page.getTextContent();
-        pages.push(
-          content.items.flatMap((raw) => {
-            const item = raw as { str?: unknown; transform?: unknown };
-            return typeof item.str === 'string' && Array.isArray(item.transform)
-              ? [{ str: item.str, transform: item.transform as number[] }]
-              : [];
-          }),
-        );
+      pages = await this.reader.read(new Uint8Array(pdf));
+    } catch (e) {
+      const name = (e as { name?: string })?.name ?? '';
+      const msg = e instanceof Error ? e.message : String(e);
+      if (name === 'PasswordException' || /password/i.test(msg)) {
+        throw new Error('This PDF is password protected. Unlock it first, or paste the transcript text instead.');
       }
-      return pdfPagesToText(pages);
-    } finally {
-      await task.destroy?.();
+      if (name === 'InvalidPDFException' || /invalid pdf/i.test(msg)) {
+        throw new Error('This file does not look like a valid PDF. Check the file or paste the transcript text instead.');
+      }
+      throw e;
     }
+    if (pages.length > MAX_PDF_PAGES) {
+      throw new Error(`This PDF has ${pages.length} pages, which is more than a transcript should have.`);
+    }
+    const text = pdfPagesToText(
+      pages.map((p) => p.items.map((it) => ({ str: it.str, transform: [1, 0, 0, 1, it.x, it.y] }))),
+    );
+    if (!text.trim()) {
+      throw new Error('No text could be read from this PDF (it may be a scanned image). Try pasting the transcript text instead.');
+    }
+    return text;
   }
 }

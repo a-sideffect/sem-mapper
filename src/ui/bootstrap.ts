@@ -34,9 +34,14 @@ let active: ActiveProgramme | null = null;
 
 /** Finds the programme to plan with, before the app is built. With none stored the setup screen is shown instead. */
 export async function bootstrapProgramme(): Promise<ActiveProgrammeResult> {
-  if (demoMode && (await new ProgrammeService(repo).list()).length === 0) {
-    const { seedDemo } = await import('./demo/seedDemo'); // loaded only for the demo
-    await seedDemo(repo, systemClock, new RandomIdGenerator());
+  if (demoMode) {
+    const hasProgramme = (await new ProgrammeService(repo).list()).length > 0;
+    const existingPlan = hasProgramme ? await new PlanService(repo).load() : null;
+    if (!hasProgramme || !existingPlan) {
+      if (hasProgramme && demoStore) await demoStore.clear(); // recover from an interrupted earlier demo seed
+      const { seedDemo } = await import('./demo/seedDemo'); // loaded only for the demo
+      await seedDemo(repo, systemClock, new RandomIdGenerator());
+    }
   }
   const plan = await new PlanService(repo).load();
   const result = await new ProgrammeService(repo).resolveActive(plan?.plan ?? null);

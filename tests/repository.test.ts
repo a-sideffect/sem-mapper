@@ -201,6 +201,35 @@ describe('KeyValueRepository: browser storage behaviour', () => {
     expect(await repo.list('programmes')).toEqual(['p1']);
     expect(await repo.list('scenarios')).toEqual([]);
   });
+
+  it('clamps keepBackups to at least 1 and rejects invalid collections across repos', async () => {
+    const repo = new KeyValueRepository(new MemoryKeyValueStore(), clock, inProcessLock(), 0);
+    const key = { collection: 'plan', id: 'main' } as const;
+    await repo.write(key, { v: 1 }, { expectedRevision: null, schemaVersion: 1 });
+    await repo.write(key, { v: 2 }, { expectedRevision: 1, schemaVersion: 1 });
+    expect(await repo.listBackups(key)).toEqual(['r000001']);
+
+    await expect(repo.list('unknown' as 'plan')).rejects.toMatchObject({ code: 'invalid-key' });
+    await expect(new MemoryRepository(clock).list('unknown' as 'plan')).rejects.toMatchObject({ code: 'invalid-key' });
+    await expect(new HttpRepository({ baseUrl: 'http://localhost:0' }).list('unknown' as 'plan')).rejects.toMatchObject({ code: 'invalid-key' });
+    const dir = await tmpDir();
+    try {
+      await expect(new JsonFileRepository(dir, { clock }).list('unknown' as 'plan')).rejects.toMatchObject({ code: 'invalid-key' });
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not create or prune backups when structuredClone fails', async () => {
+    const store = new MemoryKeyValueStore();
+    const repo = new KeyValueRepository(store, clock, inProcessLock(), 1);
+    const key = { collection: 'plan', id: 'main' } as const;
+    await repo.write(key, { v: 1 }, { expectedRevision: null, schemaVersion: 1 });
+    await repo.write(key, { v: 2 }, { expectedRevision: 1, schemaVersion: 1 });
+    await expect(repo.write(key, { fn: () => 1 }, { expectedRevision: 2, schemaVersion: 1 })).rejects.toThrow();
+    expect(await repo.listBackups(key)).toEqual(['r000001']);
+    expect((await repo.read(key))?.revision).toBe(2);
+  });
 });
 
 describe('storage mode', () => {

@@ -42,7 +42,15 @@ export function SetupFileImport({ onSaved }: { onSaved(record: ProgrammeRecord):
       <p className="hint">A programme exported from Sem Mapper. Nothing is saved until you confirm.</p>
       <label className="btn file-label">
         Choose a setup file
-        <input type="file" accept=".json,application/json" onChange={(e) => void onFile(e.target.files?.[0])} aria-label="Setup file" />
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => {
+            void onFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+          aria-label="Setup file"
+        />
       </label>
       {problems.length > 0 && <div className="alert alert-bad" role="alert" style={{ marginTop: 10 }}>{problems.map((p, i) => <div key={i}>{p}</div>)}</div>}
       {error && <div className="alert alert-bad" role="alert" style={{ marginTop: 10 }}>{error}</div>}

@@ -74,7 +74,7 @@ export function LineChart({ points }: { points: ChartPoint[] }) {
             {p.cgpa !== null && <circle cx={x(i)} cy={y(p.cgpa)} r={3.5} className="chart-dot chart-dot-cgpa" />}
           </g>
         ))}
-        {points.map((_, i) => {
+        {points.map((p, i) => {
           const slot = points.length <= 1 ? innerW : innerW / (points.length - 1);
           const left = Math.max(M.left, x(i) - slot / 2);
           const right = Math.min(width - M.right, x(i) + slot / 2);
@@ -86,8 +86,12 @@ export function LineChart({ points }: { points: ChartPoint[] }) {
               width={Math.max(0, right - left)}
               height={innerH}
               fill="transparent"
+              tabIndex={0}
+              aria-label={`${p.label}: GPA ${fmt(p.gpa)}, CGPA ${fmt(p.cgpa)}`}
               onMouseEnter={() => setHover(i)}
-              onTouchStart={() => setHover(i)}
+              onFocus={() => setHover(i)}
+              onBlur={() => setHover((cur) => (cur === i ? null : cur))}
+              onTouchStart={() => setHover((cur) => (cur === i ? null : i))}
             />
           );
         })}

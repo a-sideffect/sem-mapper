@@ -60,7 +60,7 @@ function Honours({ h, bandsSet }: { h: HonoursReport; bandsSet: boolean }) {
         <h2>What it takes</h2>
         <p className="hint">
           The average grade point you need on the {remaining} AU still to be graded, to reach each class (or keep it, when you are already there). Same arithmetic as the target
-          CGPA estimator in the Tracker.
+          CGPA estimator in the GPA tab.
         </p>
         {rows.length === 0 ? (
           <p className="hint">No bands set.</p>

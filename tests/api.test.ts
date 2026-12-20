@@ -6,6 +6,7 @@ type Server = Awaited<ReturnType<typeof startApiServer>>;
 
 interface Reply {
   status: number;
+  headers: http.IncomingHttpHeaders;
   body: unknown;
 }
 
@@ -33,7 +34,7 @@ function raw(
           } catch {
             /* keep text */
           }
-          resolve({ status: res.statusCode ?? 0, body });
+          resolve({ status: res.statusCode ?? 0, headers: res.headers, body });
         });
       },
     );
@@ -60,18 +61,27 @@ describe('API server safety and behaviour', () => {
   const valid = { data: { a: 1 }, expectedRevision: null, schemaVersion: 1 };
 
   it('answers the health check', async () => {
-    expect(await raw(s, 'GET', '/api/health')).toEqual({ status: 200, body: { ok: true, app: 'sem-mapper' } });
+    expect(await raw(s, 'GET', '/api/health')).toMatchObject({ status: 200, body: { ok: true, app: 'sem-mapper' } });
+  });
+
+  it('sets defensive security headers on API responses', async () => {
+    const r = await raw(s, 'GET', '/api/health');
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['x-frame-options']).toBe('DENY');
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
   });
 
   it('round-trips a document and reports null for a missing one', async () => {
-    expect(await raw(s, 'GET', '/api/docs/plan/main')).toEqual({ status: 200, body: null });
+    expect(await raw(s, 'GET', '/api/docs/plan/main')).toMatchObject({ status: 200, body: null });
     const w = await put('/api/docs/plan/main', valid);
     expect(w.status).toBe(200);
     expect(w.body).toMatchObject({ revision: 1, data: { a: 1 } });
     expect(await raw(s, 'GET', '/api/docs/plan/main')).toMatchObject({ status: 200, body: { revision: 1 } });
-    expect(await raw(s, 'GET', '/api/docs/plan')).toEqual({ status: 200, body: { ids: ['main'] } });
-    expect((await raw(s, 'DELETE', '/api/docs/plan/main', { headers: { Origin: origin } })).status).toBe(204);
-    expect(await raw(s, 'GET', '/api/docs/plan/main')).toEqual({ status: 200, body: null });
+    expect(await raw(s, 'GET', '/api/docs/plan')).toMatchObject({ status: 200, body: { ids: ['main'] } });
+    const del = await raw(s, 'DELETE', '/api/docs/plan/main', { headers: { Origin: origin } });
+    expect(del.status).toBe(204);
+    expect(del.headers['x-content-type-options']).toBe('nosniff');
+    expect(await raw(s, 'GET', '/api/docs/plan/main')).toMatchObject({ status: 200, body: null });
   });
 
   it('returns 409 with the current revision on a conflict', async () => {
@@ -101,7 +111,16 @@ describe('API server safety and behaviour', () => {
     expect(wrongType.status).toBe(415);
     const badJson = await raw(s, 'PUT', '/api/docs/plan/main', { headers: { ...json, Origin: origin }, body: '{nope' });
     expect(badJson.status).toBe(400);
-    for (const body of [{}, { data: 1 }, { data: 1, expectedRevision: 'x', schemaVersion: 1 }, { data: 1, expectedRevision: null }]) {
+    for (const body of [
+      {},
+      { data: 1 },
+      { data: 1, expectedRevision: 'x', schemaVersion: 1 },
+      { data: 1, expectedRevision: null },
+      { data: 1, expectedRevision: 0, schemaVersion: 1 },
+      { data: 1, expectedRevision: -1, schemaVersion: 1 },
+      { data: 1, expectedRevision: null, schemaVersion: 0 },
+      { data: 1, expectedRevision: null, schemaVersion: -2 },
+    ]) {
       expect((await put('/api/docs/plan/main', body)).status, JSON.stringify(body)).toBe(400);
     }
   });
@@ -125,9 +144,9 @@ describe('API server safety and behaviour', () => {
   it('serves backups and 404s on unknown routes', async () => {
     await put('/api/docs/scenarios/s1', valid);
     await put('/api/docs/scenarios/s1', { ...valid, data: { a: 2 }, expectedRevision: 1 });
-    expect(await raw(s, 'GET', '/api/docs/scenarios/s1/backups')).toEqual({ status: 200, body: { ids: ['r000001'] } });
+    expect(await raw(s, 'GET', '/api/docs/scenarios/s1/backups')).toMatchObject({ status: 200, body: { ids: ['r000001'] } });
     expect(await raw(s, 'GET', '/api/docs/scenarios/s1/backups/r000001')).toMatchObject({ status: 200, body: { data: { a: 1 } } });
-    expect(await raw(s, 'GET', '/api/docs/scenarios/s1/backups/r000009')).toEqual({ status: 200, body: null });
+    expect(await raw(s, 'GET', '/api/docs/scenarios/s1/backups/r000009')).toMatchObject({ status: 200, body: null });
     expect((await raw(s, 'GET', '/api/nope')).status).toBe(404);
     expect((await raw(s, 'GET', '/api/docs')).status).toBe(404);
   });

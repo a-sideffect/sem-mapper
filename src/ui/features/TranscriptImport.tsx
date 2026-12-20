@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react';
 import { ALL_GRADES, MODULE_TYPES, REGULAR_SLOTS, isRegularSlot, type RegularSlot } from '../../domain/model';
 import { rowProblems, type TranscriptTarget } from '../../app/import/transcriptCommit';
 import type { TranscriptGroup, TranscriptRow } from '../../app/import/transcriptParser';
+import { errorMessage } from '../format';
 import { useAppData } from '../AppData';
 import { services } from '../services';
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const messageOf = errorMessage;
 
 const encode = (t: TranscriptTarget): string => (t.kind === 'term' ? `term:${t.termId}` : t.kind === 'slot' ? `slot:${t.slot}` : 'special');
 function decode(value: string, label: string): TranscriptTarget {
@@ -64,10 +65,14 @@ export function TranscriptImport({ onDone }: { onDone(message: string): void }) 
 
   async function parse() {
     setError(null);
-    const parsed = await services.imports.parseTranscript(text);
-    setGroups(parsed);
-    setTargets(services.imports.defaultTranscriptTargets(saved, parsed));
-    setStage('review');
+    try {
+      const parsed = await services.imports.parseTranscript(text);
+      setGroups(parsed);
+      setTargets(services.imports.defaultTranscriptTargets(saved, parsed));
+      setStage('review');
+    } catch (e) {
+      setError(`Could not parse that text: ${messageOf(e)}`);
+    }
   }
 
   function updateRow(gi: number, ri: number, patch: Partial<TranscriptRow>) {
