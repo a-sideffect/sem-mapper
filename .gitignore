@@ -20,8 +20,9 @@ data/*
 .env.*
 !.env.example
 
-# Claude Code / desktop app files (local preview settings, personal permissions)
+# Local agent / desktop app files (personal settings, never committed)
 .claude/
+.agents/
 
 # Logs
 *.log

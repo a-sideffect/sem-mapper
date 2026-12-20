@@ -38,6 +38,8 @@ export function readZipDirectory(bytes: Uint8Array): Map<string, ZipEntry> {
     }
   }
   if (eocd < 0) throw corrupt('no zip directory found');
+  const eocdCommentLen = view.getUint16(eocd + 20, true);
+  if (eocd + 22 + eocdCommentLen > bytes.length) throw corrupt('the zip directory is cut off');
   const count = view.getUint16(eocd + 10, true);
   const dirSize = view.getUint32(eocd + 12, true);
   const dirOffset = view.getUint32(eocd + 16, true);
@@ -54,6 +56,9 @@ export function readZipDirectory(bytes: Uint8Array): Map<string, ZipEntry> {
     const method = view.getUint16(p + 10, true);
     const compressedSize = view.getUint32(p + 20, true);
     const size = view.getUint32(p + 24, true);
+    if (compressedSize === 0xffffffff || size === 0xffffffff) {
+      throw new ExtractError('unsupported-format', 'This workbook uses zip64, which the importer does not read.');
+    }
     const nameLen = view.getUint16(p + 28, true);
     const extraLen = view.getUint16(p + 30, true);
     const commentLen = view.getUint16(p + 32, true);
@@ -113,6 +118,6 @@ export async function readZipEntry(bytes: Uint8Array, entry: ZipEntry, limit = M
   throw new ExtractError('unsupported-format', `The part ${entry.name} uses a compression method the importer does not read.`);
 }
 
-export async function readZipText(bytes: Uint8Array, entry: ZipEntry): Promise<string> {
-  return new TextDecoder('utf-8').decode(await readZipEntry(bytes, entry)).replace(/^﻿/, '');
+export async function readZipText(bytes: Uint8Array, entry: ZipEntry, limit = MAX_ENTRY_BYTES): Promise<string> {
+  return new TextDecoder('utf-8').decode(await readZipEntry(bytes, entry, limit)).replace(/^\uFEFF/, '');
 }

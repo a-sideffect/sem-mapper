@@ -155,6 +155,7 @@ table.compare th[scope='row'] { text-transform: none; letter-spacing: 0; font-si
   .container { max-width: none; padding: 0; gap: 10px; }
   .card { box-shadow: none; break-inside: avoid; border-color: #bbb; padding: 10px; }
   .print-sheet .card { overflow: visible; }
+  .print-sheet .card-flow { break-inside: auto; }
   .summary-term { break-inside: avoid; }
   .table-wrap { overflow: visible; border: none; }
   table { min-width: 0 !important; width: 100%; }
@@ -178,6 +179,5 @@ details.disclosure[open] > summary { margin-bottom: 12px; }
 .settings-list > details.card { border-radius: 0; box-shadow: none; border-top-width: 0; padding: 16px 20px; }
 .settings-list > details.card:first-child { border-top-width: 1px; border-radius: var(--radius) var(--radius) 0 0; }
 .settings-list > details.card:last-child { border-radius: 0 0 var(--radius) var(--radius); }
-.settings-list > details.card > summary { grid-template-columns: 1fr auto; }
 .settings-list > details.card > summary h2 { font-size: 15.5px; }
 .settings-list > details.card > summary .disclosure-icon { grid-row: 1; }

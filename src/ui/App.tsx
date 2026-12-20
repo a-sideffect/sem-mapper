@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppDataProvider, useAppData } from './AppData';
 import { AuditHub, type AuditSection } from './features/audit/AuditHub';
 import { ScenariosPage } from './features/ScenariosPage';
@@ -61,7 +61,7 @@ function Shell() {
     }
   }, [tab, auditSection, settingsSection]);
   const [exportError, setExportError] = useState<string | null>(null);
-  const { ready, plan, theme, toggleTheme, refresh } = useAppData();
+  const { ready, plan, error: loadError, theme, toggleTheme, refresh } = useAppData();
 
   // The guide: opened from the header, and once per browser tab when the demo starts.
   const [touring, setTouring] = useState(false);
@@ -89,9 +89,13 @@ function Shell() {
   };
 
   // First run after setting a programme up: fill the recommended schedule, or open Settings → Data to import a transcript first.
-  const [after] = useState(takeAfterSetup);
+  // Read sessionStorage inside the effect (guarded by a ref) so React 19 StrictMode does not consume and discard the flag on its first pass.
+  const handledAfter = useRef(false);
   useEffect(() => {
-    if (!ready || !after) return;
+    if (!ready || loadError || handledAfter.current) return;
+    handledAfter.current = true;
+    const after = takeAfterSetup();
+    if (!after) return;
     if (after === 'data') {
       goImport();
       return;
@@ -103,7 +107,16 @@ function Shell() {
         .catch((e: unknown) => setExportError(e instanceof Error ? e.message : String(e)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, loadError]);
+
+  async function onResetDemo() {
+    setExportError(null);
+    try {
+      await resetDemo();
+    } catch (e) {
+      setExportError(`Could not reset the demo: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   async function onExport() {
     try {
@@ -152,7 +165,7 @@ function Shell() {
               <b>You are in the demo.</b> The programme and grades are made up, and nothing here touches your own plan.
             </span>
             <span className="row">
-              <button className="btn btn-quiet btn-sm" onClick={() => void resetDemo()}>
+              <button className="btn btn-quiet btn-sm" onClick={() => void onResetDemo()}>
                 <Icon name="reset" size={16} />
                 Start over
               </button>
@@ -163,7 +176,7 @@ function Shell() {
             </span>
           </div>
         )}
-        {exportError && <div className="alert alert-bad">{exportError}</div>}
+        {exportError && <div className="alert alert-bad" role="alert">{exportError}</div>}
         {tab === 'planner' && <PlannerPage goImport={goImport} />}
         {tab === 'audit' && <AuditHub section={auditSection} onSection={setAuditSection} goPlanner={goPlanner} />}
         {tab === 'gpa' && <TrackerPage goImport={goImport} goPlanner={goPlanner} />}

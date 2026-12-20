@@ -40,8 +40,13 @@ export function manualProblems(input: ManualProgrammeInput): ManualProblem[] {
   return out;
 }
 
-/** The id a programme gets: its name and cohort, "computer-science-ay2025". */
-export const manualId = (input: Pick<ManualProgrammeInput, 'name' | 'cohort'>): string => slugify(`${input.name}-${input.cohort}`);
+/** Builds a Repository-safe programme id (<= 64 chars) preserving the cohort suffix. */
+export const manualId = (input: Pick<ManualProgrammeInput, 'name' | 'cohort'>): string => {
+  const cohortSlug = slugify(input.cohort);
+  const maxPrefix = Math.max(1, 64 - (cohortSlug ? cohortSlug.length + 1 : 0));
+  const prefix = slugify(input.name).slice(0, maxPrefix).replace(/-+$/, '') || 'programme';
+  return cohortSlug ? `${prefix}-${cohortSlug}` : prefix.slice(0, 64);
+};
 
 export function manualProgramme(input: ManualProgrammeInput, defaults: Settings): Programme {
   const cohort = input.cohort.trim().toUpperCase();

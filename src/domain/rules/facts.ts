@@ -1,19 +1,10 @@
 import { assignBuckets, leafBucketIds } from '../audit';
-import type { BucketDef } from '../model';
+import { leavesUnder } from '../model';
 import { orderTerms } from '../plan/termOrder';
 import { createDefaultTemplateRegistry } from '../requirements/registrations';
 import { ruleParams } from '../requirements/resolve';
 import type { CourseFact, RequirementContext, RequirementInstance, RequirementOutcome, RequirementIssue, TermFact } from '../requirements/types';
 import { makeResult, type Analyser, type RuleContext, type RuleResult } from './Rule';
-
-function leavesUnder(buckets: readonly BucketDef[], id: string): string[] {
-  for (const b of buckets) {
-    if (b.id === id) return leafBucketIds([b]);
-    const hit = b.children ? leavesUnder(b.children, id) : [];
-    if (hit.length > 0) return hit;
-  }
-  return [];
-}
 
 /**
  * The plan as requirement facts: every module and every semester, each module with the bucket the audit puts it in. Computed
@@ -25,7 +16,7 @@ export const requirementFacts: Analyser<RequirementContext> = {
     const terms = orderTerms(ctx.plan.terms);
     const rp = ruleParams(ctx.programme, ctx.settings);
     const internshipCode = rp.internship?.code.trim().toUpperCase() ?? null;
-    const assignment = assignBuckets({ terms, catalogue: ctx.catalogue, programme: ctx.programme, bucketOverrides: ctx.plan.bucketOverrides });
+    const assignment = assignBuckets({ terms, catalogue: ctx.catalogue, programme: ctx.programme, bucketOverrides: ctx.plan.bucketOverrides, settings: ctx.settings });
     const bucketOf = new Map(assignment.modules.map((m) => [m.moduleId, m.bucketId] as const));
     const regularIndex = new Map(terms.filter((t) => t.kind === 'regular').map((t, i) => [t.id, i] as const));
 

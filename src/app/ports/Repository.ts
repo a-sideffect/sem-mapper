@@ -70,9 +70,14 @@ export class RevisionConflictError extends RepositoryError {
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const BACKUP_ID_RE = /^r\d{6}$/;
 
+/** Throws RepositoryError('invalid-key') if the collection name is not valid. */
+export function validateCollection(collection: Collection): void {
+  if (!COLLECTIONS.includes(collection)) throw new RepositoryError('invalid-key', `Unknown collection: ${String(collection)}`);
+}
+
 /** Throws RepositoryError('invalid-key') unless the key is safe to map to a file or map entry. */
 export function validateKey(key: DocKey): void {
-  if (!COLLECTIONS.includes(key.collection)) throw new RepositoryError('invalid-key', `Unknown collection: ${String(key.collection)}`);
+  validateCollection(key.collection);
   if (typeof key.id !== 'string' || !ID_RE.test(key.id)) throw new RepositoryError('invalid-key', `Invalid document id: ${String(key.id)}`);
   if (!MULTI_COLLECTIONS.includes(key.collection) && key.id !== 'main') {
     throw new RepositoryError('invalid-key', `Collection '${key.collection}' only has the document 'main'`);

@@ -75,14 +75,15 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** Same coercion as the old app's `Number(m.au) || 0`. */
+/** Same coercion as the old app's `Number(m.au) || 0`, clamped to finite non-negative numbers. */
 function toAU(v: unknown): number {
-  return Number(v) || 0;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 function parseEstimator(v: unknown): number | null {
   const n = parseFloat(String(v ?? ''));
-  return Number.isNaN(n) ? null : n;
+  return Number.isFinite(n) ? n : null;
 }
 
 /** Parses the text of an exported file and migrates it. */
@@ -143,6 +144,7 @@ export function migrateGpaMapperExport(input: unknown, opts: MigrationOptions): 
   // ---- Build terms and modules -----------------------------------------------------------------------------
   const terms: Term[] = [];
   const termMappings: TermMapping[] = [];
+  const usedModuleIds = new Set<string>();
   let skipped = 0;
   let planned = 0;
   let moduleCount = 0;
@@ -163,7 +165,6 @@ export function migrateGpaMapperExport(input: unknown, opts: MigrationOptions): 
     if (slot) term.slot = slot;
     else if (prev) term.afterTermId = prev.id;
 
-    const usedModuleIds = new Set<string>();
     r.modules.forEach((raw, mi) => {
       const label = `"${r.name}" module #${mi + 1}`;
       if (!isRecord(raw)) {
@@ -190,6 +191,7 @@ export function migrateGpaMapperExport(input: unknown, opts: MigrationOptions): 
       let id = typeof raw.id === 'string' && raw.id.trim() !== '' ? raw.id : '';
       if (!id || usedModuleIds.has(id)) {
         id = `${r.id}-m${mi + 1}`;
+        for (let k = 2; usedModuleIds.has(id); k++) id = `${r.id}-m${mi + 1}-${k}`;
         warn('module-id-regenerated', `${shown} had a missing or duplicate id; a new one was assigned.`);
       }
       usedModuleIds.add(id);

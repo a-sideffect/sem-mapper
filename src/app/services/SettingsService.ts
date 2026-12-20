@@ -1,6 +1,6 @@
 import { SETTINGS_SCHEMA_VERSION, type Programme, type Settings, type SettingsOverrides } from '../../domain/model';
-import { mergeOverrides, resolveSettings } from '../../domain/settings/resolve';
-import { RevisionConflictError, type Repository } from '../ports/Repository';
+import { mergeOverrides, resolveSettings, validateSettingsOverrides } from '../../domain/settings/resolve';
+import { RepositoryError, RevisionConflictError, type Repository } from '../ports/Repository';
 
 const KEY = { collection: 'settings', id: 'main' } as const;
 
@@ -21,7 +21,19 @@ export class SettingsService {
 
   async load(): Promise<LoadedSettings> {
     const env = await this.repo.read<SettingsOverrides>(KEY);
+    if (env && env.schemaVersion > SETTINGS_SCHEMA_VERSION) {
+      throw new RepositoryError(
+        'bad-request',
+        `The saved settings use format ${env.schemaVersion}, newer than this app understands (${SETTINGS_SCHEMA_VERSION}).`,
+      );
+    }
     const overrides = env?.data ?? {};
+    if (env) {
+      const problems = validateSettingsOverrides(overrides);
+      if (problems.length > 0) {
+        throw new RepositoryError('corrupt-document', `The saved settings cannot be read: ${problems[0]}`);
+      }
+    }
     return { overrides, effective: resolveSettings(this.programme.defaults, overrides), revision: env?.revision ?? null };
   }
 
@@ -32,6 +44,8 @@ export class SettingsService {
       throw new RevisionConflictError('Settings were changed elsewhere. Reload and try again.', current.revision);
     }
     const next = mergeOverrides(current.overrides, patch);
+    const problems = validateSettingsOverrides(next);
+    if (problems.length > 0) throw new RepositoryError('bad-request', `Invalid settings: ${problems[0]}`);
     const env = await this.repo.write(KEY, next, { expectedRevision: current.revision, schemaVersion: SETTINGS_SCHEMA_VERSION });
     return { overrides: env.data, effective: resolveSettings(this.programme.defaults, env.data), revision: env.revision };
   }
@@ -42,6 +56,8 @@ export class SettingsService {
 
   /** Replaces all saved overrides (used when importing a backup file). */
   async replace(overrides: SettingsOverrides, expectedRevision?: number | null): Promise<LoadedSettings> {
+    const problems = validateSettingsOverrides(overrides);
+    if (problems.length > 0) throw new RepositoryError('bad-request', `Invalid settings: ${problems[0]}`);
     const current = await this.load();
     if (expectedRevision !== undefined && expectedRevision !== current.revision) {
       throw new RevisionConflictError('Settings were changed elsewhere. Reload and try again.', current.revision);

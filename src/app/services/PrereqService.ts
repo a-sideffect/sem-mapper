@@ -2,7 +2,7 @@ import type { ModuleDef, Plan } from '../../domain/model';
 import { withExchangeModules } from '../../domain/exchange/effective';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { codesIn, evaluatePrereq, parsePrereq, unlocksOf, type ParsedPrereq, type PrereqEvaluation, type Readiness, type Unlock } from '../../domain/prereq';
-import type { CatalogueSource } from '../ports/CatalogueSource';
+import { loadCatalogueForPlan, type CatalogueSource } from '../ports/CatalogueSource';
 
 export interface PrereqUnlock extends Unlock {
   /** Where the plan already has this dependent module, and whether its prerequisites are met there. */
@@ -33,7 +33,7 @@ export class PrereqService {
    * first of any kind. Returns null when the catalogue has no entry for the code.
    */
   async explain(plan: Plan | null, code: string, moduleId?: string): Promise<PrereqExplanation | null> {
-    const all = await this.catalogue.load();
+    const all = await loadCatalogueForPlan(this.catalogue, plan);
     const target = code.trim().toUpperCase();
     const def = all.find((m) => m.code.toUpperCase() === target);
     if (!def) return null;

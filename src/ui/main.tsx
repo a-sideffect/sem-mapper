@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bootstrapProgramme } from './bootstrap';
-import { ProgrammeGate } from './ProgrammeGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
@@ -11,9 +11,13 @@ void (async () => {
   try {
     const result = await bootstrapProgramme();
     if (!result.ok) {
+      // Load onboarding & curriculum extractors only when no programme is active.
+      const { ProgrammeGate } = await import('./ProgrammeGate');
       mount.render(
         <StrictMode>
-          <ProgrammeGate why={result} />
+          <ErrorBoundary>
+            <ProgrammeGate why={result} />
+          </ErrorBoundary>
         </StrictMode>,
       );
       return;
@@ -22,7 +26,9 @@ void (async () => {
     const { App } = await import('./App');
     mount.render(
       <StrictMode>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </StrictMode>,
     );
   } catch (e) {

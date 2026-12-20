@@ -3,6 +3,7 @@ import {
   RevisionConflictError,
   backupIdFor,
   validateBackupId,
+  validateCollection,
   validateKey,
   type Collection,
   type DocKey,
@@ -51,6 +52,7 @@ export class MemoryRepository implements Repository {
   }
 
   async list(collection: Collection): Promise<string[]> {
+    validateCollection(collection);
     return [...this.docs.keys()]
       .filter((x) => x.startsWith(`${collection}/`))
       .map((x) => x.slice(collection.length + 1))

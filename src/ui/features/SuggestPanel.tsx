@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import type { SuggestResult, Suggestion } from '../../domain/suggest';
+import { errorMessage } from '../format';
 import { useAppData } from '../AppData';
 import { services } from '../services';
 import { useEditor } from './planner/useEditor';
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const msg = errorMessage;
 
 /**
  * Proposes modules for the gaps in the plan. Nothing is added until the student ticks suggestions and presses Add: finding
  * suggestions never changes the plan.
  */
-export function SuggestPanel() {
+export function SuggestPanel({ editor: sharedEditor }: { editor?: ReturnType<typeof useEditor> } = {}) {
   const { plan, settings } = useAppData();
-  const editor = useEditor();
+  const localEditor = useEditor();
+  const editor = sharedEditor ?? localEditor;
   const [result, setResult] = useState<SuggestResult | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [working, setWorking] = useState(false);

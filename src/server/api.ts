@@ -26,8 +26,18 @@ const STATUS: Record<string, number> = {
   'unsupported-media-type': 415,
 };
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
+
 function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(status, {
+    ...SECURITY_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
   res.end(JSON.stringify(body));
 }
 
@@ -45,12 +55,19 @@ function sendError(res: http.ServerResponse, err: unknown): void {
 async function readBody(req: http.IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
+  let tooLarge = false;
   for await (const chunk of req) {
+    if (tooLarge) continue;
     const buf = chunk as Buffer;
     size += buf.length;
-    if (size > MAX_BODY_BYTES) throw new RepositoryError('too-large', 'Request body is too large');
+    if (size > MAX_BODY_BYTES) {
+      tooLarge = true;
+      chunks.length = 0;
+      continue;
+    }
     chunks.push(buf);
   }
+  if (tooLarge) throw new RepositoryError('too-large', 'Request body is too large');
   return Buffer.concat(chunks).toString('utf8');
 }
 
@@ -139,8 +156,8 @@ export function createApiHandler(opts: ApiOptions) {
             typeof body !== 'object' ||
             body === null ||
             !('data' in body) ||
-            !(er === null || Number.isInteger(er)) ||
-            !Number.isInteger(b.schemaVersion)
+            !(er === null || (Number.isInteger(er) && (er as number) >= 1)) ||
+            !(Number.isInteger(b.schemaVersion) && (b.schemaVersion as number) >= 1)
           ) {
             throw new RepositoryError('bad-request', 'Body must be { data, expectedRevision, schemaVersion }');
           }
@@ -153,7 +170,7 @@ export function createApiHandler(opts: ApiOptions) {
         }
         if (method === 'DELETE') {
           await repo.remove(key);
-          res.writeHead(204).end();
+          res.writeHead(204, SECURITY_HEADERS).end();
           return true;
         }
         return notAllowed(res);

@@ -1,13 +1,15 @@
 import type { ExtractInput, Extractor } from '../../../app/import/extract/Extractor';
 import { addressOf, parseAddress, parseRange } from '../../../domain/import/address';
 import { ExtractError, type Cell, type CellGrid, type CellKind, type ExtractResult, type ExtractWarning } from '../../../domain/import/grid';
-import { readZipDirectory, readZipText, type ZipEntry } from './zip';
+import { MAX_ENTRY_BYTES, readZipDirectory, readZipText, type ZipEntry } from './zip';
 import { child, childrenNamed, decodeOoxmlEscapes, parseXml, type XmlNode } from './xml';
 
 /** Most cells a sheet may hold once empty cells are counted (rows x columns). Curriculum sheets are a few thousand. */
 const MAX_CELLS = 2_000_000;
 /** A merged range larger than this is almost certainly a whole-sheet style block, not a table cell. */
 const MAX_MERGE_CELLS = 100_000;
+/** Cumulative inflated byte limit across all XML parts read from one workbook. */
+const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
 
 interface Stored {
   text: string;
@@ -26,7 +28,8 @@ function stringItemText(si: XmlNode): string {
 }
 
 function resolveTarget(target: string): string {
-  const parts = (target.startsWith('/') ? target.slice(1) : `xl/${target}`).split('/');
+  const norm = target.replace(/\\/g, '/');
+  const parts = (norm.startsWith('/') ? norm.slice(1) : `xl/${norm}`).split('/');
   const out: string[] = [];
   for (const p of parts) {
     if (p === '..') out.pop();
@@ -53,21 +56,33 @@ export class XlsxExtractor implements Extractor {
     const { fileName, bytes } = input;
     const warnings: ExtractWarning[] = [];
     const dir = readZipDirectory(bytes);
+    const dirLower = new Map<string, ZipEntry>();
+    for (const [k, v] of dir) dirLower.set(k.replace(/\\/g, '/').toLowerCase(), v);
+    const getEntry = (name: string): ZipEntry | undefined => dir.get(name) ?? dirLower.get(name.replace(/\\/g, '/').toLowerCase());
+    let remainingBytes = MAX_TOTAL_BYTES;
+    const readText = async (entry: ZipEntry): Promise<string> => {
+      if (remainingBytes <= 0) {
+        throw new ExtractError('too-large', 'This workbook unpacks to more data than a curriculum file should hold.');
+      }
+      const text = await readZipText(bytes, entry, Math.min(MAX_ENTRY_BYTES, remainingBytes));
+      remainingBytes -= text.length;
+      return text;
+    };
     const need = (name: string): ZipEntry => {
-      const e = dir.get(name);
+      const e = getEntry(name);
       if (!e) throw new ExtractError('corrupt-file', `${fileName} does not look like an Excel workbook (the part ${name} is missing).`);
       return e;
     };
-    const workbook = parseXml(await readZipText(bytes, need('xl/workbook.xml')));
-    const relsEntry = dir.get('xl/_rels/workbook.xml.rels');
+    const workbook = parseXml(await readText(need('xl/workbook.xml')));
+    const relsEntry = getEntry('xl/_rels/workbook.xml.rels');
     const rels = new Map<string, { target: string; type: string }>();
     if (relsEntry) {
-      for (const r of childrenNamed(parseXml(await readZipText(bytes, relsEntry)), 'Relationship')) {
+      for (const r of childrenNamed(parseXml(await readText(relsEntry)), 'Relationship')) {
         rels.set(r.attrs.Id ?? '', { target: r.attrs.Target ?? '', type: r.attrs.Type ?? '' });
       }
     }
-    const sstEntry = dir.get('xl/sharedStrings.xml');
-    const shared: string[] = sstEntry ? childrenNamed(parseXml(await readZipText(bytes, sstEntry)), 'si').map(stringItemText) : [];
+    const sstEntry = getEntry('xl/sharedStrings.xml');
+    const shared: string[] = sstEntry ? childrenNamed(parseXml(await readText(sstEntry)), 'si').map(stringItemText) : [];
 
     const grids: CellGrid[] = [];
     const sheets = child(workbook, 'sheets');
@@ -82,13 +97,13 @@ export class XlsxExtractor implements Extractor {
         warnings.push({ code: 'sheet-not-a-table', message: `"${name}" is not a table sheet (a chart or another kind) and was skipped.`, location: name });
         continue;
       }
-      const entry = dir.get(resolveTarget(rel.target));
+      const entry = getEntry(resolveTarget(rel.target));
       if (!entry) {
         warnings.push({ code: 'sheet-missing', message: `The sheet "${name}" is listed but its content is missing, so it was skipped.`, location: name });
         continue;
       }
       const hidden = sheet.attrs.state === 'hidden' || sheet.attrs.state === 'veryHidden';
-      const grid = this.readSheet(parseXml(await readZipText(bytes, entry)), fileName, name, shared, warnings);
+      const grid = this.readSheet(parseXml(await readText(entry)), fileName, name, shared, warnings);
       if (hidden) grid.hidden = true;
       grids.push(grid);
     }
@@ -155,7 +170,16 @@ export class XlsxExtractor implements Extractor {
         continue;
       }
       const origin = (cells[m.r0] as Cell[])[m.c0] as Cell;
-      if (origin.span && !origin.span.isOrigin) {
+      let overlaps = false;
+      for (let r = m.r0; r <= m.r1 && !overlaps; r++) {
+        for (let c = m.c0; c <= m.c1; c++) {
+          if ((cells[r] as Cell[])[c]?.span) {
+            overlaps = true;
+            break;
+          }
+        }
+      }
+      if (overlaps) {
         warnings.push({ code: 'merge-overlap', message: `Merged ranges overlap at ${addressOf(m.r0, m.c0)} on "${sheet}"; the first one was kept.`, location: `${sheet}!${addressOf(m.r0, m.c0)}` });
         continue;
       }
@@ -196,8 +220,9 @@ export class XlsxExtractor implements Extractor {
     }
     switch (type) {
       case 's': {
-        const idx = Number(v);
-        const text = shared[idx];
+        const trimmed = v.trim();
+        const idx = trimmed === '' ? Number.NaN : Number(trimmed);
+        const text = Number.isInteger(idx) && idx >= 0 ? shared[idx] : undefined;
         if (text === undefined) {
           warnings.push({ code: 'bad-shared-string', message: `${where} points at a text that does not exist.`, location: where });
           return null;

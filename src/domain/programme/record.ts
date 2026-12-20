@@ -16,7 +16,23 @@ export function recordProblems(value: unknown): string[] {
   else if (!r.versions.some((v) => v?.id === r.activeVersionId)) out.push('activeVersionId does not match a version');
   else {
     for (const v of r.versions) {
-      if (!v?.programme || !Array.isArray(v.programme.requirements) || !Array.isArray(v.programme.slots) || !Array.isArray(v.modules)) {
+      const p = v?.programme as Partial<NonNullable<ProgrammeVersion['programme']>> | undefined;
+      if (
+        !p ||
+        typeof p.name !== 'string' ||
+        p.name.trim() === '' ||
+        !Array.isArray(p.buckets) ||
+        !p.typeMap ||
+        typeof p.typeMap !== 'object' ||
+        Array.isArray(p.typeMap) ||
+        !p.template ||
+        typeof p.template !== 'object' ||
+        !p.defaults ||
+        typeof p.defaults !== 'object' ||
+        !Array.isArray(p.requirements) ||
+        !Array.isArray(p.slots) ||
+        !Array.isArray(v?.modules)
+      ) {
         out.push(`version ${String(v?.id)} is incomplete`);
       }
     }

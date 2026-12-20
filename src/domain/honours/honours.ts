@@ -65,8 +65,13 @@ export interface FypGrade {
  * grade when completed, its expected grade when planned; `assume` fills a planned part that has no expected grade yet (used
  * for best and worst cases). Only letter grades have grade points.
  */
-export function fypGrade(terms: readonly Term[], programme: Programme, assume?: LetterGrade): FypGrade {
-  const hr = honoursRules(programme, {});
+export function fypGrade(
+  terms: readonly Term[],
+  programme: Programme,
+  assume?: LetterGrade,
+  settings: { requirementOverrides?: Settings['requirementOverrides'] } = {},
+): FypGrade {
+  const hr = honoursRules(programme, settings);
   const code = (hr.fypCode ?? '').toUpperCase();
   const partsExpected = hr.fypParts;
   const { counted } = selectCountable(terms);
@@ -222,14 +227,14 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
       }
     }
     const cgpa = cgpaOf({ points, au, completedAU: 0 });
-    const fyp = fypGrade(terms, programme, fill ?? undefined);
+    const fyp = fypGrade(terms, programme, fill ?? undefined, settings);
     return { label, cgpa, au, classification: classify(cgpa, bands, hr.highestDistinction, fyp), fypAverage: fyp.average, ...(fill === WORST ? { fgoAbsorbedAU: absorbedAU } : {}) };
   };
 
   const buildCurrent = (): Scenario => {
     const cgpa = cgpaOf(base);
     // only completed modules: planned FYP parts (and their expected grades) are left out
-    const fyp = fypGrade(terms.map((t) => ({ ...t, modules: t.modules.filter((m) => m.status === 'completed') })), programme);
+    const fyp = fypGrade(terms.map((t) => ({ ...t, modules: t.modules.filter((m) => m.status === 'completed') })), programme, undefined, settings);
     return { label: 'Completed modules only', cgpa, au: base.au, classification: classify(cgpa, bands, hr.highestDistinction, fyp), fypAverage: fyp.average };
   };
 

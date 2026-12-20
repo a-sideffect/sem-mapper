@@ -62,16 +62,24 @@ export function ImportFlow({ planCodes, onSaved }: Props) {
   }
 
   const analyse = useCallback(async () => {
-    if (!drafts) return;
-    try {
-      const a = await importer.analyse(drafts, { decisions, accepted, ...(planCodes ? { planCodes } : {}) });
-      setAnalysis(a);
-      setError(null);
-    } catch (e) {
-      setError(message(e));
-    }
+    if (!drafts) return null;
+    return importer.analyse(drafts, { decisions, accepted, ...(planCodes ? { planCodes } : {}) });
   }, [drafts, decisions, accepted, planCodes]);
-  useEffect(() => void analyse(), [analyse]);
+  useEffect(() => {
+    let alive = true;
+    analyse()
+      .then((a) => {
+        if (!alive || !a) return;
+        setAnalysis(a);
+        setError(null);
+      })
+      .catch((e: unknown) => {
+        if (alive) setError(message(e));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [analyse]);
 
   // when the changes arrive, tick them all only if the new file is known to be newer
   const changesKey = analysis?.changes?.map((c) => c.id).join('|') ?? '';
@@ -123,7 +131,16 @@ export function ImportFlow({ planCodes, onSaved }: Props) {
         </p>
         <label className="btn btn-primary file-label">
           {drafts ? 'Choose other files' : 'Choose files'}
-          <input type="file" multiple accept=".xlsx,.xlsm,.pdf" onChange={(e) => void onFiles(e.target.files)} aria-label="Curriculum files" />
+          <input
+            type="file"
+            multiple
+            accept=".xlsx,.xlsm,.pdf"
+            onChange={(e) => {
+              void onFiles(e.target.files);
+              e.target.value = '';
+            }}
+            aria-label="Curriculum files"
+          />
         </label>
         {busy && !drafts && <span className="hint" style={{ marginLeft: 10 }}>Reading…</span>}
         {error && <div className="alert alert-bad" role="alert" style={{ marginTop: 10 }}>{error}</div>}

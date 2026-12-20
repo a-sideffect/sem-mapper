@@ -1,5 +1,5 @@
 import type { BucketDef, ModuleDef, ModuleType, OfferingFlag, Programme, RegularSlot, SlotDef, TemplateItem, TermTemplate, TypeMapping } from '../model';
-import { isModuleType, isRegularSlot } from '../model';
+import { flattenBuckets, isModuleType, isRegularSlot } from '../model';
 import { levelOfCode } from '../plan/moduleInput';
 import type { RequirementInstance } from '../requirements/types';
 import type { AuValue, ImportDraft, Locator, ScheduleRow } from './draft';
@@ -65,6 +65,7 @@ export interface Assembled {
 }
 
 const PROGRAMME_SCHEMA = 2;
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const num = (v: AuValue | null | undefined): number => (v?.kind === 'number' ? v.amount : v?.kind === 'alternatives' ? Math.min(...v.amounts) : 0);
 const stripPart = (t: string) => t.replace(/\s*\(\s*part\s*\d+\s*\)\s*$/i, '').replace(/\s*-\s*part\s*\d+\s*$/i, '').trim();
 
@@ -77,7 +78,7 @@ function bucketTree(d: ImportDraft): BucketDef[] {
   return bs.filter((b) => b.parentId === null).map(make);
 }
 
-const flatBuckets = (bs: readonly BucketDef[]): BucketDef[] => bs.flatMap((b) => [b, ...flatBuckets(b.children ?? [])]);
+const flatBuckets = flattenBuckets;
 
 /** Levels (thousands digits) a list of code patterns allows: ["SC3xxx", "SC4xxx"] gives [3, 4]. */
 function levelsOf(patterns: readonly string[]): number[] | undefined {
@@ -107,7 +108,10 @@ export function assembleProgramme(input: AssembleInput): Assembled {
   if (!code && !schedule.meta.name) problems.push('The programme cannot be named: the file has no "CURRICULUM FOR ..." title and its sheet name has no programme code.');
   if (!cohort || (!code && !schedule.meta.name)) return out(null);
   const name = schedule.meta.name ?? (code as string);
-  const id = slugify(`${code ?? name}-${cohort}`);
+  const cohortSlug = slugify(cohort);
+  const maxPrefix = Math.max(1, 64 - (cohortSlug ? cohortSlug.length + 1 : 0));
+  const prefix = slugify(code ?? name).slice(0, maxPrefix).replace(/-+$/, '') || 'programme';
+  const id = cohortSlug ? `${prefix}-${cohortSlug}` : prefix.slice(0, 64);
 
   // ---- buckets and types -------------------------------------------------------------------------------------------------
   let buckets = bucketTree(schedule);
@@ -307,7 +311,7 @@ export function assembleProgramme(input: AssembleInput): Assembled {
       groups.set(k, { patterns: p, n: (groups.get(k)?.n ?? 0) + 1 });
     }
     for (const [k, g] of groups) {
-      suggest(`mpe-level-${slugify(k)}`, { template: 'minCount', label: `MPE courses at ${k}`, params: { bucket: sb, codePattern: k, n: g.n } }, 'document', `${g.n} of the ${mpeSlots.length} MPE places only take ${k}.`, noteLines(new RegExp(k, 'i')).slice(0, 2));
+      suggest(`mpe-level-${slugify(k)}`, { template: 'minCount', label: `MPE courses at ${k}`, params: { bucket: sb, codePattern: k, n: g.n } }, 'document', `${g.n} of the ${mpeSlots.length} MPE places only take ${k}.`, noteLines(new RegExp(escapeRegex(k), 'i')).slice(0, 2));
     }
     const bde = flatBuckets(buckets).find((b) => Object.values(typeMap).some((t) => t.type === 'BDE' && t.bucketId === b.id));
     // extra MPEs are not moved to BDE when the MPE minimum is itself a choice (the longer way takes extra MPEs in MPE)

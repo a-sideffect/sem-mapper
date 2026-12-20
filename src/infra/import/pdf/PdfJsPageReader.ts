@@ -17,6 +17,9 @@ interface PdfJsDocument {
   }>;
 }
 
+/** Most pages read from a single PDF to avoid runaway memory/CPU on huge documents. */
+export const MAX_PDF_PAGES = 200;
+
 /**
  * Reads positioned text with pdf.js. `load` returns the library: in the browser it is the lazily loaded module with its worker
  * (see `browserPdfJs`), in tests and local checks it is the Node build. Everything stays on this device.
@@ -30,6 +33,9 @@ export class PdfJsPageReader implements PdfPageReader {
     const task = pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false });
     try {
       const doc = await task.promise;
+      if (doc.numPages > MAX_PDF_PAGES) {
+        throw new Error(`This PDF has ${doc.numPages} pages (maximum is ${MAX_PDF_PAGES}).`);
+      }
       const pages: PdfPageText[] = [];
       for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);

@@ -1,4 +1,4 @@
-import { REGULAR_SLOTS, type BucketDef, type ModuleDef, type ModuleType, type Plan, type PlanModule, type Programme, type RegularSlot, type Settings, type TemplateItem } from '../model';
+import { REGULAR_SLOTS, flattenBuckets, type ModuleDef, type ModuleType, type Plan, type PlanModule, type Programme, type RegularSlot, type Settings, type TemplateItem } from '../model';
 import { ruleParams } from '../requirements/resolve';
 import { addRegularTerm, type NextId } from './planEdit';
 
@@ -29,7 +29,7 @@ interface CslFacts {
   type: ModuleType;
 }
 
-const flatBuckets = (bs: readonly BucketDef[]): BucketDef[] => bs.flatMap((b) => [b, ...flatBuckets(b.children ?? [])]);
+const flatBuckets = flattenBuckets;
 
 function placeholder(item: Exclude<TemplateItem, { kind: 'module' }>, id: string, csl: CslFacts): PlanModule {
   // CSL: the AU of each part follows the programme setting (which part carries them); the schedule's own figure is the fallback.

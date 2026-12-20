@@ -34,6 +34,46 @@ export function resolveSettings(defaults: Settings, overrides: SettingsOverrides
   return out as unknown as Settings;
 }
 
+/** Validates a saved/imported SettingsOverrides object. Returns problem messages (empty when valid). */
+export function validateSettingsOverrides(value: unknown): string[] {
+  if (!isPlainObject(value)) return ['Settings must be an object.'];
+  const errors: string[] = [];
+  const need = (cond: boolean, msg: string) => {
+    if (!cond) errors.push(msg);
+  };
+  if (value.auCapPerTerm !== undefined) {
+    need(typeof value.auCapPerTerm === 'number' && Number.isFinite(value.auCapPerTerm) && value.auCapPerTerm >= 0, 'settings.auCapPerTerm must be a finite number >= 0');
+  }
+  if (value.auCapPerSpecialTerm !== undefined) {
+    need(
+      value.auCapPerSpecialTerm === null || (typeof value.auCapPerSpecialTerm === 'number' && Number.isFinite(value.auCapPerSpecialTerm) && value.auCapPerSpecialTerm >= 0),
+      'settings.auCapPerSpecialTerm must be a finite number >= 0 or null',
+    );
+  }
+  if (value.theme !== undefined) {
+    need(value.theme === null || value.theme === 'light' || value.theme === 'dark', 'settings.theme must be "light", "dark", or null');
+  }
+  if (value.fgo !== undefined) {
+    need(isPlainObject(value.fgo), 'settings.fgo must be an object');
+    if (isPlainObject(value.fgo) && value.fgo.allowances !== undefined) {
+      need(Array.isArray(value.fgo.allowances), 'settings.fgo.allowances must be a list');
+    }
+  }
+  if (value.exchange !== undefined) {
+    need(isPlainObject(value.exchange), 'settings.exchange must be an object');
+  }
+  if (value.typeOverrides !== undefined) {
+    need(isPlainObject(value.typeOverrides), 'settings.typeOverrides must be an object');
+  }
+  if (value.requirementOverrides !== undefined) {
+    need(isPlainObject(value.requirementOverrides), 'settings.requirementOverrides must be an object');
+  }
+  if (value.backups !== undefined) {
+    need(isPlainObject(value.backups), 'settings.backups must be an object');
+  }
+  return errors;
+}
+
 function structuredCloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }

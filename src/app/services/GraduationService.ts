@@ -74,8 +74,8 @@ export class GraduationService {
     const rules = honoursRules(this.deps.programme, settings);
     return {
       projection: projectCGPA(terms, this.deps.programme, settings),
-      fypNow: fypGrade(completedOnly, this.deps.programme),
-      fypExpected: fypGrade(terms, this.deps.programme),
+      fypNow: fypGrade(completedOnly, this.deps.programme, undefined, settings),
+      fypExpected: fypGrade(terms, this.deps.programme, undefined, settings),
       whatItTakes: whatItTakes(terms, rules.bands),
       rules,
     };

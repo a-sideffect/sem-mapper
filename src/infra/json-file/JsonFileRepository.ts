@@ -8,6 +8,7 @@ import {
   backupIdFor,
   isEnvelope,
   validateBackupId,
+  validateCollection,
   validateKey,
   type Collection,
   type DocKey,
@@ -90,6 +91,7 @@ export class JsonFileRepository implements Repository {
   }
 
   async list(collection: Collection): Promise<string[]> {
+    validateCollection(collection);
     if (!MULTI_COLLECTIONS.includes(collection)) {
       const key: DocKey = { collection, id: 'main' };
       return (await this.exists(this.fileFor(key))) ? ['main'] : [];

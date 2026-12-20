@@ -50,8 +50,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  const [osTheme, setOsTheme] = useState<'light' | 'dark'>(systemTheme);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setOsTheme(e.matches ? 'dark' : 'light');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const chosen = settings.effective.theme;
-  const theme = chosen ?? systemTheme();
+  const theme = chosen ?? osTheme;
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try {

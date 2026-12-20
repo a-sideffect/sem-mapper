@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { AuditReport } from '../../app/services/AuditService';
 import type { GraduationReport, HonoursReport } from '../../app/services/GraduationService';
-import { honoursRules } from '../../domain/honours';
 import { orderTerms } from '../../domain/plan/termOrder';
 import { termAU } from '../../domain/plan/load';
 import type { BucketProgress } from '../../domain/audit';
+import { fmtAU, fmtGpa } from '../format';
 import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 
-const au = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const fmt = (n: number | null) => (n === null ? '—' : n.toFixed(2));
+const au = fmtAU;
+const fmt = fmtGpa;
 const ICON = { fail: '✗', warn: '!', pass: '✓' } as const;
 
 function Buckets({ rows, depth = 0 }: { rows: BucketProgress[]; depth?: number }) {
@@ -45,7 +45,13 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!plan) return;
+    if (!plan) {
+      setAudit(null);
+      setCheck(null);
+      setHonours(null);
+      setError(null);
+      return;
+    }
     let alive = true;
     (async () => {
       try {
@@ -54,6 +60,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
         setAudit(a);
         setCheck(c);
         setHonours(services.graduation.honours(plan.plan, settings.effective));
+        setError(null);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : String(e));
       }
@@ -80,7 +87,8 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
   const a = audit.audit;
   const p = honours.projection;
   const problems = check.groups.flatMap((g) => g.results.filter((r) => r.severity !== 'pass').map((r) => ({ group: g.group, r })));
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   return (
     <div className="print-sheet">
@@ -91,7 +99,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
 
       <section className="card">
         <h1 className="sheet-title">{plan.plan.name}</h1>
-        <p className="hint">NTU {programmeName()} · summary as of {today}</p>
+        <p className="hint">{programmeName()} · summary as of {today}</p>
         <div className={`alert ${check.ready ? 'alert-ok' : 'alert-bad'}`} style={{ marginTop: 10 }}>
           {check.ready ? '✓ The plan meets every requirement.' : `✗ ${check.counts.fail} requirement${check.counts.fail === 1 ? '' : 's'} not met.`} {check.counts.warn} warning{check.counts.warn === 1 ? '' : 's'}.
           {' '}{au(a.totalPlanned)} AU planned ({au(a.totalEarned)} earned) against a minimum of {a.totalRequired}.
@@ -105,7 +113,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
         )}
       </section>
 
-      <section className="card">
+      <section className="card card-flow">
         <h2>Semester by semester</h2>
         {terms.map((t) => {
           const total = termAU(t);
@@ -159,7 +167,7 @@ export function SummaryPage({ goPlanner }: { goPlanner(): void }) {
       <section className="card">
         <h2>CGPA and honours</h2>
         <table>
-          <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>{honoursRules(programme, {}).distinctionName}</th></tr></thead>
+          <thead><tr><th>Scenario</th><th className="num">CGPA</th><th>Class</th><th>{honours.rules.distinctionName}</th></tr></thead>
           <tbody>
             {[p.current, p.projected, p.best, p.worst].map((s) => (
               <tr key={s.label}><td>{s.label}</td><td className="num">{fmt(s.cgpa)}</td><td>{s.classification.band?.label ?? '—'}</td><td>{s.classification.highestDistinction === 'yes' ? 'Yes' : s.classification.highestDistinction === 'no' ? 'No' : 'Not decided'}</td></tr>

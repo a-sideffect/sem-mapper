@@ -36,6 +36,10 @@ export class PlanService {
 
   /** Saves the main plan. `expectedRevision` is the revision last loaded, or null when nothing was saved yet. */
   async save(plan: Plan, expectedRevision: number | null): Promise<LoadedPlan> {
+    const problems = validatePlan(plan);
+    if (problems.length > 0) {
+      throw new RepositoryError('bad-request', `Cannot save invalid plan: ${problems[0]}`);
+    }
     const env = await this.repo.write(MAIN, plan, { expectedRevision, schemaVersion: PLAN_SCHEMA_VERSION });
     return { plan: env.data, revision: env.revision, updatedAt: env.updatedAt };
   }

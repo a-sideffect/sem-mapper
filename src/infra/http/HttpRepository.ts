@@ -8,6 +8,7 @@ import {
   type RepositoryErrorCode,
   type WriteOptions,
   validateBackupId,
+  validateCollection,
   validateKey,
 } from '../../app/ports/Repository';
 
@@ -43,7 +44,8 @@ export class HttpRepository implements Repository {
   }
 
   async list(collection: Collection): Promise<string[]> {
-    const res = await this.request('GET', `/api/docs/${collection}`);
+    validateCollection(collection);
+    const res = await this.request('GET', `/api/docs/${encodeURIComponent(collection)}`);
     return ((await this.json(res)) as { ids: string[] }).ids;
   }
 

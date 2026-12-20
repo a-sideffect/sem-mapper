@@ -1,11 +1,11 @@
 import type { Clock } from '../../app/ports/Clock';
 import {
-  COLLECTIONS,
   RepositoryError,
   RevisionConflictError,
   backupIdFor,
   isEnvelope,
   validateBackupId,
+  validateCollection,
   validateKey,
   type Collection,
   type DocKey,
@@ -48,12 +48,16 @@ const backupPrefix = (key: DocKey) => `backup/${key.collection}/${key.id}/`;
  * where each visitor's data stays in their own browser.
  */
 export class KeyValueRepository implements Repository {
+  private readonly keepBackups: number;
+
   constructor(
     private readonly store: KeyValueStore,
     private readonly clock: Clock,
     private readonly lock: ExclusiveLock = inProcessLock(),
-    private readonly keepBackups = 10,
-  ) {}
+    keepBackups = 10,
+  ) {
+    this.keepBackups = Math.max(1, keepBackups);
+  }
 
   async read<T>(key: DocKey): Promise<Envelope<T> | null> {
     validateKey(key);
@@ -71,20 +75,20 @@ export class KeyValueRepository implements Repository {
           currentRevision,
         );
       }
-      if (existing) await this.addBackup(key, existing);
       const next: Envelope<T> = {
         schemaVersion: opts.schemaVersion,
         revision: (existing?.revision ?? 0) + 1,
         updatedAt: this.clock.now(),
         data: structuredClone(data),
       };
+      if (existing) await this.addBackup(key, existing);
       await this.store.set(docKey(key), next);
       return structuredClone(next);
     });
   }
 
   async list(collection: Collection): Promise<string[]> {
-    if (!COLLECTIONS.includes(collection)) throw new RepositoryError('invalid-key', `Unknown collection: ${String(collection)}`);
+    validateCollection(collection);
     const prefix = `doc/${collection}/`;
     return (await this.store.keys(prefix)).map((k) => k.slice(prefix.length)).sort();
   }

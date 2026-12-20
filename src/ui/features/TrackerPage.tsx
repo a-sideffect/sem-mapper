@@ -6,14 +6,17 @@ import { useAppData } from '../AppData';
 import { LineChart } from '../components/LineChart';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/Icon';
+import { storageMode } from '../bootstrap';
+import { errorMessage, fmtGpa } from '../format';
+
 import { services } from '../services';
 
-const fmt = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? '—' : n.toFixed(2));
+const fmt = fmtGpa;
 const parseNum = (s: string): number | null => {
   const n = parseFloat(s);
   return Number.isNaN(n) ? null : n;
 };
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const msg = errorMessage;
 
 /** The page's one headline: the CGPA, with the S/U allowance and the optimizer beside it. */
 function GpaHead({ summary, actions }: { summary: GpaSummary; actions: ReactNode }) {
@@ -38,7 +41,10 @@ function GpaHead({ summary, actions }: { summary: GpaSummary; actions: ReactNode
                 </span>
               </div>
               <div className="progress">
-                <div className={`progress-fill ${u.overCap ? 'bad' : ''}`} style={{ width: `${Math.min(100, (u.usedAU / u.allowance.capAU) * 100)}%` }} />
+                <div
+                  className={`progress-fill ${u.overCap ? 'bad' : ''}`}
+                  style={{ width: `${u.allowance.capAU > 0 ? Math.min(100, (u.usedAU / u.allowance.capAU) * 100) : u.usedAU > 0 ? 100 : 0}%` }}
+                />
               </div>
             </li>
           ))}
@@ -56,26 +62,67 @@ function Estimator({ plan }: { plan: Plan }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const latest = useRef(loaded);
   latest.current = loaded;
+  const synced = useRef({ target: plan.gpa.targetCGPA, remaining: plan.gpa.remainingAU });
+  const pendingValues = useRef<{ t: number | null; r: number | null } | null>(null);
+
+  // Sync local inputs when plan.gpa changes externally (e.g. scenario adopt or backup restore).
+  useEffect(() => {
+    const extT = plan.gpa.targetCGPA;
+    const extR = plan.gpa.remainingAU;
+    if (extT !== synced.current.target || extR !== synced.current.remaining) {
+      synced.current = { target: extT, remaining: extR };
+      setTarget(extT === null ? '' : String(extT));
+      setRemaining(extR === null ? '' : String(extR));
+      pendingValues.current = null;
+    }
+  }, [plan.gpa.targetCGPA, plan.gpa.remainingAU]);
 
   const t = parseNum(target);
   const r = parseNum(remaining);
   const { required, outcome } = services.gpa.estimate(plan, t, r);
 
+  const flush = (nextT: number | null, nextR: number | null) => {
+    const now = latest.current;
+    if (!now || (now.plan.gpa.targetCGPA === nextT && now.plan.gpa.remainingAU === nextR)) {
+      pendingValues.current = null;
+      return;
+    }
+    pendingValues.current = null;
+    services.gpa
+      .setEstimator(now, nextT, nextR)
+      .then(() => {
+        synced.current = { target: nextT, remaining: nextR };
+        return refresh();
+      })
+      .then(() => setSaveError(null))
+      .catch((e: unknown) => {
+        setSaveError(msg(e));
+        void refresh();
+      });
+  };
+
   // Save a moment after typing stops, so the two fields never lose focus.
   useEffect(() => {
     const cur = latest.current;
-    if (!cur || (cur.plan.gpa.targetCGPA === t && cur.plan.gpa.remainingAU === r)) return;
-    const timer = setTimeout(() => {
-      const now = latest.current;
-      if (!now) return;
-      services.gpa
-        .setEstimator(now, t, r)
-        .then(() => refresh())
-        .then(() => setSaveError(null))
-        .catch((e: unknown) => setSaveError(msg(e)));
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [t, r, refresh]);
+    if (!cur || (cur.plan.gpa.targetCGPA === t && cur.plan.gpa.remainingAU === r)) {
+      pendingValues.current = null;
+      return;
+    }
+    pendingValues.current = { t, r };
+    const timer = setTimeout(() => flush(t, r), 600);
+    return () => {
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, r]);
+
+  // Flush any unsaved edit if the user switches tabs before the debounce timer fires.
+  useEffect(() => {
+    return () => {
+      if (pendingValues.current) flush(pendingValues.current.t, pendingValues.current.r);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="card">
@@ -83,11 +130,11 @@ function Estimator({ plan }: { plan: Plan }) {
       <div className="form-row">
         <label>
           Target CGPA
-          <input type="number" min={0} max={5} step={0.01} value={target} onChange={(e) => setTarget(e.target.value)} />
+          <input type="number" min={0} max={5} step={0.01} value={target} onChange={(e) => setTarget(e.target.value)} onBlur={() => flush(t, r)} />
         </label>
         <label>
           Remaining graded AUs
-          <input type="number" min={0} step={0.5} value={remaining} onChange={(e) => setRemaining(e.target.value)} />
+          <input type="number" min={0} step={0.5} value={remaining} onChange={(e) => setRemaining(e.target.value)} onBlur={() => flush(t, r)} />
         </label>
       </div>
       {outcome.kind === 'incomplete' && <p className="hint">Enter your target CGPA and remaining graded AUs to see the pace you need.</p>}
@@ -272,6 +319,7 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
   const { ready, plan, settings, error, refresh } = useAppData();
   const [optimizing, setOptimizing] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [resetNote, setResetNote] = useState<string | null>(null);
 
   const summary = useMemo(() => (plan ? services.gpa.summarize(plan.plan, settings.effective) : null), [plan, settings]);
 
@@ -293,9 +341,15 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
   const converted = services.gpa.optimizerChanges(plan.plan);
 
   async function resetOptimizer() {
-    if (!plan || converted === 0) return;
-    if (!window.confirm(`Put ${converted} module${converted === 1 ? '' : 's'} back to the grade ${converted === 1 ? 'it' : 'they'} had before the optimizer changed ${converted === 1 ? 'it' : 'them'} to S? A module whose grade you have changed since is left as it is.`)) return;
+    if (!plan) return;
     setResetError(null);
+    setResetNote(null);
+    if (converted === 0) {
+      const where = storageMode === 'browser' ? "in your browser's backups" : 'in the data/backups folder';
+      setResetNote(`There is nothing to reset: the optimizer has not changed any grade since it started remembering the old ones. Grades it changed before that cannot be put back automatically; change those modules in the Planner (older versions of your plan are kept ${where}).`);
+      return;
+    }
+    if (!window.confirm(`Put ${converted} module${converted === 1 ? '' : 's'} back to the grade ${converted === 1 ? 'it' : 'they'} had before the optimizer changed ${converted === 1 ? 'it' : 'them'} to S? A module whose grade you have changed since is left as it is.`)) return;
     try {
       await services.gpa.resetOptimization(plan);
     } catch (e) {
@@ -312,10 +366,11 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
           <div className="fgo-actions">
             <div className="row">
               <button className="btn btn-primary" onClick={() => setOptimizing(true)}>Find the best S/U choices</button>
-              <button className="btn btn-quiet" disabled={converted === 0} title={converted === 0 ? 'The optimizer has not changed any grade' : 'Put the grades the optimizer changed back'} onClick={() => void resetOptimizer()}>Reset optimizer</button>
+              <button className="btn btn-quiet" title="Put the grades the optimizer changed back" onClick={() => void resetOptimizer()}>Reset optimizer{converted > 0 ? ` (${converted})` : ''}</button>
             </div>
             <p className="hint">Picks which modules to turn into S to raise your CGPA most within the limits.{converted > 0 ? ` ${converted} module${converted === 1 ? ' is' : 's are'} currently S because of it.` : ''}</p>
             {resetError && <div className="alert alert-bad small" role="alert">{resetError}</div>}
+            {resetNote && <div className="alert alert-info small" role="status">{resetNote}</div>}
           </div>
         }
       />

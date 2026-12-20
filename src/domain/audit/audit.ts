@@ -127,7 +127,7 @@ export function buildDegreeAudit(input: AuditInput): DegreeAudit {
   const { plan, terms, catalogue, programme, settings } = input;
   const rp = ruleParams(programme, settings);
   const withEx = withExchangeModules(terms, plan, catalogue);
-  const assignment = assignBuckets({ terms: withEx.terms, catalogue, programme, bucketOverrides: plan.bucketOverrides, exchange: withEx.info });
+  const assignment = assignBuckets({ terms: withEx.terms, catalogue, programme, bucketOverrides: plan.bucketOverrides, exchange: withEx.info, settings });
 
   // ---- bucket totals ---------------------------------------------------------------------------------------
   const sums = new Map<string, { earned: number; planned: number }>();

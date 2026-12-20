@@ -35,7 +35,9 @@ export function CatalogueEditor() {
   const [editing, setEditing] = useState<{ index: number | null; m: ModuleDef } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const changed = JSON.stringify(draft) !== JSON.stringify(active.modules);
+  const [saving, setSaving] = useState(false);
+  const baselineJson = useMemo(() => JSON.stringify(active.modules), [active.modules]);
+  const changed = useMemo(() => JSON.stringify(draft) !== baselineJson, [draft, baselineJson]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,11 +57,14 @@ export function CatalogueEditor() {
   }
 
   async function save() {
+    setSaving(true);
+    setError(null);
     try {
       await editor.saveEdit(active.record.id, { modules: draft });
       reloadAfterSetup(null);
     } catch (e) {
       setError(message(e));
+      setSaving(false);
     }
   }
 
@@ -95,7 +100,7 @@ export function CatalogueEditor() {
         </table>
       </div>
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn btn-primary" disabled={!changed} onClick={() => void save()}>Save as a new version</button>
+        <button className="btn btn-primary" disabled={!changed || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save as a new version'}</button>
         {changed && <button className="btn" onClick={() => setDraft(active.modules.map((m) => ({ ...m })))}>Discard changes</button>}
         {changed && <span className="hint">Unsaved changes.</span>}
       </div>

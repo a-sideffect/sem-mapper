@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AuditReport, ChoiceStatus } from '../../app/services/AuditService';
 import type { BucketProgress, SpecAudit } from '../../domain/audit';
 import { patternLabel } from '../../domain/requirements';
+import { fmtAU } from '../format';
 import { useAppData } from '../AppData';
 import { programme, services } from '../services';
 import { SuggestPanel } from './SuggestPanel';
 import { useEditor } from './planner/useEditor';
 import { Icon } from '../components/Icon';
 
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const fmt = fmtAU;
 
 function BucketRow({ b, depth = 0 }: { b: BucketProgress; depth?: number }) {
-  const earnedPct = Math.min(100, (b.earned / b.required) * 100);
-  const plannedPct = Math.min(100, (b.planned / b.required) * 100);
+  const earnedPct = b.required > 0 ? Math.min(100, (b.earned / b.required) * 100) : b.earned > 0 ? 100 : 0;
+  const plannedPct = b.required > 0 ? Math.min(100, (b.planned / b.required) * 100) : b.planned > 0 ? 100 : 0;
   const met = b.shortfall === 0;
   const over = b.planned > b.required;
   return (
@@ -106,10 +107,18 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
   useEffect(() => {
     if (!plan) {
       setReport(null);
+      setError(null);
       return;
     }
     let alive = true;
-    services.audit.audit(plan.plan, settings.effective).then((r) => alive && setReport(r)).catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
+    services.audit
+      .audit(plan.plan, settings.effective)
+      .then((r) => {
+        if (!alive) return;
+        setReport(r);
+        setError(null);
+      })
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       alive = false;
     };
@@ -269,7 +278,7 @@ export function AuditPage({ goPlanner }: { goPlanner(): void }) {
 
       )}
 
-      <SuggestPanel />
+      <SuggestPanel editor={editor} />
 
       <details className="card disclosure">
         <summary>
