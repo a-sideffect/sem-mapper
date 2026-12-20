@@ -10,6 +10,7 @@ import { download, takeAfterSetup } from './setup';
 import { demoMode, resetDemo } from './bootstrap';
 import { leaveDemo } from './demo/demoMode';
 import { Tour, tourSteps, type TourStep } from './demo/Tour';
+import { Icon } from './components/Icon';
 import './styles.css';
 import './planner.css';
 import './programme.css';
@@ -120,24 +121,26 @@ function Shell() {
         <div className="header-inner">
           <div className="brand">
             <h1>Sem Mapper</h1>
-            <p className="subtitle">NTU {programme.name} semester planner</p>
+            <p className="subtitle">{programme.name}</p>
           </div>
+          <nav className="tabs" aria-label="Sections" data-tour="tabs">
+            {TABS.map(([id, label]) => (
+              <button key={id} className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
           <div className="header-actions">
-            <nav className="tabs" role="tablist" aria-label="Sections" data-tour="tabs">
-              {TABS.map(([id, label]) => (
-                <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                  {label}
-                </button>
-              ))}
-            </nav>
-            <button className="btn" onClick={() => setTouring(true)} data-tour="guide" title="A short guide to each tab">
-              ❔ Guide
+            <button className="btn btn-quiet" onClick={() => setTouring(true)} data-tour="guide" title="A short guide to each tab" aria-label="Guide">
+              <Icon name="help" />
+              <span className="btn-label">Guide</span>
             </button>
-            <button className="btn" data-tour="export" onClick={() => void onExport()} disabled={!plan} title={plan ? 'Download your plan as a JSON file' : 'Nothing to export yet'}>
-              ⬇ Export
+            <button className="btn btn-quiet" data-tour="export" onClick={() => void onExport()} disabled={!plan} title={plan ? 'Save a backup file of your plan' : 'Nothing to export yet'} aria-label="Export a backup">
+              <Icon name="download" />
+              <span className="btn-label">Export</span>
             </button>
-            <button className="btn btn-icon" onClick={() => void toggleTheme()} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-              {theme === 'dark' ? '☀️' : '🌙'}
+            <button className="icon-btn" onClick={() => void toggleTheme()} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
           </div>
         </div>
@@ -146,12 +149,17 @@ function Shell() {
         {demoMode && (
           <div className="demo-bar no-print" role="status" data-tour="demo-bar">
             <span>
-              <b>Demo.</b> A made-up programme with sample grades. Changes stay in the demo and never touch your own plan.
+              <b>You are in the demo.</b> The programme and grades are made up, and nothing here touches your own plan.
             </span>
             <span className="row">
-              <button className="btn" onClick={() => setTouring(true)}>Take the guide</button>
-              <button className="btn" onClick={() => void resetDemo()}>Reset the demo</button>
-              <button className="btn btn-primary" onClick={leaveDemo}>Set up my own plan</button>
+              <button className="btn btn-quiet btn-sm" onClick={() => void resetDemo()}>
+                <Icon name="reset" size={16} />
+                Start over
+              </button>
+              <button className="btn btn-sm" onClick={leaveDemo}>
+                Set up my own plan
+                <Icon name="arrowRight" size={16} />
+              </button>
             </span>
           </div>
         )}

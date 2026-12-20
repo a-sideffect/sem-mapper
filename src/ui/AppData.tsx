@@ -50,10 +50,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const theme = settings.effective.theme ?? systemTheme();
+  const chosen = settings.effective.theme;
+  const theme = chosen ?? systemTheme();
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    try {
+      // index.html reads this before the first paint; with no choice saved it follows the device there too
+      if (chosen) localStorage.setItem('sem-mapper-theme', chosen);
+      else localStorage.removeItem('sem-mapper-theme');
+    } catch {
+      /* the theme still applies; only the first paint may differ */
+    }
+  }, [theme, chosen]);
 
   const toggleTheme = useCallback(async () => {
     try {

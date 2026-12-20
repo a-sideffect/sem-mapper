@@ -140,7 +140,7 @@ export function GpaMapperImport({ text, onDone, onCancel }: { text: string; onDo
         <button className="btn btn-primary" disabled={duplicates.length > 0} onClick={() => void save()}>
           {saved ? 'Replace saved plan' : 'Save as my plan'}
         </button>
-        <button className="btn" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-quiet" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );

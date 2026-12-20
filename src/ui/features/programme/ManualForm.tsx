@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useState } from 'react';
 import type { ModuleType, ProgrammeRecord } from '../../../domain/model';
 import { manualProblems, type ManualBucket } from '../../../domain/programme';
@@ -38,23 +39,23 @@ export function ManualForm({ onSaved }: { onSaved(record: ProgrammeRecord): void
     <section className="card">
       <h2>Build a programme by hand</h2>
       <p className="hint">Give it a name and a cohort, then list its buckets with the minimum AU each needs. You add the modules and the other requirements afterwards in Settings.</p>
-      <div className="form-row">
+      <div className="form-pair">
         <label>Programme name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Computer Science" aria-label="Programme name" /></label>
         <label>Cohort<input value={cohort} onChange={(e) => setCohort(e.target.value)} placeholder="e.g. AY2025" aria-label="Cohort" /></label>
       </div>
-      <div className="bucket-rows">
+      <div className="bucket-edits">
         {buckets.map((b, i) => (
-          <div className="bucket-row" key={i}>
+          <div className="bucket-edit" key={i}>
             <label className="dlg-field bucket-name">Bucket<input type="text" value={b.label} onChange={(e) => set(i, { label: e.target.value })} aria-label={`Bucket ${i + 1} name`} /></label>
             <label className="dlg-field">Counts as<select value={b.kind} onChange={(e) => set(i, { kind: e.target.value as ModuleType })} aria-label={`Bucket ${i + 1} kind`}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
             <label className="dlg-field">Group (optional)<input type="text" value={b.group ?? ''} onChange={(e) => set(i, { group: e.target.value })} aria-label={`Bucket ${i + 1} group`} placeholder="e.g. ICC" /></label>
             <label className="dlg-field">Minimum AU<input type="number" min={0} value={Number.isFinite(b.requiredAU) ? b.requiredAU : ''} onChange={(e) => set(i, { requiredAU: e.target.value === '' ? NaN : Number(e.target.value) })} aria-label={`Bucket ${i + 1} minimum AU`} /></label>
-            <button className="btn btn-sm bucket-remove" aria-label={`Remove bucket ${i + 1}`} onClick={() => setBuckets((bs) => bs.filter((_, j) => j !== i))}>Remove</button>
+            <button className="btn btn-quiet btn-sm btn-danger bucket-remove" aria-label={`Remove bucket ${i + 1}`} onClick={() => setBuckets((bs) => bs.filter((_, j) => j !== i))}>Remove</button>
           </div>
         ))}
       </div>
       <div className="row" style={{ marginTop: 10 }}>
-        <button className="btn btn-sm" onClick={() => setBuckets((bs) => [...bs, { label: '', requiredAU: 0, kind: 'Core' }])}>＋ Add a bucket</button>
+        <button className="btn btn-sm" onClick={() => setBuckets((bs) => [...bs, { label: '', requiredAU: 0, kind: 'Core' }])}><Icon name="plus" size={16} />Add a bucket</button>
         <span className="hint">Total: {total} AU</span>
       </div>
       {error && <div className="alert alert-bad" role="alert" style={{ marginTop: 10 }}>{error}</div>}

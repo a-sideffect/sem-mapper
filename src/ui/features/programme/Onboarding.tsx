@@ -7,8 +7,10 @@ import { enterDemo } from '../../demo/demoMode';
 import { ImportFlow } from './ImportFlow';
 import { ManualForm } from './ManualForm';
 import { SetupFileImport } from './SetupFileImport';
+import { Landing } from './Landing';
+import { Icon } from '../../components/Icon';
 
-type Step = 'start' | 'upload' | 'manual' | 'setup' | 'done';
+type Step = 'landing' | 'start' | 'upload' | 'manual' | 'setup' | 'done';
 
 /**
  * First run (and any time no programme is available): choose to upload curriculum files or build by hand, review what was
@@ -16,7 +18,8 @@ type Step = 'start' | 'upload' | 'manual' | 'setup' | 'done';
  * first. Planning is not possible until a programme exists.
  */
 export function Onboarding({ why }: { why: NoProgramme }) {
-  const [step, setStep] = useState<Step>('start');
+  // A plan whose programme is missing goes straight to the setup choices; a new visitor sees the landing page first.
+  const [step, setStep] = useState<Step>(why.reason === 'plan-programme-missing' ? 'start' : 'landing');
   const [saved, setSaved] = useState<ProgrammeRecord | null>(null);
   const hasSchedule = !!saved && (activeVersion(saved)?.programme.template.length ?? 0) > 0;
   const done = (r: ProgrammeRecord) => {
@@ -24,11 +27,25 @@ export function Onboarding({ why }: { why: NoProgramme }) {
     setStep('done');
   };
 
+  if (step === 'landing') {
+    return (
+      <main>
+        <Landing onStart={() => setStep('start')} />
+      </main>
+    );
+  }
+
   return (
     <main className="container onboarding">
+      {step !== 'done' && (
+        <button className="btn btn-quiet btn-sm back-btn" onClick={() => setStep(step === 'start' ? 'landing' : 'start')}>
+          <Icon name="arrowLeft" size={16} />
+          Back
+        </button>
+      )}
       <header className="onb-head">
-        <h1>Sem Mapper</h1>
-        <p className="hint">A planner for your degree. Set up your programme first: it is the list of modules and requirements your plan is checked against.</p>
+        <h1>Set up your programme</h1>
+        <p className="hint">Your programme is the list of modules and requirements your plan is checked against. Choose how to add it; you can change anything later.</p>
       </header>
       {why.reason === 'plan-programme-missing' && (
         <div className="alert alert-warn" role="status">
@@ -37,28 +54,29 @@ export function Onboarding({ why }: { why: NoProgramme }) {
       )}
 
       {step === 'start' && (
-        <section className="card">
-          <h2>How do you want to set up your programme?</h2>
+        <section>
           <div className="onb-choices">
             <button className="onb-choice" onClick={() => setStep('upload')}>
-              <b>Upload curriculum files</b>
+              <b>Upload curriculum files <span className="pill">Recommended</span></b>
               <span>Excel or PDF files from your school. The app reads the schedule, the buckets, the totals and the module lists, and shows you everything before saving.</span>
+              <span className="onb-arrow"><Icon name="arrowRight" /></span>
             </button>
             <button className="onb-choice" onClick={() => setStep('setup')}>
               <b>Use a shared setup file</b>
               <span>A file exported from Sem Mapper by someone with the same programme. It holds the programme only, never anyone's plan or grades.</span>
+              <span className="onb-arrow"><Icon name="arrowRight" /></span>
             </button>
             <button className="onb-choice" onClick={() => setStep('manual')}>
               <b>Build it by hand</b>
               <span>Name the programme, list its buckets, then add modules and requirements yourself.</span>
+              <span className="onb-arrow"><Icon name="arrowRight" /></span>
             </button>
           </div>
           <p className="hint onb-demo">
-            Not ready yet? <button className="link-btn" onClick={enterDemo}>Try the demo</button>: a made-up programme with a sample plan and a short guide. It is kept apart from your own data.
+            Not ready yet? <button className="link-btn" onClick={enterDemo}>Try the demo</button> with a made-up programme and a short guide. It is kept apart from your own data.
           </p>
         </section>
       )}
-      {step !== 'start' && step !== 'done' && <button className="link-btn" onClick={() => setStep('start')}>← Back</button>}
       {step === 'upload' && <ImportFlow onSaved={done} />}
       {step === 'manual' && <ManualForm onSaved={done} />}
       {step === 'setup' && <SetupFileImport onSaved={done} />}
@@ -68,7 +86,7 @@ export function Onboarding({ why }: { why: NoProgramme }) {
           <p><b>{saved.name} {saved.cohort}</b> is saved. Where next?</p>
           <div className="row">
             <button className="btn btn-primary" onClick={() => reloadAfterSetup('fill')}>{hasSchedule ? 'Open the planner with the recommended schedule' : 'Open the planner'}</button>
-            <button className="btn" onClick={() => reloadAfterSetup('data')}>Import a transcript or old data first</button>
+            <button className="btn btn-quiet" onClick={() => reloadAfterSetup('data')}>Import a transcript first</button>
           </div>
           <p className="hint" style={{ marginTop: 8 }}>
             {hasSchedule ? 'The recommended schedule is added as planned modules; you can change anything. ' : 'This programme has no recommended schedule, so the planner starts empty. '}

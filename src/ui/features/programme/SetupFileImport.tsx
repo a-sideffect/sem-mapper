@@ -40,7 +40,7 @@ export function SetupFileImport({ onSaved }: { onSaved(record: ProgrammeRecord):
     <section className="card">
       <h2>Use a setup file</h2>
       <p className="hint">A programme exported from Sem Mapper. Nothing is saved until you confirm.</p>
-      <label className="btn btn-primary file-label">
+      <label className="btn file-label">
         Choose a setup file
         <input type="file" accept=".json,application/json" onChange={(e) => void onFile(e.target.files?.[0])} aria-label="Setup file" />
       </label>

@@ -52,7 +52,7 @@ export function FileImport({ onDone }: { onDone(message: string): void }) {
         A Sem Mapper backup (the Export button) or a file exported by the old gpa mapper app. You see what will be saved before anything is written.
       </p>
       <div className="row" style={{ marginTop: 10 }}>
-        <label className="btn btn-primary file-label">
+        <label className="btn file-label">
           Choose JSON file
           <input type="file" accept="application/json,.json" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
@@ -83,7 +83,7 @@ export function FileImport({ onDone }: { onDone(message: string): void }) {
             <button className="btn btn-primary" onClick={() => void restore(loaded.bundle)}>
               {saved ? 'Replace saved plan' : 'Restore this plan'}
             </button>
-            <button className="btn" onClick={() => setLoaded(null)}>Cancel</button>
+            <button className="btn btn-quiet" onClick={() => setLoaded(null)}>Cancel</button>
           </div>
         </div>
       )}
