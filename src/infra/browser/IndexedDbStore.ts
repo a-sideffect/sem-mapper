@@ -57,9 +57,14 @@ export class IndexedDbStore implements KeyValueStore {
     await promisify((await this.tx('readwrite')).delete(key));
   }
 
+  /** Removes every value (used to reset the demo). */
+  async clear(): Promise<void> {
+    await promisify((await this.tx('readwrite')).clear());
+  }
+
   async keys(prefix: string): Promise<string[]> {
-    // '￿' sorts after every character used in keys, so the range is "everything starting with prefix"
-    const range = IDBKeyRange.bound(prefix, `${prefix}￿`);
+    // '\uffff' sorts after every character used in keys, so the range is "everything starting with prefix"
+    const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
     const keys = await promisify((await this.tx('readonly')).getAllKeys(range));
     return keys.map(String);
   }

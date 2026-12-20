@@ -1,8 +1,8 @@
 import { StaticCatalogueSource } from '../../src/app/ports/CatalogueSource';
 import type { CatalogueFile, Programme, ProgrammeRecord } from '../../src/domain/model';
 import { programmeFromV1, type ProgrammeV1 } from '../../src/domain/programme';
-import catalogueJson from './synthetic/catalogue.json';
-import programmeJson from './synthetic/programme.json';
+import catalogueJson from '../../src/ui/demo/data/catalogue.json';
+import programmeJson from '../../src/ui/demo/data/programme.json';
 
 /**
  * A SYNTHETIC programme for the tests: the same structure a real programme has (buckets with minimums, a recommended

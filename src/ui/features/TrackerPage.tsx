@@ -16,7 +16,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function StatCards({ summary }: { summary: GpaSummary }) {
   return (
-    <div className="stats-grid">
+    <div className="stats-grid" data-tour="gpa">
       <div className="card stat">
         <div className="stat-label">Current CGPA</div>
         <div className="stat-value">{fmt(summary.cgpa)}</div>

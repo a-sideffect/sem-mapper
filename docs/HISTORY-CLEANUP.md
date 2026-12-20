@@ -8,7 +8,7 @@ The current files no longer contain the real Computer Engineering curriculum:
 
 - `programmes/ce-ay2025/` is deleted from the repository and listed in `.gitignore`. Your copy is in `fixtures-local/ce-ay2025/` (git-ignored), which the local tests read.
 - `src/infra/builtin/ce2025.ts`, which loaded it, is deleted.
-- The committed tests use a synthetic programme with invented codes and titles (`tests/helpers/synthetic/`).
+- The committed tests use a synthetic programme with invented codes and titles (now `src/ui/demo/data/`, which the demo also uses).
 - `tests-local/` and `fixtures-local/` have never been committed.
 
 The older commits still contain it. That is what this file removes. The repository is `origin` on GitHub (`a-sideffect/sem-mapper`). It is private (no forks, pull requests or issues when this was checked), and `master` there stops at the "Reorganise" commit, which already contains the data, so the old data is on GitHub until the remote history is replaced. The Phase 1 to 10 commits were never pushed.

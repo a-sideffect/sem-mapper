@@ -191,3 +191,15 @@ details.term summary { cursor: pointer; display: flex; justify-content: space-be
 .bucket { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .bucket b { display: block; font-size: 20px; }
 .bucket span { font-size: 12px; color: var(--muted); }
+
+/* Demo banner and the guide */
+.demo-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent); font-size: 13px; }
+.onb-demo { margin-top: 12px; }
+.tour-target { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); scroll-margin: 96px; transition: outline-color 0.2s; }
+.tour-card { position: fixed; right: 20px; bottom: 20px; z-index: 50; width: min(380px, calc(100vw - 40px)); background: var(--card); color: var(--text); border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); padding: 16px; }
+.tour-card:focus { outline: none; }
+.tour-card h2 { font-size: 16px; margin: 2px 0 6px; }
+.tour-card p { font-size: 14px; line-height: 1.45; }
+.tour-count { font-size: 12px !important; color: var(--muted, inherit); opacity: 0.8; }
+.tour-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; }
+@media (max-width: 600px) { .tour-card { right: 10px; left: 10px; bottom: 10px; width: auto; } }

@@ -3,6 +3,7 @@ import type { NoProgramme } from '../../../app/services/ProgrammeService';
 import type { ProgrammeRecord } from '../../../domain/model';
 import { activeVersion } from '../../../domain/programme';
 import { reloadAfterSetup } from '../../setup';
+import { enterDemo } from '../../demo/demoMode';
 import { ImportFlow } from './ImportFlow';
 import { ManualForm } from './ManualForm';
 import { SetupFileImport } from './SetupFileImport';
@@ -52,6 +53,9 @@ export function Onboarding({ why }: { why: NoProgramme }) {
               <span>Name the programme, list its buckets, then add modules and requirements yourself.</span>
             </button>
           </div>
+          <p className="hint onb-demo">
+            Not ready yet? <button className="link-btn" onClick={enterDemo}>Try the demo</button>: a made-up programme with a sample plan and a short guide. It is kept apart from your own data.
+          </p>
         </section>
       )}
       {step !== 'start' && step !== 'done' && <button className="link-btn" onClick={() => setStep('start')}>← Back</button>}
