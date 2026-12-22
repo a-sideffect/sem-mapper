@@ -55,5 +55,15 @@ export const locate = (file: string, row: RowView, cell: RowCell): Locator => ({
   source: cell.source,
 });
 
+/**
+ * The row is the wrapped text of the last cell of the row above it. Only a PDF has these: one cell there may be several lines of
+ * text, while a sheet keeps a cell whole. The table builder puts such a line in the same run as the table; any other lone line is
+ * a run of its own.
+ */
+export function isWrappedLine(row: RowView): boolean {
+  const runs = row.grid.pdf?.rowRun;
+  return row.cells.length === 1 && runs !== undefined && row.row > 0 && runs[row.row] === runs[row.row - 1];
+}
+
 /** A cell's text that looks like an amount: 3, 0.5, "-", "35 / 36". */
 export const NUMERIC_LIKE = /^(-|\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?)$/;

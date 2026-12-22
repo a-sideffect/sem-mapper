@@ -42,13 +42,17 @@
   "headerMinFields": 3,
   "meta": {
     "lastUpdated": [
-      "^last updated:?$"
+      "^last updated\\s*:?$"
     ],
     "cohort": [
-      "^AY\\s?(\\d{4})\\s*-\\s*(\\d{4})"
+      "^AY\\s?(\\d{4})\\s*-\\s*(\\d{4}|\\d{2})(?!\\d)"
     ],
     "programmeTitle": [
-      "^curriculum for (.+)$"
+      "^(?:AY\\s?\\d{4}\\s*-\\s*\\d{2,4}\\s+)?curriculum for (.+)$"
+    ],
+    "programmeTitleMore": [
+      "^with (a )?(second major|minor|specialisation)\\b",
+      "^\\(.*admission\\)$"
     ],
     "sheetName": "^U(\\d{2})_(.+)$",
     "restricted": [
@@ -72,7 +76,8 @@
       "^year\\s*(\\d)\\s*total au$"
     ],
     "grandTotal": [
-      "^grand total"
+      "^grand total",
+      "^total au for graduation"
     ],
     "notesTitle": [
       "^important note"
@@ -102,11 +107,11 @@
       "id": "core"
     },
     {
-      "match": "^mpe$",
+      "match": "^mpe$|major pe$|^major prescribed",
       "id": "mpe"
     },
     {
-      "match": "^icc$",
+      "match": "^icc$|^interdisciplinary collaborative core$",
       "id": "icc",
       "label": "ICC"
     },
@@ -126,23 +131,23 @@
       "parent": "icc"
     },
     {
-      "match": "^bde$",
+      "match": "^bde$|^broadening",
       "id": "bde"
     }
   ],
   "types": [
     {
-      "match": "^core$",
+      "match": "^(core|c)$",
       "type": "Core",
       "bucket": "core"
     },
     {
-      "match": "^c-core$",
+      "match": "^(c-core|cc)$",
       "type": "ICC",
       "bucket": "icc.common"
     },
     {
-      "match": "^(p-series|professional series)$",
+      "match": "^(p-series|professional series|ps)$",
       "type": "ICC",
       "bucket": "icc.professional"
     },
@@ -153,7 +158,7 @@
       "slotKind": "csl"
     },
     {
-      "match": "^bde$",
+      "match": "^bde(-[a-z]+)?$",
       "type": "BDE",
       "bucket": "bde",
       "slotKind": "bde"

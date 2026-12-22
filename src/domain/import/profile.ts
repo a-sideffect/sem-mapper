@@ -41,6 +41,8 @@ export interface LayoutProfileData {
     /** Group 1 and 2 are the two years of "AY2025-2026". */
     cohort: string[];
     programmeTitle: string[];
+    /** Lines right under the title that belong to it ("WITH SECOND MAJOR IN ..."). */
+    programmeTitleMore?: string[];
     /** Applied to the sheet name: group 1 the two-digit start year, group 2 the programme code ("U25_CE"). */
     sheetName: string;
     restricted: string[];
@@ -96,6 +98,7 @@ export interface CompiledProfile {
   lastUpdated: RegExp[];
   cohort: RegExp[];
   programmeTitle: RegExp[];
+  programmeTitleMore: RegExp[];
   sheetName: RegExp;
   restricted: RegExp[];
   blocks: Record<keyof LayoutProfileData['blocks'], RegExp[]>;
@@ -161,6 +164,7 @@ export function compileProfile(data: LayoutProfileData): CompiledProfile {
     lastUpdated: list(data.meta?.lastUpdated, 'meta.lastUpdated'),
     cohort: list(data.meta?.cohort, 'meta.cohort'),
     programmeTitle: list(data.meta?.programmeTitle, 'meta.programmeTitle'),
+    programmeTitleMore: list(data.meta?.programmeTitleMore ?? [], 'meta.programmeTitleMore'),
     sheetName: re(data.meta?.sheetName ?? '', 'meta.sheetName'),
     restricted: list(data.meta?.restricted, 'meta.restricted'),
     blocks,

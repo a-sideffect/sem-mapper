@@ -117,9 +117,16 @@ export function ImportFlow({ planCodes, onSaved }: Props) {
   const a = analysis;
   const suggestions = a?.assembled.suggestions ?? [];
   const acceptedNow = useMemo(() => accepted ?? new Set(suggestions.map((s) => s.id)), [accepted, suggestions]);
-  const failedChecks = (drafts ?? []).flatMap((d) => d.checks.filter((c) => !c.ok));
-  const checkCount = (drafts ?? []).reduce((n, d) => n + d.checks.length, 0);
-  const flags = (drafts ?? []).flatMap((d) => d.flags).filter((f) => f.severity !== 'info');
+  const failedChecks = (drafts ?? []).flatMap((d) => d.checks.filter((c) => !c.ok && c.kind !== 'coverage'));
+  const checkCount = (drafts ?? []).reduce((n, d) => n + d.checks.filter((c) => c.kind !== 'coverage').length, 0);
+  // parts that were not read: said first, because a total that could not be checked is not a total that adds up
+  const gaps = (drafts ?? []).flatMap((d) => d.checks.filter((c) => !c.ok && c.kind === 'coverage'));
+  const listed = new Set([...failedChecks, ...gaps].map((c) => c.message));
+  // asked for only when the files themselves do not say; the answers stay editable once given
+  const scheduled = (drafts ?? []).some((d) => d.semesters.length > 0);
+  const askCohort = scheduled && !(drafts ?? []).some((d) => d.meta.cohort);
+  const askName = scheduled && !(drafts ?? []).some((d) => d.meta.code) && !(drafts ?? []).find((d) => d.semesters.length > 0)?.meta.name;
+  const flags = (drafts ?? []).flatMap((d) => d.flags).filter((f) => f.severity !== 'info' && !listed.has(f.message));
 
   return (
     <div className="import-flow">
@@ -169,8 +176,26 @@ export function ImportFlow({ planCodes, onSaved }: Props) {
             </div>
             {a.restricted && <div className="alert alert-warn small" style={{ marginTop: 10 }}>A file is marked "Classification: Restricted". Be careful about sharing a programme made from it.</div>}
             {a.assembled.problems.length > 0 && <div className="alert alert-bad" role="alert" style={{ marginTop: 10 }}>{a.assembled.problems.map((p, i) => <div key={i}>{p}</div>)}</div>}
-            <p style={{ marginTop: 10 }} className={failedChecks.length === 0 ? 'text-ok' : 'text-bad'}>
-              {failedChecks.length === 0 ? `✓ All ${checkCount} checks pass: the totals in the files add up.` : `✗ ${failedChecks.length} of ${checkCount} checks fail. The file's own totals do not add up in these places:`}
+            {askName && (
+              <div className="setting">
+                <label htmlFor="import-name">Programme name</label>
+                <input id="import-name" type="text" value={decisions.name ?? ''} placeholder="Civil Engineering" onChange={(e) => { const name = e.target.value; setDecisions((d) => ({ ...d, name })); }} />
+              </div>
+            )}
+            {askCohort && (
+              <div className="setting">
+                <label htmlFor="import-cohort">Cohort (the year you were admitted)</label>
+                <input id="import-cohort" type="text" value={decisions.cohort ?? ''} placeholder="AY2026" onChange={(e) => { const cohort = e.target.value; setDecisions((d) => ({ ...d, cohort })); }} />
+              </div>
+            )}
+            {gaps.length > 0 && (
+              <div className="alert alert-warn" role="status" style={{ marginTop: 10 }}>
+                <b>Some of this file was not read.</b> Anything that depends on these parts has not been checked:
+                <ul className="plain">{gaps.map((c, i) => <li key={i}>{c.message}{c.at && <span className="hint"> ({c.at.where})</span>}</li>)}</ul>
+              </div>
+            )}
+            <p style={{ marginTop: 10 }} className={failedChecks.length > 0 ? 'text-bad' : gaps.length > 0 || checkCount === 0 ? 'hint' : 'text-ok'}>
+              {checkCount === 0 ? 'There are no totals in the files to check.' : failedChecks.length === 0 ? (gaps.length > 0 ? `The ${checkCount} totals that could be checked add up.` : `✓ Every expected part was read, and all ${checkCount} checks of its totals pass.`) : `✗ ${failedChecks.length} of ${checkCount} checks fail. Either the file's own totals are wrong or a table was misread. Compare these places with the file:`}
             </p>
             {failedChecks.length > 0 && <ul className="plain">{failedChecks.map((c, i) => <li key={i}>{c.message} <span className="hint">({c.at?.where})</span></li>)}</ul>}
             {flags.length > 0 && (

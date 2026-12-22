@@ -193,7 +193,8 @@ export interface ProgrammeMeta {
   restricted: boolean;
 }
 
-export type CheckKind = 'semester-total' | 'year-total' | 'grand-total' | 'summary-sums' | 'summary-vs-schedule' | 'mpe-structure';
+/** 'coverage' asks whether a part was read at all; the others compare figures that were. */
+export type CheckKind = 'coverage' | 'semester-total' | 'year-total' | 'grand-total' | 'summary-sums' | 'summary-vs-schedule' | 'mpe-structure';
 
 export interface CheckResult {
   kind: CheckKind;

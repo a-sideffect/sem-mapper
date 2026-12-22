@@ -36,12 +36,12 @@ export function relateToStored(incoming: Pick<Programme, 'id' | 'cohort' | 'name
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** "05 Oct 2026" to a sortable number (20261005), or null when the text is not a date. */
+/** "05 Oct 2026" or "05-Oct-26" to a sortable number (20261005), or null when the text is not a date. */
 export function dateRank(text: string | null | undefined): number | null {
-  const m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/.exec((text ?? '').trim());
+  const m = /^(\d{1,2})[\s-]+([A-Za-z]{3})[a-z]*[\s-]+(\d{4}|\d{2})$/.exec((text ?? '').trim());
   if (!m) return null;
   const mon = MONTHS.indexOf((m[2] as string).toLowerCase());
-  return mon < 0 ? null : Number(m[3]) * 10000 + (mon + 1) * 100 + Number(m[1]);
+  return mon < 0 ? null : (Number(m[3]) + ((m[3] as string).length === 2 ? 2000 : 0)) * 10000 + (mon + 1) * 100 + Number(m[1]);
 }
 
 /** Which of two versions is newer, judged by the "Last updated" printed in each. "ask" when either has none or they are equal. */

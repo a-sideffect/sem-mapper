@@ -152,7 +152,10 @@ export function mapSummary(header: readonly RowView[], pre: readonly RowView[], 
     const firstRule = leaf.texts.length > 1 ? rule(leaf.texts[0] as string) : undefined;
     const hasGroup = firstRule !== undefined && firstRule.rule.id !== chosen.rule.id;
     const parentId = chosen.rule.parent ?? (hasGroup ? (firstRule as NonNullable<typeof firstRule>).rule.id : null);
-    const label = normaliseText(hasGroup ? leaf.texts.slice(1).join(' ') : joined);
+    // a group heading that is no bucket itself ("Major Requirements" over "Core") is not part of the name
+    let own = hasGroup ? leaf.texts.slice(1) : leaf.texts;
+    while (own.length > 1 && rule(own.slice(1).join(' '))?.rule.id === chosen.rule.id) own = own.slice(1);
+    const label = normaliseText(own.join(' '));
     if (parentId && parentId !== chosen.rule.id && !buckets.some((b) => b.id === parentId)) {
       buckets.push({ id: parentId, label: groupLabel(parentId), parentId: null, columnLabel: groupLabel(parentId), required: null });
     }
