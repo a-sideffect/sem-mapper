@@ -48,7 +48,7 @@ describe('numbers, markers and text', () => {
     expect(titleCaseKeepingAbbreviations('OTHER MPEs')).toBe('Other MPEs');
   });
 
-  const ctx = (): NormaliseContext => ({ file: 'f', profile: ntuCcdsProfile, flags: [], counters: { bde: 0, mpe: 0, csl: 0 } });
+  const ctx = (): NormaliseContext => ({ file: 'f', profile: ntuCcdsProfile, flags: [], counters: { bde: 0, mpe: 0, csl: 0 }, unknownTypes: new Map() });
   it('reads offering markers: a tick is one semester, "Not offered" is both, TBC is kept', () => {
     expect(offeringOf(ctx(), '√', '', undefined)).toMatchObject({ s1: 'yes', s2: 'no', notOffered: false });
     expect(offeringOf(ctx(), '', '√', undefined)).toMatchObject({ s1: 'no', s2: 'yes' });
@@ -130,7 +130,7 @@ describe('a made-up curriculum sheet', () => {
   it('passes every check on a consistent sheet, and flags only the "-" cells for review', async () => {
     const d = await draftOf();
     expect(failed(d)).toEqual([]);
-    expect(new Set(d.checks.map((c) => c.kind))).toEqual(new Set(['semester-total', 'year-total', 'grand-total', 'summary-sums', 'summary-vs-schedule', 'mpe-structure']));
+    expect(new Set(d.checks.map((c) => c.kind))).toEqual(new Set(['coverage', 'semester-total', 'year-total', 'grand-total', 'summary-sums', 'summary-vs-schedule', 'mpe-structure']));
     expect(flagCodes(d).sort()).toEqual(['au-dash', 'au-dash']);
   });
 

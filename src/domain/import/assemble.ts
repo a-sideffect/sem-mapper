@@ -25,6 +25,15 @@ export interface ReviewDecisions {
   types?: Record<string, { type: ModuleType; bucketId: string | null }>;
   /** Which part of CSL carries its AU. Defaults to the profile (your rule). */
   cslCountedInPart?: number;
+  /** Typed by the student when the document does not say (or the importer cannot read) its cohort or its programme. */
+  cohort?: string;
+  name?: string;
+}
+
+/** "AY2026", "2026" or "AY2026-27" as typed, to the form documents give ("AY2026"); null when it is not a year. */
+export function readCohort(text: string | undefined): string | null {
+  const m = /^(?:AY)?\s*(20\d{2})(?:\s*[-/]\s*(?:20)?\d{2})?$/i.exec((text ?? '').trim());
+  return m ? `AY${m[1]}` : null;
 }
 
 export interface ReviewItem {
@@ -65,9 +74,11 @@ export interface Assembled {
 }
 
 const PROGRAMME_SCHEMA = 2;
+const shortHash = (s: string): string => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(36).padStart(7, '0').slice(-6);
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const num = (v: AuValue | null | undefined): number => (v?.kind === 'number' ? v.amount : v?.kind === 'alternatives' ? Math.min(...v.amounts) : 0);
-const stripPart = (t: string) => t.replace(/\s*\(\s*part\s*\d+\s*\)\s*$/i, '').replace(/\s*-\s*part\s*\d+\s*$/i, '').trim();
+/** A module's own title: no part number, and no footnote star. */
+const stripPart = (t: string) => t.replace(/\s*\*+\s*$/, '').replace(/\s*\(\s*part\s*\d+\s*\)\s*$/i, '').replace(/\s*-\s*part\s*\d+\s*$/i, '').trim();
 
 function bucketTree(d: ImportDraft): BucketDef[] {
   const bs = d.summary?.buckets ?? [];
@@ -103,14 +114,18 @@ export function assembleProgramme(input: AssembleInput): Assembled {
     items.push({ id: 'schedule:many', kind: 'schedule', message: `${schedules.length} files have a schedule. The first (${schedule.file}) is used; import the others as separate programmes or as a new version.`, options: [], chosen: 'first' });
   }
   const code = schedule.meta.code ?? drafts.find((d) => d.meta.code)?.meta.code ?? null;
-  const cohort = schedule.meta.cohort ?? drafts.find((d) => d.meta.cohort)?.meta.cohort ?? null;
-  if (!cohort) problems.push('The cohort (for example AY2025) cannot be found in the file or its sheet name.');
-  if (!code && !schedule.meta.name) problems.push('The programme cannot be named: the file has no "CURRICULUM FOR ..." title and its sheet name has no programme code.');
-  if (!cohort || (!code && !schedule.meta.name)) return out(null);
-  const name = schedule.meta.name ?? (code as string);
+  const cohort = schedule.meta.cohort ?? drafts.find((d) => d.meta.cohort)?.meta.cohort ?? readCohort(decisions.cohort);
+  if (!cohort) problems.push('The cohort (for example AY2025) cannot be found in the file or its sheet name. Type it in to continue.');
+  const title = schedule.meta.name ?? (decisions.name?.trim() || null);
+  if (!code && !title) problems.push('The programme cannot be named: the file has no "CURRICULUM FOR ..." title and its sheet name has no programme code. Type its name to continue.');
+  if (!cohort || (!code && !title)) return out(null);
+  const name = title ?? (code as string);
   const cohortSlug = slugify(cohort);
   const maxPrefix = Math.max(1, 64 - (cohortSlug ? cohortSlug.length + 1 : 0));
-  const prefix = slugify(code ?? name).slice(0, maxPrefix).replace(/-+$/, '') || 'programme';
+  const slug = slugify(code ?? name);
+  // a long title is cut to fit, with a mark of the whole title: variants of one degree often differ only in their last words
+  const mark = slug.length > maxPrefix ? `-${shortHash(slug)}` : '';
+  const prefix = `${slug.slice(0, maxPrefix - mark.length).replace(/-+$/, '')}${mark}` || 'programme';
   const id = cohortSlug ? `${prefix}-${cohortSlug}` : prefix.slice(0, 64);
 
   // ---- buckets and types -------------------------------------------------------------------------------------------------
@@ -127,7 +142,9 @@ export function assembleProgramme(input: AssembleInput): Assembled {
   const slots: SlotDef[] = [];
   const modules = new Map<string, ModuleDef & { partSet: Set<number> }>();
   const rowsByRole: { code: string; row: ScheduleRow; slot: RegularSlot }[] = [];
-  const cslDefault = decisions.cslCountedInPart ?? profile.data.requirementDefaults.cslCountedInPart;
+  // a document with one CSL row has only a part 1, whatever the profile's usual part is
+  const cslParts = Math.max(1, ...schedule.semesters.flatMap((s) => s.rows.map((r) => (r.slot?.kind === 'csl' ? (r.slot.part ?? 1) : 1))));
+  const cslDefault = Math.min(cslParts, decisions.cslCountedInPart ?? profile.data.requirementDefaults.cslCountedInPart);
   for (const s of schedule.semesters) {
     const slot = `Y${s.year}S${s.semester}`;
     if (!isRegularSlot(slot)) {
@@ -178,7 +195,9 @@ export function assembleProgramme(input: AssembleInput): Assembled {
       if (r.slot) {
         const sl = r.slot;
         const slotBucket = bucketId ?? '';
-        slots.push({ id: sl.id, kind: sl.kind, bucketId: slotBucket, au, termSlot: slot, ...(sl.part !== undefined ? { part: sl.part } : {}), ...(levelsOf(sl.codePatterns) ? { allowedLevels: levelsOf(sl.codePatterns) as number[] } : {}), ...(sl.codePatterns.length > 0 ? { codePatterns: sl.codePatterns } : {}), ...(r.prereq.kind !== 'none' ? { prereq: r.prereqRaw } : {}), ...(r.remark ? { remark: r.remark } : {}) });
+        // a BDE place that names its course (a second major's module with no code yet) keeps that name
+        const slotRemark = r.remark ?? (sl.kind === 'bde' && r.title !== '' && !/elective/i.test(r.title) ? r.title : null);
+        slots.push({ id: sl.id, kind: sl.kind, bucketId: slotBucket, au, termSlot: slot, ...(sl.part !== undefined ? { part: sl.part } : {}), ...(levelsOf(sl.codePatterns) ? { allowedLevels: levelsOf(sl.codePatterns) as number[] } : {}), ...(sl.codePatterns.length > 0 ? { codePatterns: sl.codePatterns } : {}), ...(r.prereq.kind !== 'none' ? { prereq: r.prereqRaw } : {}), ...(slotRemark ? { remark: slotRemark } : {}) });
         tpl.push(sl.kind === 'mpe' ? { kind: 'mpe-slot', slotId: sl.id, au } : sl.kind === 'bde' ? { kind: 'bde-slot', au } : { kind: 'csl', part: sl.part ?? 1, au });
         continue;
       }
@@ -338,7 +357,7 @@ export function assembleProgramme(input: AssembleInput): Assembled {
   }
   const cslSlots = slots.filter((s) => s.kind === 'csl');
   if (cslSlots.length > 0) {
-    const parts = Math.max(...cslSlots.map((s) => s.part ?? 1));
+    const parts = cslParts;
     const total = cslSlots.reduce((a, s) => a + s.au, 0);
     const docPart = cslSlots.reduce((best, s) => (s.au > best.au ? s : best), cslSlots[0] as SlotDef).part ?? 1;
     const cslBucket = cslSlots[0]?.bucketId ?? '';

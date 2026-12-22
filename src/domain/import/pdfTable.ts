@@ -12,7 +12,11 @@ import type { Cell, CellGrid, ExtractWarning, PdfBox, StrippedLine } from './gri
  *      are the column gutters, so a centred header over left-aligned cells still lands in the right column. Runs that start with
  *      the same header line (every semester's table in one document) share their columns, so a table with short titles is
  *      not split differently from its neighbours.
+ *      A group header that sits over several columns ("Major Requirements") is left out of this step, or it would weld the columns
+ *      under it into one; it becomes a cell that spans them.
  *   5. Each fragment goes to the row of its line and the column whose extent contains it.
+ *   6. A line with one fragment that starts exactly under the last cell of the row above is that cell's wrapped text, so it stays
+ *      in the table.
  * Cells that are empty stay in the grid.
  */
 
@@ -38,7 +42,10 @@ export interface PdfTableOptions {
   marginRatio?: number;
   /** Items on one line closer than this (times the text height) are one fragment. */
   mergeGap?: number;
-  /** An empty vertical band at least this wide (times the text height) separates two columns. */
+  /**
+   * An empty vertical band at least this wide (times the text height) separates two columns. It can be narrower than mergeGap: a
+   * band that stays empty on every line of a table is a gutter, while a gap on one line may only be a wide space.
+   */
   gutter?: number;
   /** Two baselines closer than this (times the text height) are the same line. */
   lineTolerance?: number;
@@ -60,7 +67,7 @@ interface Line {
   fragments: Fragment[];
 }
 
-const DEFAULTS = { marginRatio: 0.1, mergeGap: 0.5, gutter: 0.5, lineTolerance: 0.4, runGap: 2.5 };
+const DEFAULTS = { marginRatio: 0.1, mergeGap: 0.5, gutter: 0.25, lineTolerance: 0.4, runGap: 2.5 };
 
 const median = (xs: number[], fallback: number): number => {
   if (xs.length === 0) return fallback;
@@ -112,6 +119,22 @@ function columnsOf(lines: readonly Line[], minGutter: number): { x0: number; x1:
   }
   return cols;
 }
+
+type Extent = { x0: number; x1: number };
+const overlapping = (f: Extent, cols: readonly Extent[]): number[] => cols.flatMap((c, i) => (Math.min(f.x1, c.x1) - Math.max(f.x0, c.x0) > 0.01 ? [i] : []));
+
+/**
+ * Group headers: fragments above the fullest line of a table that lie over two or more of that line's cells. Only lines ABOVE it
+ * are looked at, so a long title in the body is never taken for one.
+ */
+function groupHeaders(lines: readonly Line[]): Set<Fragment> {
+  const most = Math.max(0, ...lines.map((l) => l.fragments.length));
+  const full = lines.findIndex((l) => l.fragments.length === most);
+  const cells = lines[full]?.fragments ?? [];
+  return new Set(lines.slice(0, Math.max(0, full)).flatMap((l) => l.fragments.filter((f) => overlapping(f, cells).length >= 2)));
+}
+
+const isAmount = (text: string): boolean => /^[\d\s./-]+$/.test(text);
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -169,9 +192,14 @@ export function rebuildPdfGrids(pages: readonly PdfPageText[], options: PdfTable
     }
     kept.push(lines);
     const runs: { run: Run; lineIndexes: number[] }[] = [];
+    let anchor: Line | null = null; // the last line of the current table that has two or more fragments
     lines.forEach((l, i) => {
       const prev = lines[i - 1];
-      const joins = l.fragments.length >= 2 && prev !== undefined && prev.fragments.length >= 2 && prev.y - l.y <= o.runGap * medH;
+      const near = prev !== undefined && prev.y - l.y <= o.runGap * medH;
+      const only = l.fragments.length === 1 ? (l.fragments[0] as Fragment) : null;
+      const above = anchor?.fragments[anchor.fragments.length - 1];
+      const wraps = near && only !== null && above !== undefined && !isAmount(only.text) && !isAmount(above.text) && Math.abs(only.x0 - above.x0) <= 0.1 * medH;
+      const joins = wraps || (near && anchor !== null && l.fragments.length >= 2);
       if (!joins || runs.length === 0) {
         const first = l.fragments.length >= 2 ? l.fragments.map((f) => f.text.toLowerCase()).join('|') : null;
         runs.push({ run: { page: p.number, lines: [], signature: first, columns: [] }, lineIndexes: [] });
@@ -179,6 +207,7 @@ export function rebuildPdfGrids(pages: readonly PdfPageText[], options: PdfTable
       const cur = runs[runs.length - 1] as { run: Run; lineIndexes: number[] };
       cur.run.lines.push(l);
       cur.lineIndexes.push(i);
+      if (!wraps) anchor = l.fragments.length >= 2 ? l : null;
     });
     runsByPage.push(runs);
   });
@@ -187,9 +216,12 @@ export function rebuildPdfGrids(pages: readonly PdfPageText[], options: PdfTable
   const all = runsByPage.flat().map((r) => r.run);
   const bySignature = new Map<string, Run[]>();
   for (const r of all) if (r.signature !== null) bySignature.set(r.signature, [...(bySignature.get(r.signature) ?? []), r]);
+  const spanning = new Set<Fragment>();
+  for (const r of all) for (const f of groupHeaders(r.lines)) spanning.add(f);
+  const columnLines = (r: Run): Line[] => r.lines.map((l) => ({ ...l, fragments: l.fragments.filter((f) => !spanning.has(f)) }));
   for (const r of all) {
     const group = r.signature !== null ? (bySignature.get(r.signature) as Run[]) : [r];
-    r.columns = columnsOf(group.length >= 2 ? group.flatMap((g) => g.lines) : r.lines, minGutter);
+    r.columns = columnsOf(group.length >= 2 ? group.flatMap(columnLines) : columnLines(r), minGutter);
   }
 
   const grids: CellGrid[] = [];
@@ -210,6 +242,16 @@ export function rebuildPdfGrids(pages: readonly PdfPageText[], options: PdfTable
         out.push({ row, col, text: '', kind: 'empty', source: { type: 'pdf', file: o.file, page: p.number, bbox } });
       }
       for (const f of l.fragments) {
+        const over = spanning.has(f) ? overlapping(f, columns) : [];
+        if (over.length >= 2) {
+          const first = over[0] as number;
+          const colSpan = (over[over.length - 1] as number) - first + 1;
+          for (let k = first; k < first + colSpan; k++) {
+            const source = { type: 'pdf' as const, file: o.file, page: p.number, bbox: { x0: f.x0, y0: l.y, x1: f.x1, y1: l.y + f.h } };
+            out[k] = { row, col: k, text: f.text, kind: 'text', source, span: { originRow: row, originCol: first, rowSpan: 1, colSpan, isOrigin: k === first } };
+          }
+          continue;
+        }
         const col = columns.findIndex((c) => f.x0 >= c.x0 - 0.01 && f.x1 <= c.x1 + 0.01);
         const target = out[Math.max(0, col)] as Cell;
         const bbox = target.source.type === 'pdf' ? target.source.bbox : { x0: f.x0, x1: f.x1, y0: l.y, y1: l.y + l.h };

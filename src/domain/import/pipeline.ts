@@ -1,7 +1,8 @@
+import { coverageChecks } from './coverage';
 import { classify, type Block } from './classify';
 import type { CellGrid, ExtractResult, StrippedLine } from './grid';
 import type { ImportDraft, ListDraft, MpeStructureDraft, NotesDraft, ProgrammeMeta, ReviewFlag, SemesterDraft, SummaryDraft } from './draft';
-import { normaliseList, normaliseMpeStructure, normaliseNotes, normaliseSemester, normaliseSummary, parseAu, titleCaseKeepingAbbreviations, type NormaliseContext } from './normalise';
+import { normaliseList, normaliseMpeStructure, normaliseNotes, normaliseSemester, normaliseSummary, numberParts, parseAu, programmeName, type NormaliseContext } from './normalise';
 import { matchesAny, type CompiledProfile } from './profile';
 import { locate, rowViews, type RowCell } from './rows';
 import { normaliseText } from './text';
@@ -25,7 +26,7 @@ export function buildImportDraft(input: DraftInput, profile: CompiledProfile): I
   const rows = rowViews(input.grids);
   const classified = classify(rows, profile, input.file);
   const flags: ReviewFlag[] = [...classified.flags];
-  const ctx: NormaliseContext = { file: input.file, profile, flags, counters: { bde: 0, mpe: 0, csl: 0 } };
+  const ctx: NormaliseContext = { file: input.file, profile, flags, counters: { bde: 0, mpe: 0, csl: 0 }, unknownTypes: new Map() };
 
   let summary: SummaryDraft | null = null;
   let mpeStructure: MpeStructureDraft | null = null;
@@ -48,9 +49,11 @@ export function buildImportDraft(input: DraftInput, profile: CompiledProfile): I
     }
   }
 
+  numberParts(ctx, semesters);
+
   // ---- document facts -----------------------------------------------------------------------------------------------------
   const cohortCell = classified.cohort;
-  const cohortRaw = cohortCell ? normaliseText(cohortCell.found.cell.text).match(/^AY\s?\d{4}\s*-\s*\d{4}/i)?.[0]?.replace(/\s+/g, '') ?? null : null;
+  const cohortRaw = cohortCell ? normaliseText(cohortCell.found.cell.text).match(/^AY\s?\d{4}\s*-\s*(?:\d{4}|\d{2})(?!\d)/i)?.[0]?.replace(/\s+/g, '') ?? null : null;
   const sheetMatch = input.sheet !== null ? profile.sheetName.exec(input.sheet) : null;
   const hint = sheetMatch ? `AY20${sheetMatch[1]}` : null;
   const docCohort = cohortCell ? `AY${cohortCell.years[0]}` : null;
@@ -60,7 +63,7 @@ export function buildImportDraft(input: DraftInput, profile: CompiledProfile): I
   const lu = classified.lastUpdated;
   const meta: ProgrammeMeta = {
     code: sheetMatch ? ((sheetMatch[2] as string).match(/^[A-Za-z]+/)?.[0]?.toUpperCase() ?? null) : null,
-    name: classified.programmeTitle ? titleCaseKeepingAbbreviations(classified.programmeTitle.text) : null,
+    name: classified.programmeTitle ? programmeName(classified.programmeTitle.text) : null,
     cohort: docCohort ?? hint,
     cohortSource: docCohort ? 'document' : hint ? 'sheet-name' : null,
     cohortRaw,
@@ -76,8 +79,8 @@ export function buildImportDraft(input: DraftInput, profile: CompiledProfile): I
   const grandTotal = classified.grandTotal?.value ? { value: parseAu(classified.grandTotal.value.text), at: locate(input.file, classified.grandTotal.row, classified.grandTotal.value) } : null;
 
   const draft: ImportDraft = { file: input.file, sheet: input.sheet, profileId: profile.data.id, meta, summary, semesters, yearTotals, grandTotal, mpeStructure, lists, notes, flags: [], checks: [] };
-  draft.checks = validateDraft(draft);
-  for (const c of draft.checks) if (!c.ok) flags.push({ code: 'check-failed', severity: 'error', message: c.message, ...(c.at ? { at: c.at } : {}) });
+  draft.checks = [...coverageChecks(draft), ...validateDraft(draft)];
+  for (const c of draft.checks) if (!c.ok) flags.push({ code: c.kind === 'coverage' ? 'not-read' : 'check-failed', severity: 'error', message: c.message, ...(c.at ? { at: c.at } : {}) });
   draft.flags = flags.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   return draft;
 }

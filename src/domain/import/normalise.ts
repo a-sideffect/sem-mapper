@@ -20,7 +20,7 @@ import type {
 import type { Block } from './classify';
 import { mapFields, mapSummary, readRow, columnOf, type ReadRow } from './map';
 import { matchesAny, type CompiledProfile, type FieldId, type TypeRule } from './profile';
-import { NUMERIC_LIKE, locate, type RowCell, type RowView } from './rows';
+import { NUMERIC_LIKE, isWrappedLine, locate, type RowCell, type RowView } from './rows';
 import { foldText, normaliseText, slugify } from './text';
 
 /**
@@ -35,6 +35,7 @@ export interface NormaliseContext {
   profile: CompiledProfile;
   flags: ReviewFlag[];
   counters: { bde: number; mpe: number; csl: number };
+  unknownTypes: Map<string, { flag: ReviewFlag; rows: number }>;
 }
 
 const at = (ctx: NormaliseContext, row: RowView, cell: RowCell | undefined): Locator | undefined => (cell ? locate(ctx.file, row, cell) : undefined);
@@ -80,6 +81,31 @@ function readPrereq(ctx: NormaliseContext, rawText: string, where: Locator | und
 
 const placeholderPatterns = (code: string): string[] => code.split('/').map((s) => s.trim()).filter(Boolean);
 
+/** Puts the wrapped lines of a PDF cell back into the row they continue. */
+function joinWrapped(rows: readonly RowView[]): RowView[] {
+  const out: RowView[] = [];
+  for (const row of rows) {
+    const prev = out[out.length - 1];
+    const last = prev?.cells[prev.cells.length - 1];
+    const more = row.cells[0];
+    if (prev && last && more && isWrappedLine(row)) out[out.length - 1] = { ...prev, cells: [...prev.cells.slice(0, -1), { ...last, text: `${last.text} ${more.text}`, raw: `${last.raw} ${more.raw}` }] };
+    else out.push(row);
+  }
+  return out;
+}
+
+/** An unknown type is one problem however many rows have it: one flag per label, saying how many. */
+function flagUnknownType(ctx: NormaliseContext, typeRaw: string, where: Locator): void {
+  const seen = ctx.unknownTypes.get(typeRaw);
+  const say = (n: number) => `The type "${typeRaw}" is not in the profile's type table, so its bucket is unknown${n > 1 ? ` (${n} rows)` : ''}. Choose its bucket in review.`;
+  if (seen) seen.flag.message = say(++seen.rows);
+  else {
+    const f: ReviewFlag = { code: 'unknown-type', severity: 'error', message: say(1), at: where };
+    ctx.unknownTypes.set(typeRaw, { flag: f, rows: 1 });
+    ctx.flags.push(f);
+  }
+}
+
 function scheduleRow(ctx: NormaliseContext, row: RowView, columns: Parameters<typeof readRow>[1]): ScheduleRow | null {
   const r: ReadRow = readRow(row, columns);
   for (const c of r.unmapped) flag(ctx, 'unmapped-cell', 'warn', `"${c.text.slice(0, 40)}" is in a column the table header does not cover, so it was not read.`, at(ctx, row, c));
@@ -100,7 +126,7 @@ function scheduleRow(ctx: NormaliseContext, row: RowView, columns: Parameters<ty
   const p = readPrereq(ctx, r.text.prereq ?? '', fields.prereq ?? where);
   // a conditional module ("For student failed QET") has "-" for its type: no bucket, and nothing to flag about the type
   const conditionalDash = p.conditional && typeRaw === '-';
-  if (typeRaw !== '' && !typed && !conditionalDash) flag(ctx, 'unknown-type', 'error', `The type "${typeRaw}" is not in the profile's type table, so its bucket is unknown. Choose its bucket in review.`, fields.type ?? where);
+  if (typeRaw !== '' && !typed && !conditionalDash) flagUnknownType(ctx, typeRaw, fields.type ?? where);
   if (typeRaw === '') flag(ctx, 'missing-type', 'warn', 'This row has no type, so its bucket is unknown.', where);
 
   const au = parseAu(r.text.au ?? '');
@@ -173,7 +199,7 @@ export function normaliseSemester(ctx: NormaliseContext, b: Extract<Block, { kin
     if (!fm.columns.some((c) => c.field === f) && b.header.length > 0) flag(ctx, 'missing-column', 'error', `${where}: no "${f}" column was found in the header, so those values cannot be read.`, heading);
   }
   for (const d of fm.duplicates) flag(ctx, 'duplicate-header', 'warn', `${where}: more than one column is headed "${d}"; the first was used.`, heading);
-  const rows = b.rows.flatMap((r) => {
+  const rows = joinWrapped(b.rows).flatMap((r) => {
     const x = scheduleRow(ctx, r, fm.columns);
     return x ? [x] : [];
   });
@@ -194,6 +220,8 @@ export function normaliseSummary(ctx: NormaliseContext, b: Extract<Block, { kind
     }
     return { label, year: ym ? Number(ym[1]) : null, at: locate(ctx.file, row, row.cells[0] as RowCell), values };
   });
+  const merged = rows.find((r) => Object.values(r.values).some((v) => v.kind === 'text' && /^\d+(\.\d+)?( \d+(\.\d+)?)+$/.test(v.raw)));
+  if (merged) flag(ctx, 'columns-merged', 'error', 'Some columns of the AU summary table were read as one, so its figures cannot be used. This is a problem in how the file was read, not in the file.', merged.at);
   const totalRow = rows.find((r) => r.year === null) ?? null;
   for (const bk of sm.buckets) bk.required = totalRow?.values[bk.id] ?? null;
   for (const bk of sm.buckets) {
@@ -261,7 +289,7 @@ export function normaliseList(ctx: NormaliseContext, b: Extract<Block, { kind: '
   for (const f of ['code', 'au'] as FieldId[]) {
     if (!fm.columns.some((c) => c.field === f)) flag(ctx, 'missing-column', 'error', `The list "${b.name}": no "${f}" column was found in the header.`, heading);
   }
-  const entries: ListEntry[] = b.rows.flatMap((row) => {
+  const entries: ListEntry[] = joinWrapped(b.rows).flatMap((row) => {
     const r = readRow(row, fm.columns);
     const code = normaliseText(r.text.code ?? '').toUpperCase();
     const title = normaliseText(r.text.title ?? '');
@@ -291,6 +319,28 @@ export function titleCaseKeepingAbbreviations(s: string): string {
   });
   const tidy = masked.replace(/[A-Za-z]+/g, (w) => (w.length >= 2 && w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w));
   return tidy.replace(/\( (\d+)\)/g, (_, i: string) => kept[Number(i)] as string);
+}
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
+
+/** A programme title: as above, with small words in lower case, and a bracketed word of five letters or more ("(CIVIL)") tidied too. */
+export function programmeName(s: string): string {
+  const bracketed = titleCaseKeepingAbbreviations(s).replace(/\(([^)]*)\)/g, (_, inner: string) => `(${inner.replace(/[A-Z]{5,}/g, (w) => w[0] + w.slice(1).toLowerCase()).replace(/\b([A-Z])([A-Z]{3})\b(?= )/g, (_m, a: string, b: string) => a + b.toLowerCase())})`);
+  return bracketed.replace(/(?<=\s)[A-Z][a-z]*(?=\s)/g, (w) => (SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w));
+}
+
+/**
+ * A module in several semesters whose rows do not say "Part 1" and "Part 2" is still one module in parts. Without part numbers
+ * the plan would take the second row for a repeat of the first and drop it.
+ */
+export function numberParts(ctx: NormaliseContext, semesters: readonly SemesterDraft[]): void {
+  const byCode = new Map<string, { row: ScheduleRow; order: number }[]>();
+  for (const s of semesters) for (const row of s.rows) if (row.code !== '' && !row.conditional) byCode.set(row.code, [...(byCode.get(row.code) ?? []), { row, order: s.year * 10 + s.semester }]);
+  for (const [code, found] of byCode) {
+    if (new Set(found.map((f) => f.order)).size !== found.length || found.length < 2 || found.some((f) => f.row.part !== null)) continue;
+    found.sort((a, b) => a.order - b.order).forEach((f, i) => (f.row.part = i + 1));
+    flag(ctx, 'parts-inferred', 'warn', `${code} is in ${found.length} semesters with no part numbers. It is read as one module in ${found.length} parts.`, found[0]?.row.at);
+  }
 }
 
 export function normaliseNotes(ctx: NormaliseContext, b: Extract<Block, { kind: 'notes' }>): NotesDraft {

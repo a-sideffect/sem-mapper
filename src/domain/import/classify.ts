@@ -1,6 +1,6 @@
 import type { ReviewFlag } from './draft';
 import { FIELD_IDS, labelKey, matchesAny, type CompiledProfile } from './profile';
-import { NUMERIC_LIKE, locate, type RowCell, type RowView } from './rows';
+import { NUMERIC_LIKE, isWrappedLine, locate, type RowCell, type RowView } from './rows';
 
 /**
  * Stage 2, Classify: finds the blocks in a document: its title and cohort, the AU summary table, each "YEAR N SEMESTER N"
@@ -62,6 +62,7 @@ export function classify(rows: readonly RowView[], profile: CompiledProfile, fil
     return { kind: 'notes', heading, headingRow, lines: [] };
   };
 
+  let inTitle = false; // the row before this one was the programme title, or a further line of it
   for (const row of rows) {
     if (row.blank) {
       if (row.empty && cur && (cur.kind === 'list' || cur.kind === 'notes') && (cur.kind === 'notes' ? cur.lines.length > 0 : cur.rows.length > 0)) close();
@@ -69,6 +70,12 @@ export function classify(rows: readonly RowView[], profile: CompiledProfile, fil
     }
     const first = row.cells[0] as RowCell;
     const single = row.cells.length === 1;
+
+    if (inTitle && single && out.programmeTitle && matchesAny(first.text, profile.programmeTitleMore)) {
+      out.programmeTitle.text += ` ${first.text}`;
+      continue;
+    }
+    inTitle = false;
 
     // ---- document facts, found wherever they are -------------------------------------------------------------------
     let isMeta = false;
@@ -85,13 +92,15 @@ export function classify(rows: readonly RowView[], profile: CompiledProfile, fil
       const pt = !out.programmeTitle ? matchesAny(c.text, profile.programmeTitle) : null;
       if (pt) {
         out.programmeTitle = { found: { row, cell: c }, text: pt[1] as string };
+        inTitle = single;
         isMeta = true;
       }
     }
     if (isMeta && !cur) continue; // a title, cohort or date line is a fact about the document, not a table or a note
 
     // ---- headings --------------------------------------------------------------------------------------------------
-    if (single) {
+    const wrapped = cur !== null && isWrappedLine(row);
+    if (single && !wrapped) {
       const t = first.text;
       const sem = matchesAny(t, profile.blocks.semesterHeading);
       if (matchesAny(t, profile.blocks.summaryTitle)) {
@@ -145,6 +154,7 @@ export function classify(rows: readonly RowView[], profile: CompiledProfile, fil
       if (block.header.length === 0) {
         if (matchesAny(first.text, profile.summary.yearHeader)) block.header.push(row);
         else if (single) block.pre.push(row);
+        else if (!numericOnly(row)) block.header.push(row); // group headings on a line above "Year of Study"
         else out.stray.push(row);
       } else if (block.rows.length === 0 && !numericOnly(row)) {
         block.header.push(row); // a second header line (sub-headings)
@@ -182,7 +192,7 @@ export function classify(rows: readonly RowView[], profile: CompiledProfile, fil
         close();
         continue;
       }
-      if (block.kind === 'list' && single) {
+      if (block.kind === 'list' && single && !wrapped) {
         // a footnote under a list ends it
         close();
         const n = notesFor('Other text', null);
