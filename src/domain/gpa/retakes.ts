@@ -5,6 +5,7 @@ import type { Grade, ModuleType, Term } from '../model';
  *
  * A module is a retake when the same code was already taken in an EARLIER term (codes compare trimmed and
  * case-insensitively; two attempts in the same term are not retakes, as in the gpa mapper app).
+ * Parts of one module (a project taken over two semesters) are not retakes of each other.
  * Only completed modules with a grade count as attempts; planned modules never do.
  *
  * An earlier attempt that a later attempt replaces ("superseded") is treated by its grade:
@@ -26,6 +27,8 @@ export interface Attempt {
   au: number;
   type: ModuleType;
   grade: Grade;
+  /** Part number of a multi-part module. */
+  part?: number;
 }
 
 export interface RetakeAnalysis {
@@ -55,11 +58,15 @@ export function attemptsOf(terms: readonly Term[]): Attempt[] {
         au: m.au,
         type: m.type,
         grade: m.grade,
+        ...(m.part === undefined ? {} : { part: m.part }),
       });
     }
   });
   return out;
 }
+
+/** Two attempts at the same thing: different parts of a multi-part module are not. */
+const samePart = (a: Attempt, b: Attempt): boolean => a.part === undefined || b.part === undefined || a.part === b.part;
 
 export function analyseRetakes(terms: readonly Term[]): RetakeAnalysis {
   const byCode = new Map<string, Attempt[]>();
@@ -72,8 +79,8 @@ export function analyseRetakes(terms: readonly Term[]): RetakeAnalysis {
   const superseded = new Map<string, SupersededEffect>();
   for (const list of byCode.values()) {
     for (const a of list) {
-      if (list.some((b) => b.termIndex < a.termIndex)) retakeIds.add(a.id);
-      if (list.some((b) => b.termIndex > a.termIndex)) {
+      if (list.some((b) => b.termIndex < a.termIndex && samePart(a, b))) retakeIds.add(a.id);
+      if (list.some((b) => b.termIndex > a.termIndex && samePart(a, b))) {
         superseded.set(a.id, a.grade === 'F' ? 'failed-to-fgo' : a.grade === 'MC' ? 'medical' : 'kept');
       }
     }
@@ -86,4 +93,32 @@ export function droppedIds(analysis: RetakeAnalysis): Set<string> {
   const out = new Set<string>();
   for (const [id, effect] of analysis.superseded) if (effect !== 'kept') out.add(id);
   return out;
+}
+
+const PASSED: ReadonlySet<Grade> = new Set<Grade>(['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D+', 'D', 'S', 'Pass']);
+
+export interface RepeatedPass {
+  code: string;
+  /** The earlier passing attempts, which are probably duplicates of the last one (or it of them). */
+  extras: Attempt[];
+  last: Attempt;
+}
+
+/**
+ * Modules recorded as passed in more than one term. A passed module cannot be repeated at NTU (Academic Handbook, 6.1.4), so this is
+ * almost always one module entered twice, and it is then counted twice in the CGPA.
+ */
+export function repeatedPasses(terms: readonly Term[]): RepeatedPass[] {
+  const byKey = new Map<string, Attempt[]>();
+  for (const a of attemptsOf(terms)) {
+    const code = normaliseCode(a.code);
+    if (!code || !PASSED.has(a.grade)) continue;
+    const key = `${code}#${a.part ?? ''}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), a]);
+  }
+  return [...byKey.values()].flatMap((list) => {
+    const last = list[list.length - 1] as Attempt;
+    const extras = list.filter((a) => a.termIndex < last.termIndex);
+    return extras.length > 0 ? [{ code: last.code.trim(), extras, last }] : [];
+  });
 }

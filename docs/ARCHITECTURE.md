@@ -761,3 +761,16 @@ All ten phases are built. The repository holds no real curriculum (the tests use
 
 Applying the FGO optimizer turns letter grades into S, and the old grade used to be lost. `PlanModule` now has an optional `fgoFrom` (the grade before the optimizer's S), set by `withFgoConversions` when "Apply" runs. The GPA tab's "Reset optimizer" button (`GpaService.resetOptimization`, `withoutFgoConversions`) puts those grades back and clears the field; it is disabled when nothing was changed and shows how many modules are affected. Editing a module in the planner drops `fgoFrom` (the module is rebuilt without it), and a module whose grade is no longer S is left as it is. Completed grades only ever change through "Apply" and "Reset". The field is optional and checked by `validatePlan`, so earlier saved plans, exports and backups stay valid and need no migration.
 
+## 36. FGO rules from the NTU handbook
+
+Source: Academic Handbook (Undergraduate Studies) AY2026-27, sections 3.4, 6.1.4 and 6.3. This replaces the two separate 12 AU allowances taken over from the gpa mapper app; the golden tests could not catch those, because they compare with that same app.
+
+- *Limits.* `Settings.fgo.totalCapAU` (24) covers all types. The Core/MPE/ICC allowance (12) sits inside it, and BDE has no limit of its own beyond the total. `resolveSettings` brings a programme saved with exactly the old 12 + 12 default up to date when it is read; other figures are left alone and nothing is rewritten on disk.
+- *Grades.* A to D becomes S (NTU's P) and keeps its AU. An F becomes U (NTU's NR), earns no AU and uses the quota. Before this, an F was turned into S and counted as earned.
+- *Excluded.* The final year project and the internship (`fgoExcludedCodes`), in both the optimizer and the honours worst case.
+- *Parts.* Different parts of one module in different terms are not retakes of each other.
+- *Passed twice.* A passed module cannot be repeated, so one passed in two terms is probably entered twice. Both still count, but the GPA tab and the optimizer say so and show the CGPA with it counted once (`repeatedPasses`).
+- *Not checked:* the minimum letter-graded AU (69 AU for a 4-year programme, plus a Core/MPE figure) and academic sanctions.
+- *Differs from the handbook, by the student's earlier rule:* an F replaced by a retake is dropped from CGPA and charged to FGO automatically. The handbook does this only when FGO is declared on the failed attempt.
+
+`tests/fgo-rules.test.ts` compares the optimizer with a search of every subset that shares no code with it.

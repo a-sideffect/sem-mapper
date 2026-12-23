@@ -4,6 +4,7 @@ import type { PartAUMismatch } from '../../domain/audit';
 import { honoursProblems, honoursRules, withHonours, type DistinctionInput, type HonoursEdit } from '../../domain/honours';
 import { LETTER_GRADES, MODULE_TYPES, type HonoursBand, type ModuleType } from '../../domain/model';
 import { ruleParams } from '../../domain/requirements';
+import { resolveSettings } from '../../domain/settings/resolve';
 import { programme, services } from '../services';
 import { useAppData } from '../AppData';
 import { activeProgramme } from '../bootstrap';
@@ -224,7 +225,7 @@ function ModuleCodeField({ value, onSave }: { value: string; onSave(code: string
 export function SettingsPage() {
   const { settings, refresh, plan } = useAppData();
   const s = settings.effective;
-  const d = programme.defaults;
+  const d = resolveSettings(programme.defaults, null);
   // parts of the multi-part module in the plan whose AU no longer match the setting
   const [partsOff, setPartsOff] = useState<PartAUMismatch[]>([]);
   const [alignError, setAlignError] = useState<string | null>(null);
@@ -309,8 +310,17 @@ export function SettingsPage() {
       </details>
       <details className="card disclosure">
         <summary><h2>FGO limits</h2><span className="disclosure-icon"><Icon name="chevronDown" /></span></summary>
-        <p className="hint">Modules of the listed categories draw from each allowance.</p>
+        <p className="hint">The total covers every module. The limits on groups of modules sit inside it.</p>
         <div className="settings-grid">
+          <NumberField
+            label="Total AU limit"
+            help="NTU allows 24 AU for full-time 4 and 5-year programmes, and 21 AU for 3-year or part-time ones. Blank means no overall limit."
+            value={s.fgo.totalCapAU ?? null}
+            allowBlank
+            min={0}
+            defaultValue={d.fgo.totalCapAU ?? null}
+            onSave={(n) => save({ fgo: { totalCapAU: n } })}
+          />
           {s.fgo.allowances.map((a, i) => (
             <NumberField
               key={a.id}

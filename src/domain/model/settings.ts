@@ -23,7 +23,12 @@ export interface Settings {
   auCapPerTerm: number;
   /** Soft AU cap for a Special Term. null until the student fills it in (no value is assumed). */
   auCapPerSpecialTerm: number | null;
-  fgo: { allowances: FgoAllowance[] };
+  fgo: {
+    /** Limits on groups of module types. They sit INSIDE the total below; they do not add up to it. */
+    allowances: FgoAllowance[];
+    /** AU that may be converted over the whole degree, all types together. Absent or null: no limit beyond the allowances. */
+    totalCapAU?: number | null;
+  };
   exchange: {
     /** Left blank on purpose: the user fills these in. */
     minCGPA: number | null;

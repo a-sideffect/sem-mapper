@@ -18,6 +18,35 @@ const parseNum = (s: string): number | null => {
 };
 const msg = errorMessage;
 
+function FgoBar({ label, usedAU, capAU, overCap }: { label: string; usedAU: number; capAU: number; overCap: boolean }) {
+  return (
+    <li>
+      <div className="fgo-line">
+        <span>{label}</span>
+        <span className={overCap ? 'text-bad' : ''}>
+          {usedAU} / {capAU} AU{overCap ? ' · over the limit' : ''}
+        </span>
+      </div>
+      <div className="progress">
+        <div className={`progress-fill ${overCap ? 'bad' : ''}`} style={{ width: `${capAU > 0 ? Math.min(100, (usedAU / capAU) * 100) : usedAU > 0 ? 100 : 0}%` }} />
+      </div>
+    </li>
+  );
+}
+
+/** Modules passed in two semesters are counted twice, which makes every CGPA figure wrong if one is a duplicate. */
+function RepeatedNotice({ summary }: { summary: GpaSummary }) {
+  if (!summary.repeated) return null;
+  const { modules, cgpaOnce } = summary.repeated;
+  return (
+    <div className="alert alert-warn small" role="alert">
+      <strong>Counted twice:</strong>{' '}
+      {modules.map((r) => `${r.code} (${[...r.extras, r.last].map((a) => a.termLabel).join(' and ')})`).join('; ')}. NTU does not let you repeat a module you have passed, so this is
+      probably a duplicate. Counted once, your CGPA would be <strong>{fmt(cgpaOnce)}</strong>, not {fmt(summary.cgpa)}. Remove the extra one in the Planner.
+    </div>
+  );
+}
+
 /** The page's one headline: the CGPA, with the S/U allowance and the optimizer beside it. */
 function GpaHead({ summary, actions }: { summary: GpaSummary; actions: ReactNode }) {
   return (
@@ -32,21 +61,9 @@ function GpaHead({ summary, actions }: { summary: GpaSummary; actions: ReactNode
       <div className="gpa-fgo">
         <h3>FGO (S/U) allowance</h3>
         <ul className="plain fgo-list">
+          {summary.fgoTotal && <FgoBar label="Total, all modules" {...summary.fgoTotal} />}
           {summary.fgo.map((u) => (
-            <li key={u.allowance.id}>
-              <div className="fgo-line">
-                <span>{u.allowance.label}</span>
-                <span className={u.overCap ? 'text-bad' : ''}>
-                  {u.usedAU} / {u.allowance.capAU} AU{u.overCap ? ' · over the limit' : ''}
-                </span>
-              </div>
-              <div className="progress">
-                <div
-                  className={`progress-fill ${u.overCap ? 'bad' : ''}`}
-                  style={{ width: `${u.allowance.capAU > 0 ? Math.min(100, (u.usedAU / u.allowance.capAU) * 100) : u.usedAU > 0 ? 100 : 0}%` }}
-                />
-              </div>
-            </li>
+            <FgoBar key={u.allowance.id} label={u.allowance.label} usedAU={u.usedAU} capAU={u.allowance.capAU} overCap={u.overCap} />
           ))}
         </ul>
         {actions}
@@ -221,7 +238,7 @@ function TermCard({ term, index, summary }: { term: Term; index: number; summary
   );
 }
 
-function OptimizerModal({ onClose }: { onClose(): void }) {
+function OptimizerModal({ summary, onClose }: { summary: GpaSummary; onClose(): void }) {
   const { plan, settings, refresh } = useAppData();
   const [error, setError] = useState<string | null>(null);
   const result: FgoOptimization | null = useMemo(
@@ -233,7 +250,7 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
   async function apply() {
     if (!plan || !result) return;
     const n = result.suggestions.length;
-    if (!window.confirm(`Convert ${n} module${n === 1 ? '' : 's'} to 'S'? This changes their grade in your data; you can change any back later. The old version is kept as a backup.`)) return;
+    if (!window.confirm(`Use FGO on ${n} module${n === 1 ? '' : 's'}? A to D becomes S; an F becomes U and earns no AU. This changes their grade in your data; you can change any back later. The old version is kept as a backup.`)) return;
     try {
       await services.gpa.applyOptimization(plan, result);
       await refresh();
@@ -259,6 +276,7 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
         </>
       }
     >
+      <RepeatedNotice summary={summary} />
       {result.currentCGPA === null ? (
         <p className="hint">Add some letter-graded modules first; there is nothing to optimize yet.</p>
       ) : result.suggestions.length === 0 ? (
@@ -281,7 +299,7 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
               a.suggestions.length > 0 && (
                 <div key={a.allowance.id} style={{ marginBottom: 14 }}>
                   <h3 style={{ fontSize: 14, marginBottom: 6 }}>
-                    {a.allowance.label}: using {a.usedAU} of {a.allowance.capAU - a.alreadyUsedAU} AU still free
+                    {a.allowance.label}: using {a.usedAU} of {a.freeAU} AU still free
                   </h3>
                   <div className="table-wrap">
                     <table>
@@ -295,7 +313,7 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
                             <td>{c.title}</td>
                             <td className="num">{c.au}</td>
                             <td>{c.termLabel}</td>
-                            <td>{c.grade} → <b>S</b></td>
+                            <td>{c.grade} → <b>{c.becomes}</b>{c.becomes === 'U' ? ' (earns no AU)' : ''}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -305,8 +323,9 @@ function OptimizerModal({ onClose }: { onClose(): void }) {
               ),
           )}
           <p className="hint">
-            This finds the mathematically best combination within the FGO caps, given what you have entered. It cannot know your programme's
-            FGO-ineligible module list, so check eligibility before applying for FGO on your official record.
+            This is the best combination within the FGO limits, leaving out the final year project and the internship. It does not check the
+            minimum letter-graded AU you need to graduate, or modules with an academic sanction. NTU shows S as P (Pass) and U as NR (No Record), and a
+            declaration there cannot be undone.
           </p>
         </>
       )}
@@ -349,7 +368,7 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
       setResetNote(`There is nothing to reset: the optimizer has not changed any grade since it started remembering the old ones. Grades it changed before that cannot be put back automatically; change those modules in the Planner (older versions of your plan are kept ${where}).`);
       return;
     }
-    if (!window.confirm(`Put ${converted} module${converted === 1 ? '' : 's'} back to the grade ${converted === 1 ? 'it' : 'they'} had before the optimizer changed ${converted === 1 ? 'it' : 'them'} to S? A module whose grade you have changed since is left as it is.`)) return;
+    if (!window.confirm(`Put ${converted} module${converted === 1 ? '' : 's'} back to the grade ${converted === 1 ? 'it' : 'they'} had before the optimizer changed ${converted === 1 ? 'it' : 'them'}? A module whose grade you have changed since is left as it is.`)) return;
     try {
       await services.gpa.resetOptimization(plan);
     } catch (e) {
@@ -368,12 +387,13 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
               <button className="btn btn-primary" onClick={() => setOptimizing(true)}>Find the best S/U choices</button>
               <button className="btn btn-quiet" title="Put the grades the optimizer changed back" onClick={() => void resetOptimizer()}>Reset optimizer{converted > 0 ? ` (${converted})` : ''}</button>
             </div>
-            <p className="hint">Picks which modules to turn into S to raise your CGPA most within the limits.{converted > 0 ? ` ${converted} module${converted === 1 ? ' is' : 's are'} currently S because of it.` : ''}</p>
+            <p className="hint">Picks which modules to use FGO on to raise your CGPA most within the limits.{converted > 0 ? ` ${converted} module${converted === 1 ? ' is' : 's are'} currently changed by it.` : ''}</p>
             {resetError && <div className="alert alert-bad small" role="alert">{resetError}</div>}
             {resetNote && <div className="alert alert-info small" role="status">{resetNote}</div>}
           </div>
         }
       />
+      <RepeatedNotice summary={summary} />
       <div className="grid-2">
         <Estimator plan={plan.plan} key={plan.plan.id} />
         <div className="card">
@@ -398,7 +418,7 @@ export function TrackerPage({ goImport, goPlanner }: { goImport(): void; goPlann
           ))}
         </div>
       </section>
-      {optimizing && <OptimizerModal onClose={() => setOptimizing(false)} />}
+      {optimizing && <OptimizerModal summary={summary} onClose={() => setOptimizing(false)} />}
     </>
   );
 }

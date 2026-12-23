@@ -310,10 +310,10 @@ describe('term order, grade edits and settings', () => {
     const s = resolveSettings(d, { auCapPerTerm: 26, requirementOverrides: { specialisations: { minAU: 12 } }, theme: 'dark' });
     expect(s.auCapPerTerm).toBe(26);
     expect(s.requirementOverrides).toEqual({ specialisations: { minAU: 12 } });
-    expect(s.fgo).toEqual(d.fgo);
+    expect(s.fgo).toEqual(resolveSettings(d, null).fgo);
     expect(s.theme).toBe('dark');
     expect(JSON.stringify(d)).toBe(before);
-    expect(resolveSettings(d, null)).toEqual(d);
+    expect(resolveSettings(d, null)).toEqual({ ...d, fgo: s.fgo }); // only the old FGO default is brought up to date
   });
 
   it('mergeOverrides merges nested objects and replaces lists', () => {
@@ -327,7 +327,7 @@ describe('term order, grade edits and settings', () => {
     const { services } = setup();
     const first = await services.settings.load();
     expect(first.revision).toBeNull();
-    expect(first.effective).toEqual(syntheticProgramme.defaults);
+    expect(first.effective).toEqual(resolveSettings(syntheticProgramme.defaults, null));
     await services.settings.setTheme('dark');
     const after = await services.settings.update({ auCapPerTerm: 27 });
     expect(after.overrides).toEqual({ theme: 'dark', auCapPerTerm: 27 });

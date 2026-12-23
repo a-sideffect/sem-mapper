@@ -1,7 +1,7 @@
 import { selectCountable } from '../audit/courses';
-import { GRADE_POINTS, analyseRetakes, attemptsOf, cgpaOf, computeModuleStats, droppedIds, fgoUsage, isCgpaGrade, requiredAverage, type ModuleStats } from '../gpa';
+import { GRADE_POINTS, analyseRetakes, attemptsOf, cgpaOf, computeModuleStats, droppedIds, fgoFreeAU, fgoTotal, fgoUsage, isCgpaGrade, requiredAverage, type ModuleStats } from '../gpa';
 import type { Grade, HonoursBand, LetterGrade, Programme, Settings, Term } from '../model';
-import { ruleParams } from '../requirements/resolve';
+import { fgoExcludedCodes, ruleParams } from '../requirements/resolve';
 
 /** Grades from lowest to highest, to name the grade a required average corresponds to. */
 const GRADE_LADDER: readonly LetterGrade[] = ['D', 'D+', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'];
@@ -168,8 +168,8 @@ function plannedLetterGraded(terms: readonly Term[]) {
   return selectCountable(terms).counted.filter((c) => c.state === 'planned' && c.module.gradingType === 'letter' && c.module.au > 0);
 }
 
-/** Largest total AU (in half-AU steps) of the items that fits within `capacity` AU, and which items make it up. */
-function bestSubset(items: { id: string; au: number }[], capacity: number): Set<string> {
+/** Every total (in half-AU steps) the items can make within `capacity` AU, and which items make it up. */
+function reachable(items: { id: string; au: number }[], capacity: number): Map<number, string[]> {
   const cap = Math.max(0, Math.floor(capacity * 2 + 1e-9));
   const size = (au: number) => Math.round(au * 2);
   // reach[w] = the item list that makes exactly w half-AU, built one item at a time
@@ -182,8 +182,7 @@ function bestSubset(items: { id: string; au: number }[], capacity: number): Set<
     }
     reach = next;
   }
-  const best = Math.max(...reach.keys());
-  return new Set(reach.get(best) ?? []);
+  return reach;
 }
 
 /** Stats of the completed modules, with the retake rule applied (the same figure the Tracker shows). */
@@ -202,17 +201,28 @@ export function projectCGPA(terms: readonly Term[], programme: Programme, settin
   const hr = honoursRules(programme, settings);
   const bands = hr.bands;
 
-  // Worst case: the free FGO allowance takes over as many failed planned modules as fit. The final year project is never given to FGO.
-  const fypCode = (hr.fypCode ?? '').toUpperCase();
+  // Worst case: the free FGO allowance takes over as many failed planned modules as fit. FGO cannot be used on the
+  // final year project or the internship. Each allowance and the total are kept to.
+  const excluded = new Set(fgoExcludedCodes(programme, settings).map((c) => c.trim().toUpperCase()));
   const absorbed = new Set<string>();
   const usage = fgoUsage(terms, settings.fgo.allowances);
-  const failing = planned.filter((c) => c.module.expectedGrade === undefined && c.module.code.trim().toUpperCase() !== fypCode);
+  const failing = planned.filter((c) => c.module.expectedGrade === undefined && !excluded.has(c.module.code.trim().toUpperCase()));
+  const total = fgoTotal(usage, settings.fgo.totalCapAU);
+  const totalUnits = total ? Math.max(0, Math.floor((total.capAU - total.usedAU) * 2 + 1e-9)) : Infinity;
+  let combined = new Map<number, string[]>([[0, []]]);
   for (const u of usage) {
     const mine = failing
       .filter((c) => (u.allowance.types as readonly string[]).includes(c.module.type))
       .map((c) => ({ id: c.module.id, au: c.module.au }));
-    for (const id of bestSubset(mine, u.allowance.capAU - u.usedAU)) absorbed.add(id);
+    const next = new Map<number, string[]>();
+    for (const [w, ids] of combined) {
+      for (const [w2, ids2] of reachable(mine, fgoFreeAU(u, total))) {
+        if (w + w2 <= totalUnits && !next.has(w + w2)) next.set(w + w2, [...ids, ...ids2]);
+      }
+    }
+    combined = next;
   }
+  for (const id of combined.get(Math.max(...combined.keys())) ?? []) absorbed.add(id);
   const absorbedAU = planned.filter((c) => absorbed.has(c.module.id)).reduce((a, c) => a + c.module.au, 0);
 
   const build = (label: string, fill: LetterGrade | null): Scenario => {

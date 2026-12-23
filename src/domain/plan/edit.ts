@@ -1,3 +1,4 @@
+import { fgoGrade } from '../gpa/fgo';
 import type { Grade, Plan, PlanModule } from '../model';
 
 export function emptyPlan(id: string, programmeId: string, name = 'My plan'): Plan {
@@ -30,7 +31,7 @@ export function withGrades(plan: Plan, changes: Readonly<Record<string, Grade>>)
 }
 
 /**
- * Turns modules into S for the FGO optimizer, remembering each one's grade before so the optimizer can be reset. A module that is
+ * Converts modules for the FGO optimizer (A to D becomes S, an F becomes U and earns no AU), remembering each one's grade before so the optimizer can be reset. A module that is
  * already remembered keeps its first grade.
  */
 export function withFgoConversions(plan: Plan, ids: readonly string[]): Plan {
@@ -39,14 +40,17 @@ export function withFgoConversions(plan: Plan, ids: readonly string[]): Plan {
     ...plan,
     terms: plan.terms.map((t) => ({
       ...t,
-      modules: t.modules.map((m): PlanModule => (set.has(m.id) && m.grade !== undefined ? { ...m, fgoFrom: m.fgoFrom ?? m.grade, grade: 'S', gradingType: 'letter' } : m)),
+      modules: t.modules.map((m): PlanModule => (set.has(m.id) && m.grade !== undefined ? { ...m, fgoFrom: m.fgoFrom ?? m.grade, grade: fgoGrade(m.fgoFrom ?? m.grade), gradingType: 'letter' } : m)),
     })),
   };
 }
 
-/** The modules the optimizer changed that are still S, so they can be put back. */
+/** The module still has the grade the optimizer gave it. An F used to be stored as S, so that is recognised too. */
+const stillConverted = (m: PlanModule): boolean => m.fgoFrom !== undefined && (m.grade === 'S' || m.grade === fgoGrade(m.fgoFrom));
+
+/** The modules the optimizer changed that are still converted, so they can be put back. */
 export function fgoConversions(plan: Plan): PlanModule[] {
-  return plan.terms.flatMap((t) => t.modules).filter((m) => m.fgoFrom !== undefined && m.grade === 'S');
+  return plan.terms.flatMap((t) => t.modules).filter(stillConverted);
 }
 
 /**
@@ -60,7 +64,7 @@ export function withoutFgoConversions(plan: Plan): { plan: Plan; restored: numbe
     modules: t.modules.map((m): PlanModule => {
       if (m.fgoFrom === undefined) return m;
       const { fgoFrom, ...rest } = m;
-      if (m.grade !== 'S') return rest;
+      if (!stillConverted(m)) return rest;
       restored++;
       return { ...rest, grade: fgoFrom, gradingType: fgoFrom === 'Pass' || fgoFrom === 'Fail' ? 'pass-fail' : 'letter' };
     }),
