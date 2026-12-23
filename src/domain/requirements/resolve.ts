@@ -120,6 +120,12 @@ export function ruleParams(programme: Pick<Programme, 'requirements' | 'slots'>,
   };
 }
 
+/** Codes FGO cannot be used on: the final year project and the internship (NTU Academic Handbook, 6.3.6). */
+export function fgoExcludedCodes(programme: Pick<Programme, 'requirements' | 'slots'>, settings: WithOverrides): string[] {
+  const rp = ruleParams(programme, settings);
+  return [rp.fyp?.code, rp.honours.distinction?.moduleCode, rp.internship?.code].filter((c): c is string => typeof c === 'string' && c.trim() !== '');
+}
+
 /** Renders a code pattern the way curriculum sheets write it: SC4* becomes SC4xxx. */
 export function patternLabel(pattern: string): string {
   return pattern.replace(/(\d)\*/g, (_, d: string) => `${d}xxx`);

@@ -52,7 +52,7 @@ export function composeServices(deps: ServiceDeps): Services {
     catalogue,
     plans,
     settings,
-    gpa: new GpaService(plans),
+    gpa: new GpaService(plans, deps.programme),
     planner: new PlannerService({ plans, settings, programme: deps.programme, programmeModules: deps.catalogue, catalogue, ids: deps.ids }),
     prereqs: new PrereqService(catalogue),
     audit,

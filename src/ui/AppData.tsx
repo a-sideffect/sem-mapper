@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { LoadedPlan } from '../app/services/PlanService';
 import type { LoadedSettings } from '../app/services/SettingsService';
+import { resolveSettings } from '../domain/settings/resolve';
 import { programme, services } from './services';
 
 interface AppData {
@@ -15,7 +16,7 @@ interface AppData {
   toggleTheme(): Promise<void>;
 }
 
-const defaults: LoadedSettings = { overrides: {}, effective: programme.defaults, revision: null };
+const defaults: LoadedSettings = { overrides: {}, effective: resolveSettings(programme.defaults, null), revision: null };
 const Ctx = createContext<AppData | null>(null);
 
 export function useAppData(): AppData {

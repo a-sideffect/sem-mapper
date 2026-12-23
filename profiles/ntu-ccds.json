@@ -296,6 +296,7 @@
     "auCapPerTerm": 24,
     "auCapPerSpecialTerm": null,
     "fgo": {
+      "totalCapAU": 24,
       "allowances": [
         {
           "id": "fgo1",
@@ -314,7 +315,7 @@
             "BDE",
             "General"
           ],
-          "capAU": 12
+          "capAU": 24
         }
       ]
     },

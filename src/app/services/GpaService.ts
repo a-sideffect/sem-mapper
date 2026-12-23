@@ -2,7 +2,10 @@ import {
   analyseRetakes,
   cgpaOf,
   classifyEstimate,
+  cgpaAfterConversions,
+  fgoTotal,
   fgoUsage,
+  repeatedPasses,
   gpaSeries,
   optimizeFgo,
   overallStats,
@@ -14,20 +17,27 @@ import {
   termSummaries,
   type EstimateOutcome,
   type FgoOptimization,
+  type FgoTotal,
   type FgoUsage,
+  type RepeatedPass,
   type ModuleStats,
   type RetakeAnalysis,
   type SeriesPoint,
   type TermSummary,
 } from '../../domain/gpa';
-import type { Plan, Settings } from '../../domain/model';
+import type { Plan, Programme, Settings } from '../../domain/model';
 import { fgoConversions, withEstimator, withFgoConversions, withoutFgoConversions } from '../../domain/plan/edit';
+import { fgoExcludedCodes } from '../../domain/requirements/resolve';
 import type { LoadedPlan, PlanService } from './PlanService';
 
 export interface GpaSummary {
   overall: ModuleStats;
   cgpa: number | null;
   fgo: FgoUsage[];
+  /** Use of the overall FGO limit, or null when the settings have none. */
+  fgoTotal: FgoTotal | null;
+  /** Modules passed in more than one term (probably entered twice), and the CGPA if each counted once; null when there are none. */
+  repeated: { modules: RepeatedPass[]; cgpaOnce: number | null } | null;
   terms: TermSummary[];
   series: SeriesPoint[];
   retakes: RetakeAnalysis;
@@ -36,15 +46,22 @@ export interface GpaSummary {
 
 /** CGPA, FGO, estimator and chart figures for a plan. The calculations are pure; only the apply methods write. */
 export class GpaService {
-  constructor(private readonly plans: PlanService) {}
+  constructor(
+    private readonly plans: PlanService,
+    private readonly programme: Pick<Programme, 'requirements' | 'slots'>,
+  ) {}
 
   summarize(plan: Plan, settings: Settings): GpaSummary {
     const overall = overallStats(plan.terms);
     const required = requiredAverage(overall, plan.gpa.targetCGPA, plan.gpa.remainingAU);
+    const fgo = fgoUsage(plan.terms, settings.fgo.allowances);
+    const repeated = repeatedPasses(plan.terms);
     return {
       overall,
       cgpa: cgpaOf(overall),
-      fgo: fgoUsage(plan.terms, settings.fgo.allowances),
+      fgo,
+      fgoTotal: fgoTotal(fgo, settings.fgo.totalCapAU),
+      repeated: repeated.length === 0 ? null : { modules: repeated, cgpaOnce: cgpaAfterConversions(plan.terms, new Set(repeated.flatMap((r) => r.extras.map((a) => a.id)))) },
       terms: termSummaries(plan.terms),
       series: gpaSeries(plan.terms),
       retakes: analyseRetakes(plan.terms),
@@ -73,11 +90,11 @@ export class GpaService {
   }
 
   optimize(plan: Plan, settings: Settings): FgoOptimization {
-    return optimizeFgo(plan.terms, settings.fgo.allowances);
+    return optimizeFgo(plan.terms, settings.fgo.allowances, { totalCapAU: settings.fgo.totalCapAU, excludedCodes: fgoExcludedCodes(this.programme, settings) });
   }
 
   /**
-   * Converts the optimizer's suggestions to S. Only modules that still hold the letter grade the optimizer saw
+   * Converts the optimizer's suggestions (to S, or to U for an F). Only modules that still hold the letter grade the optimizer saw
    * are changed, so a suggestion made before an edit can't overwrite something newer.
    */
   async applyOptimization(current: LoadedPlan, result: FgoOptimization): Promise<{ saved: LoadedPlan; changed: number }> {
@@ -91,7 +108,7 @@ export class GpaService {
     return { saved: await this.plans.save(withFgoConversions(current.plan, ids), current.revision), changed: ids.length };
   }
 
-  /** How many modules the optimizer has turned into S that could be put back. */
+  /** How many modules the optimizer has converted that could be put back. */
   optimizerChanges(plan: Plan): number {
     return fgoConversions(plan).length;
   }

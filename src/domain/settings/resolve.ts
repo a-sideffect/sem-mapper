@@ -27,9 +27,21 @@ export function mergeOverrides(saved: SettingsOverrides | null | undefined, patc
   return out as SettingsOverrides;
 }
 
+/**
+ * Programmes saved before the overall FGO limit existed hold two separate 12 AU allowances. NTU's rule (Academic Handbook, 6.3.7) is
+ * 24 AU in total, of which at most 12 AU on Core, MPE and ICC, so BDE has no 12 AU limit of its own. Only that exact old default is
+ * brought up to date; any other figures were chosen for the programme and stay.
+ */
+function withFgoTotal(defaults: Settings): Settings {
+  const { allowances, totalCapAU } = defaults.fgo;
+  const old = totalCapAU === undefined && allowances.length === 2 && allowances[0]?.id === 'fgo1' && allowances[1]?.id === 'fgo2' && allowances.every((a) => a.capAU === 12);
+  if (!old) return defaults;
+  return { ...defaults, fgo: { totalCapAU: 24, allowances: allowances.map((a) => (a.id === 'fgo2' ? { ...a, capAU: 24 } : a)) } };
+}
+
 /** Programme defaults overlaid with the student's overrides. Pure; neither input is modified. */
 export function resolveSettings(defaults: Settings, overrides: SettingsOverrides | null | undefined): Settings {
-  const out = merge(structuredCloneJson(defaults), overrides ?? {}) as unknown as Record<string, unknown>;
+  const out = merge(withFgoTotal(structuredCloneJson(defaults)), overrides ?? {}) as unknown as Record<string, unknown>;
   for (const k of WHOLESALE_KEYS) if (overrides?.[k] !== undefined) out[k] = structuredCloneJson(overrides[k]);
   return out as unknown as Settings;
 }
@@ -57,6 +69,10 @@ export function validateSettingsOverrides(value: unknown): string[] {
     need(isPlainObject(value.fgo), 'settings.fgo must be an object');
     if (isPlainObject(value.fgo) && value.fgo.allowances !== undefined) {
       need(Array.isArray(value.fgo.allowances), 'settings.fgo.allowances must be a list');
+    }
+    if (isPlainObject(value.fgo) && value.fgo.totalCapAU !== undefined) {
+      const t = value.fgo.totalCapAU;
+      need(t === null || (typeof t === 'number' && Number.isFinite(t) && t >= 0), 'settings.fgo.totalCapAU must be a finite number >= 0 or null');
     }
   }
   if (value.exchange !== undefined) {
